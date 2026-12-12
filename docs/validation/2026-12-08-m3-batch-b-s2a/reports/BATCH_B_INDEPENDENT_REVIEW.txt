@@ -1,0 +1,213 @@
+PROJECT 01 | P01-M3-BATCH-B-INDEPENDENT-REVIEW
+审查日期：2026-12-05（Asia/Tokyo）
+结论：CONDITIONAL PASS
+
+Release 下的整数修复和注册表发布修复成立，历史红灯证据可信，独立复跑通过。
+但新增校验存在 MSVC checked-iterator 构建下的 OOM 终止点（R1），不能无条件验收。
+建议先单独授权修正 R1、复验，再考虑下一批次；本报告不授权 C/D 或 M4。
+未修改源码、测试、CMake、A 成果或旧证据；未提交、暂存、推送、reset 或 clean。
+
+一、仓库及差异核验
+
+唯一工作目录：D:/Low-Latency-Matching-Engine-Engineering
+origin：git@github.com:wangwangscodeheart/New-Version-Low-Latency-Matching-Engine-Engineering-.git
+branch：main
+HEAD、本地 origin/main、git ls-remote origin refs/heads/main 均为：
+8b9551f38bf38715e0f0cf7d6cab80d11d936c3e
+没有访问 PROJECT 03。暂存区为空，无非忽略的 untracked 文件。
+tracked 修改共 9 个：A 的 3 个 + B 的 6 个；总计 +321/-22。
+B 严格为下列 6 个文件，+270/-22：
+  src/price_ladder.hpp             src/snapshot_recovery.hpp
+  src/market_manager.hpp           tests/unit_tests.cpp
+  tests/snapshot_tests.cpp         tests/allocation_failure_tests.cpp
+BATCH_B_ONLY.patch 与当前这 6 个文件的 git diff 原始字节一致：
+  SHA256=0ce7e97ee0789785dcb1cd34d9e36426962f9676dc89dfb6d4ad8f936819ce57
+BATCH_B_RESULT.txt、patch、各阶段源码/原始输出/退出码/JUnit 均存在且已实际阅读。
+A 的 SHA256 与已验收值一致：
+  src/itch_binary_reader.hpp
+    c016506d864fe62e78b843539158f3c5d4194091b9e9a8098197c55440ff7321
+  tests/itch_binary_reader_tests.cpp
+    93ff5b1d21a337ee1855973d58c9cff541a963f28f66ed50d4cbac33f04f01d9
+  tests/itch_book_rebuilder_tests.cpp
+    32e083bd02406d0d29cbde63e94e3621595dd6901911fd0ff20314e8cd7cade8
+A 历史清单 71/71、B 历史清单 175/175、closure 中两套 Release 可执行文件
+92/92 的 SHA256 均匹配；当前 10 个配置/源码/测试文件与两套最终构建记录一致。
+红绿归档源码逐项复核：ladder 对仅改两个生产头；manager 对仅改 manager 头；
+各对的测试字节相同，红灯生产版本与 HEAD 对应原文一致。
+原 175 文件封存清单不重写；本报告是新追加文件，不在原清单覆盖范围内。
+
+二、PriceLadder 与 Snapshot 的契约证明
+
+src/price_ladder.hpp:31-48、55-72：
+1. 先拒绝 tick<=0 和 max<min，避免除零及负除数特殊情况。
+2. min<0 时，INT64_MAX+min 本身可表示（范围 [-1, INT64_MAX-1]）；
+   先比较 max 是否超过它，再做 max-min。min>=0 时有序端点之差本就可表示。
+   因而进入减法之后始终有 0<=span<=INT64_MAX；不存在 signed overflow。
+3. span%tick 和 span/tick 的两个操作数均非负/正，除法安全且对齐语义不变。
+4. steps<vector.max_size() 等价于所需档位 steps+1 不超过容器容量；在转换
+   size_t 及无符号加一之前已受界限约束，32/64 位均无截断、加一回绕或差一错误。
+5. 对成功构造、未被移走的对象，查询先检查闭区间，随后 offset=price-min
+   必在 [0,span]；相对 min 的 tick 对齐、索引、find/set/clear 和 map 回退不变。
+   没有新增乘法。INT64_MIN/MAX 单点、极值邻域、最大正 tick 均满足此证明。
+6. 例如 {MIN,MAX-1,MAX} 数学上只需 3 档，但跨度超出本实现 signed-span
+   契约，故拒绝；不能称其数学非法。档数超过 vector.max_size() 属于结构容量
+   不支持；结构可表示但物理内存不足仍属于分配失败，不等同配置非法。
+
+所有构造入口汇入同一校验：OrderBook:107-113，MarketManager:66-68，
+replay.hpp:134-150，snapshot_recovery.hpp:123-150，market_snapshot.hpp:230。
+Snapshot 在构建候选 book、填订单或安装前拒绝非法 ladder；失败不发布半成品。
+新容量校验将部分旧 validate 返回 NONE、随后 length_error 的配置，提前归类为
+INVALID_PRICE_LADDER_CONFIG；默认/正常价格映射不变，边界收紧合理。
+整数正确不等于校验的所有异常路径正确：MSVC Debug 的新增风险详见 R1。
+极值负价仅是索引范围测试；并不放宽交易规则对实际订单价格的独立校验。
+
+三、MarketManager 强异常保证及所有权
+
+src/market_manager.hpp:62-70、142-160：
+注册先完整构造独立 book，再复用安装；已有 symbol 走 unique_ptr 替换分支。
+新品种先 emplace map，再 append slot；append 抛异常则 erase 精确 iterator。
+map 插入失败没有 slot；Symbol 复制或 vector 分配失败会删除临时 map entry。
+SymbolHash/相等比较不抛；默认分配器销毁/释放不抛。实际 MSVC xhash:1130-1135
+的 iterator erase 对此 hash 为 noexcept、不分配，回滚不依赖新的键复制或插入。
+InstrumentSlot 的 nothrow-move 由 :46 静态断言约束（string+unique_ptr）。
+旧 slot 迁移不传播异常，vector 不会在已移动旧元素后抛出可捕获的迁移异常。
+没有成功 append 之后仍可能抛出的注册表更新；单写者操作中临时 map entry
+不会被其他并发读写者观察。此结论不承诺并发安全，也不允许回调重入注册。
+
+强保证准确范围：完整 book 构造成功之后、异常能够传播时，manager 可观察
+注册表状态不变：count、symbol/ID 对应、slot、旧 Symbol 地址、旧 book 地址、
+簿状态及查询路径一致，重试使用连续 ID，无空洞。私有 bucket capacity 无需回滚。
+成功增长仍可使 Symbol 指针失效；独立堆上旧 book 地址不因 slot 扩容改变。
+install_restored_book 按值消费 unique_ptr；失败销毁候选，不返还调用者所有权。
+已有 symbol 替换保留 ID/slot/Symbol 地址及其他 book；被替换旧 book 会销毁，
+旧 book 指针不可继续使用。零分配只指候选已构建后的替换调用，不含候选构造。
+nothrow 不等于无分配或绝不 terminate；Debug string move 的代理分配及既有
+构造 noexcept 边界不在上述可传播异常保证内（R2）。
+
+四、测试证据真实性与覆盖范围
+
+tests/unit_tests.cpp:505-568 覆盖 8 个合法极值映射、8 个拒绝配置，以及
+直接构造/OrderBook/Replay；snapshot_tests.cpp:235-258 验证非法返回码和
+4 个合法极值空簿恢复。整数安全结论另有上面的静态证明，不是仅靠两套测试。
+旧 ladder 红灯 CTest 2/2 失败、exit=8；本轮复跑同样失败于拒绝断言。
+旧 manager 注册 fail_after=14、安装 fail_after=2，均观察到 slot 数 1->2；
+本轮复跑两个独立模式仍 exit=1，替换控制 exit=0、allocations=0。
+首次 manager-red 的 -1073740791 崩溃不是有效 registry 红灯；与重试红灯分开。
+
+tests/allocation_failure_tests.cpp:18-110、510-644：
+注入接管本测试可执行文件的 new/new[]（含 aligned/nothrow），计数为调用线程 TLS。
+构造、状态快照、断言、输出及正常重试在 armed 区间外；触发后自动解除注入。
+register 动态测量同参数成功构造前缀，本机为 12，并明确跳过 constructor OOM；
+install 用预构建候选从 0 开始。新 symbol 用 512 字符，实际触发字符串分配。
+每次 hit 均检查异常、命中次数、count、symbols、ID/slot、旧地址、旧簿状态/事件、
+ready/invariants、目标不存在/不可路由；再用新候选正常重试，检查连续 ID、
+目标簿、既有簿、重复注册和实际路由。不是只检查是否抛异常的弱测试。
+本轮两个 Release 配置均复现四组各 4 点，共 16 个已验证位置；替换均 0 分配。
+该计数不是 16 种分配类型或穷尽所有分配：不含构造 OOM、其他线程/malloc、
+持续多次 OOM、其他 STL/Debug，以及尚未触发的非空 map rehash（R4）。
+
+五、本轮实际重新验证（工作目录为上列 P01 根目录）
+
+工具链：MSVC 19.44.35228.0，x64，C++17，CMake/CTest 4.4.2，Ninja。
+已有最终 Release 二进制已逐个匹配 closure；没有拿未知旧二进制代替源码验证。
+ENABLE_ALLOCATION_PROBE=OFF；ON 使用本地 zlib 1.4。无下载、真实性数据或性能结论。
+
+命令及实际结果：
+  ctest --test-dir build/m3-batch-b-20261205-release-off --output-on-failure
+    43/43，0 failed，exit=0（6.46s）。
+  ctest --test-dir build/m3-batch-b-20261205-release-on --output-on-failure
+    43/43，0 failed，exit=0（6.50s）。
+  两配置分别 ctest --test-dir <上述目录> --verbose -R
+    "^matching_engine_(unit|snapshot|market_snapshot|market_manager|allocation_failure|itch_binary_reader|itch_book_rebuilder|itch_verified_input|itch_inspect(_help)?|streaming_gzip|sha256)$"
+    各 12/12，exit=0。ON 明确运行 gzip 七组正负测试；OFF 明确不运行压缩成功路径。
+  两配置的 matching_engine_allocation_failure_tests.exe 分别运行
+    --manager-register-only / --manager-install-only / --manager-replace-only
+    六次均 exit=0；每配置 4+4+4+4 个命中，替换 allocations=0。
+  两配置分别 ctest --test-dir <上述目录> --output-on-failure -R
+    "^matching_engine_(itch_binary_reader|itch_book_rebuilder)$"
+    A 回归各 2/2，exit=0。
+  ctest --test-dir build/m3-batch-b-20261205-ladder-red --output-on-failure -R
+    "^matching_engine_(unit|snapshot)$"
+    0/2，exit=8（预期红灯，不计入通过数）。
+  build/m3-batch-b-20261205-manager-red-attempt2/matching_engine_allocation_failure_tests.exe
+    上述三个模式：exit=1/1/0，两个 orphan 可复现（预期红灯/控制）。
+  build/m3-batch-b-20261205-evidence/diagnose_noexcept.exe
+    stderr 明示 PriceLevelStore bad_alloc 跨 noexcept；受控 terminate handler exit=3。
+    这是失败模式诊断，不是生产代码通过异常安全测试。
+
+必要 Debug 尝试，先在 vcvars64.bat 环境中执行：
+  cmake -S . -B build/m3-batch-b-20261205-independent-debug -G Ninja
+    -DCMAKE_BUILD_TYPE=Debug -DENABLE_ALLOCATION_PROBE=OFF -DENABLE_ZLIB_INPUT=OFF
+  cmake --build build/m3-batch-b-20261205-independent-debug --parallel 3 --target
+    matching_engine_unit_tests matching_engine_snapshot_tests
+    matching_engine_market_manager_tests matching_engine_allocation_failure_tests
+    matching_engine_itch_binary_reader_tests matching_engine_itch_book_rebuilder_tests
+  configure 成功；编译产生对象后链接失败，LNK2038 RuntimeLibrary MD/MDd 不匹配、
+  LNK1319，shell 非零退出（此次 -1）。Debug 测试未执行，不能记为通过，原因见 R3。
+  没有改 CMake、注入放宽参数或删除测试使其变绿；生成物保留在该独立 build 目录。
+未新增 ASan/UBSan/TSan 或 Benchmark 验证；Release D9025 既有警告不隐瞒。
+重跑未覆盖旧 evidence 中的输出/JUnit；只更新正常构建目录的自动 Testing 产物。
+
+六、风险分级（P0=状态/正确性灾难，P1=严重可用性/正确性，P2=受限缺陷，P3=覆盖建议）
+
+R1 | P2 | B 新引入 | 阻断无条件验收
+位置：src/price_ladder.hpp:48；src/snapshot_recovery.hpp:30、124、192。
+条件：MSVC _ITERATOR_DEBUG_LEVEL>0，正常有效配置校验的临时 vector 代理分配失败。
+行为/范围：vector 默认构造自身 noexcept，bad_alloc 导致 terminate；restore 的
+ALLOCATION_FAILURE 捕获无效。影响直接 ladder 构造及 Snapshot 校验/恢复；
+普通 Release 当前不分配该代理，故不否定本轮 Release 整数/注册表结果。
+证据：本机 STL 14.44.35207/include/vector:670-671；xmemory:1219-1220、
+1434-1439、1502-1510；yvals.h:109-110、130-131。是实际 STL 静态推导，
+本轮未创建新故障探针，不能声称已经运行 Debug OOM 复现。
+最小建议：去掉用于容量查询的临时容器，以无需分配的容量边界校验替代，并核对
+allocator/差值/size_t 限制及跨 STL 语义；仅删 valid_config 的 noexcept 无法修复
+临时 vector 自身的 noexcept。另批授权修正并补 checked-iterator 故障回归。
+
+R2 | P2 | HEAD 既有 | 不阻断限定的 B 发布保证，阻断“完整 OOM 可恢复”宣传
+位置：src/price_level_store.hpp:12、17、20；src/orderbook.hpp:111、138-142；
+src/market_manager.hpp:52、66；src/snapshot_recovery.hpp:148、192。
+条件/行为：MSVC map 构造及 move 分配 sentinel，失败跨过无条件 noexcept 后终止。
+证据：本机 include/map:106、165 -> xtree:904-905、926-930 -> 1953-1957 ->
+343-345；已有封存诊断重新执行 exit=3。相关生产源码与 HEAD 完全未变。
+发生在新品种注册表发布之前，不会留下可继续运行的半发布簿；但进程会退出，
+其他已发布簿也停止服务，不能称为回滚或完整异常安全验证。持久化恢复不由此证明。
+同类已有边界：空 manager 的 noexcept 包住 MSVC unordered_map 初始分配；
+checked-iterator 的 string noexcept move 也可能分配代理，slot 静态断言仅约束
+异常不逸出，不能保证绝不 terminate（include/xstring:1027-1030）。
+当前项目按“资源耗尽、受限冷路径 fail-stop”评 P2，不是已获用户接受的恢复契约；
+若要求实盘服务在运行时加品种/恢复 OOM 后继续服务，则此项升为可用性阻塞项。
+最小建议：独立批次明确构造/移动 OOM 政策；如要求可恢复，使异常规格跟随真实
+成员操作并审计上层传播、增加子进程故障测试；不要盲删全部 noexcept。本轮未修改。
+
+R3 | P2 | 既有构建问题/验证限制 | 不阻断 Release，阻断 Debug 已验证的结论
+位置：CMakeLists.txt:63-64、417。
+条件/行为：标准 MSVC Debug 使用 /MDd，但全局显式链接 msvcprt.lib，实际链接
+locale0_implib.obj 时报 LNK2038/LNK1319。原 CMake 与 HEAD 相同，本轮真实构建失败。
+影响：本环境标准 Debug 专项无法运行；不是 B 测试通过，也不是缺少 zlib。
+最小建议：后续独立授权按配置统一 CRT/STL 链接策略；本轮不改构建基线。
+
+R4 | P3 | 测试覆盖不足 | 不阻断已证明的注册表修复
+位置：tests/allocation_failure_tests.cpp:535-543。
+仅空表/一个已有品种，未构造非空 map 到 rehash 阈值的场景，也未比较多个旧簿。
+当前 16 点与日志真实对应，但不能据此声称覆盖扩桶等所有分配。静态原子性证明
+可覆盖不抛 hash 的 map 重哈希失败；后续补真实阈值构型及全体旧簿不变量测试即可。
+
+R5 | P3 | 测试覆盖不足 | 不阻断整数安全结论
+位置：tests/snapshot_tests.cpp:248-256。
+合法极值 Snapshot 恢复目前全为空簿，未直接验证极值附近非空订单的 FIFO/继续执行。
+常规非空恢复已有测试，但不能替代该极值组合证据；后续补合法正价极值非空样本。
+没有据此推定已经存在恢复错误。无需增加行情数据、策略或新框架。
+
+七、十项验收答复
+
+1. PriceLadder 溢出修复：整数运算与索引证明正确；新增 R1 需修正。
+2. Snapshot 恢复校验：结构拒绝顺序及错误码正确；Debug OOM 可靠性受 R1 限制。
+3. MarketManager 发布阶段：对可传播异常满足可观察注册表强异常保证。
+4. 注册失败影响：已测注入点不改变旧品种/索引/地址/状态；fail-stop 不在此保证内。
+5. 16 点证据：可信、重跑一致；是四种构型各 4 点，绝非全分配路径穷尽证明。
+6. 已有品种替换：本机两套 Release 下调用线程 new 计数为 0，候选构造不计入。
+7. PriceLevelStore：既有 P2 fail-stop 风险，尚非正式接受的契约；建议独立批次处理。
+8. P0/P1：本轮未发现；存在新增 P2 R1、既有 P2 R2/R3 和 P3 覆盖建议。
+9. 批次 B：CONDITIONAL PASS，仅确认受限 Release 正确性/发布保证，不能无条件关闭。
+10. 下一批次：暂不建议直接批准 C/D；先授权关闭 R1并复验、明确 R2 接受范围及
+    R3 验证安排。本轮到此暂停，未进入后续阶段。

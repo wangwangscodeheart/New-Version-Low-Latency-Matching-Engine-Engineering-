@@ -7,3 +7,6 @@ docs/validation/**/risk_changes.patch -text -diff
 docs/validation/**/previous-*.txt -text -diff
 docs/validation/**/ci-*.txt -text -diff
 docs/validation/**/strict-test-isolation.txt -text -diff
+
+# Preserve published M3/S2-A evidence bytes, including captured Windows EOLs.
+docs/validation/2026-12-08-m3-batch-b-s2a/** -text

@@ -4,6 +4,8 @@
 #include "order.hpp"
 #include <cstddef>
 #include <cstdint>
+#include <limits>
+#include <memory>
 #include <vector>
 #include <stdexcept>
 
@@ -28,14 +30,38 @@ private:
     std::vector<LimitLevel*> levels_;
 
     static size_t level_count(const PriceLadderConfig& config) {
-        if (config.tick <= 0 || config.max_price < config.min_price ||
-            ((config.max_price - config.min_price) % config.tick) != 0) {
+        if (!valid_config(config)) {
             throw std::invalid_argument("Invalid price ladder configuration");
         }
-        return static_cast<size_t>((config.max_price - config.min_price) / config.tick + 1);
+        return static_cast<size_t>((config.max_price - config.min_price) / config.tick) + size_t{1};
     }
 
 public:
+    // Shared with snapshot validation. A representable signed span also makes
+    // the existing bounds-checked lookup offsets safe without hot-path changes.
+    static bool valid_config(const PriceLadderConfig& config) noexcept {
+        if (config.tick <= 0 || config.max_price < config.min_price) return false;
+        if (config.min_price < 0 &&
+            config.max_price > std::numeric_limits<int64_t>::max() + config.min_price) return false;
+        const int64_t span = config.max_price - config.min_price;
+        if (span % config.tick != 0) return false;
+        const uint64_t steps = static_cast<uint64_t>(span / config.tick);
+        // A temporary vector can allocate an iterator proxy inside its noexcept
+        // default constructor on MSVC Debug. Query only the allocator instead.
+        using Levels = std::vector<LimitLevel*>;
+        using Allocator = Levels::allocator_type;
+        const Allocator allocator;
+        const size_t allocation_limit = std::allocator_traits<Allocator>::max_size(allocator);
+        constexpr size_t difference_limit =
+            static_cast<size_t>(std::numeric_limits<Levels::difference_type>::max())
+#if defined(__GLIBCXX__)
+            / sizeof(LimitLevel*) // libstdc++ bounds the byte distance, not element count.
+#endif
+            ;
+        const size_t limit = allocation_limit < difference_limit ? allocation_limit : difference_limit;
+        return steps < limit;
+    }
+
     explicit PriceLadder(const PriceLadderConfig& config = {})
         : min_price_(config.min_price), max_price_(config.max_price), tick_(config.tick),
           levels_(level_count(config), nullptr) {}

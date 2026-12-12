@@ -1,0 +1,131 @@
+PROJECT 01 | S2-A-OBJECT-POOL-STORAGE-OWNERSHIP
+实施/测试：2026-12-07；证据收尾：2026-12-08（Asia/Tokyo）。
+结论：PASS（仅S2-A组件实施，不代表S2全阶段或Batch B封板）。
+
+1. 基线和范围
+唯一仓库 D:/Low-Latency-Matching-Engine-Engineering；main。
+HEAD/本地origin/main：8b9551f38bf38715e0f0cf7d6cab80d11d936c3e。
+origin：git@github.com:wangwangscodeheart/New-Version-Low-Latency-Matching-Engine-Engineering-.git。
+开始时10个既有tracked修改、空暂存区、无非忽略untracked；431个文件与S1指纹一致。
+历史A/B/条件项/S1清单分别71/175/604/379文件匹配，旧清单没有重写。
+实际对象池类型名为ObjectPool<T>。依据正式proposal及纠偏授权：移动赋值继续delete，
+不提供运行时move-assignment/self-assignment；原禁止移动赋值静态断言保留。
+S2增量仅src/order.hpp、tests/order_pool_tests.cpp、tests/allocation_failure_tests.cpp。
+最后一个文件已有Batch B修改，新增部分必须与本轮前的源码快照比较，不与HEAD混算。
+新原始证据位于本目录下s2a-20261207/；历史S1封存范围不包含这些新文件。
+S2A_ONLY.patch按compile-gate/source的任务前工作区生成，不包含前轮A/B修改。
+closure.json记录431个最终指纹；仅上述3文件变化，其他428文件与任务前一致，
+Git共12个tracked修改是原10个加新增2个路径，并非本轮修改了12个文件。
+最终源码SHA256（不是历史基线指纹）：
+src/order.hpp e7d55fb8b0f0a51557eadb28f4aa0fc29fe33454a220eba813b31308329ca419
+tests/order_pool_tests.cpp c8d9f9475cd13a7fe2330104a0529b9cd9b07839a48d0cbc9ae7f1b2428ea323
+tests/allocation_failure_tests.cpp 8e05c6b31f7b8b7f1af08bac13de6c0fca308cbfdd6c1b88e53c3d6f96fcd111
+
+2. 设计和异常保证
+ObjectPool私有Storage保持原pool_/free_list_/in_use_三个vector、原五参数构造、连续
+槽存储、LIFO及in_use检查。仅以默认删除器unique_ptr<Storage>拥有资源。
+普通构造允许抛异常：未发布Storage及已成功构造成员由new-expression/成员RAII清理。
+pool_直接使用可抛空move-iterator范围；free_list_零计数、in_use_计数/填充构造。
+避免MSVC Debug vector默认/move构造在自身noexcept中分配代理。未新增Order默认构造，
+未增加T可复制要求。真实Order及非默认、不可复制的五参数类型均经过编译/执行门禁。
+移动构造default noexcept，仅转移唯一指针；没有vector/T移动或新的目标代理分配。
+源为空，capacity/available=0，allocate=null，deallocate忽略；可再次移动和析构。
+目标保留vector对象及订单存储地址，所有已借出的活槽指针和空闲顺序保持不变。
+唯一Storage随最终拥有者析构一次，按成员逆序释放；既有Order析构不抛。
+不宣称任意用户T的抛异常析构可恢复；原容器同样要求合法析构行为。
+原范围/对齐/canonical pointer/重复或外来归还检查完整保留；容量内push不扩容。
+函数位置：order.hpp:76-96 Storage构造，:99外层构造，:105移动构造，:106赋值删除，
+:108-142热路径和空源查询；order_pool_tests.cpp:20-97生命周期/部分构造验证；
+allocation_failure_tests.cpp:28-75资源统计hook、:390-483构造/移动验证、:860起CLI。
+
+3. API、布局与低延迟边界
+copy ctor/assignment和move assignment仍delete；原noexcept及静态断言未放宽。
+无锁、引用计数、线程、虚函数或新公共接口。移动与热路径不新增动态分配或异常。
+wrapper私有布局变为所有者指针，Book成员偏移会变化；四配置使用新build目录，
+不混用旧布局对象文件。池内T连续布局、原地址和分配策略不变。
+普通构造多一次冷Storage分配；热路径增加所有者间接访问/空源判断。没有可靠的新
+性能测量，不把功能/零分配测试解释成ns延迟或吞吐无回归，未开展性能优化阶段。
+
+4. 红绿与专项证据
+所有命令、真实退出码及执行前431文件SHA256见s2a-20261207各次status.json，
+原stdout.log/stderr.log保留；每次结束校验源码未在执行期间变化。
+compile-gate：MSVC Debug/Release空范围构造，真实Order/MoveOnly，退出0。
+red-debug：只为原test_order_pool_operations_and_move_do_not_allocate添加CLI入口，
+生产源码未改；新Debug构建执行--object-pool-move-only，terminate，真实退出86。
+这是修复前红灯，不是预期death test通过。
+green-debug-off-targeted：修复后原同一函数原样保留、移动/清理预算0通过，退出0。
+构造容量0/1/2/8分别覆盖4/7/7/7个失败点（共25），直到首个成功预算；成功分配
+与非空释放逐次相等，旧池容量/活槽内容/地址不变。不能把25说成所有工具链的固定数。
+资源计数只在测试执行文件中，覆盖aligned/sized/nothrow/array重载，RAII恢复TLS；
+构造统计包住完整候选生命周期，移动资源统计另包住源构造至最终目标析构。
+计数与原attempts分离，不将内层预算0时释放旧资源误判为泄漏。
+新增TrackedOrder：8个元素构造位置分别抛非分配异常，失败元素不算已构造、不析构；
+已完成元素全部回收，旧池不变。容量0/1/2/8、源先析构、连续移动、空源多次移动、
+零T移动、最终constructed==destroyed且live=0。原容量0..8、非法归还、500轮复用、
+Book移动后撮合/撤单/补满/Snapshot及全部原断言保留。
+重复移动/最终析构的两段预算0均attempts=0，Debug完整资源统计7/7。
+
+5. 四配置、Sanitizer与遗留风险
+编译器MSVC 19.44.35228.0（工具链目录14.44.35207），C++17/Ninja；Debug /MDd，Release
+/MD；原CMake配置未改。gzip ON分别使用已有Debug libzsd.lib、Release libzs.lib，
+没有下载依赖。完整命令含vcvars64、构建及测试参数保存在各status.json.command。
+下表是最终源码（包括补充直接include <optional>之后）的实际执行，不是历史结果：
+
+配置                 移动/构造/替换CLI   CTest       命令退出
+Debug gzip OFF        全部0              42/44       8
+Debug gzip ON         全部0              42/44       8
+Release gzip OFF      全部0              44/44       0
+Release gzip ON       全部0              44/44       0
+
+final-debug-off/on、final-release-off/on：先增量构建，再依次运行
+  matching_engine_allocation_failure_tests --object-pool-move-only
+  matching_engine_allocation_failure_tests --object-pool-construction-only
+  matching_engine_allocation_failure_tests --manager-replace-only
+  ctest --test-dir build/s2a-20261207-<配置> --output-on-failure --timeout 30
+        --output-junit <本次证据目录>/ctest.xml
+原始全量fresh build记录另外保存在debug/release-*-full；最终只补头文件依赖后重编译
+该测试目标并再次全量执行。命令以&&连接，CLI任一失败不会进入CTest；日志均明确
+显示移动attempts=0/0、构造资源平衡、manager_replace allocations=0。
+每组matching_engine_order_pool均通过，包括新增生命周期测试和原Book/FIFO相关验证。
+Release构造失败覆盖1/4/4/4（共13）点，移动整体资源4/4；Debug为25点、资源7/7。
+Release两组原注册/恢复安装注入均为seeded/empty各4点，共16点，原不变量/重试断言
+通过。普通候选构造成功前缀已重校准为13，不能把跳过此前缀称为构造OOM覆盖。
+Debug全套在后述独立点终止，不能宣称其后16个注册点也已执行通过；四配置替换
+零分配则都通过独立CLI验证。
+
+CTest默认对成功用例输出截断，故另外保留四组final-*/LastTest.log完整原输出。
+stdout/stderr保存构建及CTest命令输出；ctest.xml、status.json保存结果和退出码，
+closure.json保存最终源文件及测试二进制/构建配置哈希；新checksums.sha256只封存
+本轮证据和本报告，原四组历史清单不变。
+
+ASan：asan-pool，独立新目录RelWithDebInfo、ENABLE_ASAN=ON、gzip OFF，构建两个
+目标，运行上述move-only、construction-only及matching_engine_order_pool_tests，
+真实退出0，未报告ASan错误。不是全量ASan，也未执行Debug ASan、UBSan、TSan、
+Linux或LeakSanitizer；受控资源计数不等于全进程/全系统泄漏检测。
+
+剩余风险（未发现本次新增P0/P1/P2）：
+P2 原有、首次被池故障遮蔽：src/market_data_gateway.hpp:109，checkpoint恢复中的
+  vector<MarketDataBook>默认构造在MSVC Debug代理OOM下terminate。当前完整异常
+  测试先通过池检查，再在此失败。debug-residual-diagnosis保留32帧，bad_alloc，
+  hit=1/attempts=3；诊断退出86。该位置在现有state swap提交前；未尝试继续使用
+  终止进程。Gateway文件与任务前指纹相同，没有在S2-A修改或修复。
+P2 原有：ITCH Instrument字符串移动/底层unordered_map代理OOM限制，native完整
+  异常套件仍失败；S1的原栈证据保持不变。最终CTest本项输出为空、message=Failed，
+  本轮没有单独采集该子进程自然退出码，不将CTest的8或诊断86冒充它的退出码。
+P2 原有：PriceLevelStore普通构造、整簿移动及相关容器异常契约，见正式proposal。
+  均未调整；池单独N保证不能推广为整簿移动或所有候选构造都可恢复OOM。
+P3 证据边界：暂无可靠性能对比；一次冷分配/间接访问成本必须保留说明，不声称
+  无性能回归。未发现需要在S2-A内追加修改的生产缺陷。
+
+6. 明确未实施
+未修改ITCH字符串移动、unordered_map OOM行为、PriceLevelStore构造/移动异常规范，
+未修改OrderBook或其他生产模块，未进入S2-B/C/D、M4或性能优化，未访问PROJECT03。
+未commit/push/reset/clean，未删除或覆盖历史证据。
+
+7. 结论
+PASS
+仅指S2-A的Storage唯一所有权、nothrow/零分配移动构造、原API/静态断言、地址稳定
+及受控生命周期/构造异常验证满足本轮契约。四配置专项及可用ASan证据可信；两个
+独立Debug异常问题仍使Batch B保持未封板状态，不能报告整个S2完成。
+具备S2-A独立验收条件。Ponytail Full将实现限制为原三vector外加唯一所有者，未引入
+通用内存框架。交付后立即暂停，等待独立验收指令；不自动进入任何下一子阶段。

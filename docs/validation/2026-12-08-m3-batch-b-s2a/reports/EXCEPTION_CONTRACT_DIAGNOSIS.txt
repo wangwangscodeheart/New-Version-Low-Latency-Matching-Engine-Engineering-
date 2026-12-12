@@ -1,0 +1,220 @@
+PROJECT 01 | M3-BATCH-B-CONSTRUCTION-MOVE-EXCEPTION-SAFETY | S1
+日期：2026-12-06（Asia/Tokyo）
+
+结论：S1 完成；没有进入 S2。两个首故障已定位，但不能承诺通过几处局部 noexcept
+或 string 改动，在保留全部现有保证、断言及 Debug 检查时让两个完整套件全绿。
+可以局部消除个别故障点；完整修复还需要明确批准构造/移动、所有权及 OOM 覆盖契约。
+
+1. 仓库与证据
+
+唯一仓库：D:/Low-Latency-Matching-Engine-Engineering
+origin：git@github.com:wangwangscodeheart/New-Version-Low-Latency-Matching-Engine-Engineering-.git
+分支 main；HEAD、本地 origin/main：8b9551f38bf38715e0f0cf7d6cab80d11d936c3e。
+开始时 10 个既有 tracked 修改（A/B/条件项），暂存区空、无非忽略 untracked。
+S1 未修改生产源码、测试、断言、CMake 或异常规格；未访问 PROJECT 03，未 commit/
+push/reset/clean。baseline.json 保存 431 个 tracked 文件指纹和初始 Git 状态。
+已读 BATCH_B_RESULT.txt、BATCH_B_INDEPENDENT_REVIEW.txt、最近 CONDITIONS_RESULT、
+两个失败 testcase 的完整原始输出及对应 Release 证据。原 native 失败输出为空，
+不能仅从它猜测异常类型。原 A/B/条件项清单分别 71/175/604 文件均核验通过；
+四种配置对应的 8 个原测试可执行文件 SHA256 与上轮 closure 一致。
+历史四套 CTest XML/status 原样复制到 historical/；旧证据没有覆盖。
+
+2. 失败 A：matching_engine_allocation_failure
+
+入口：tests/allocation_failure_tests.cpp:743 的无参数 main，:791 调用
+test_order_pool_operations_and_move_do_not_allocate（:343）。
+注入位置 :351-367；故障在 :361 的 ObjectPool<Order> moved(std::move(pool))。
+原 Debug OFF/ON 二进制本轮定向重跑均 exit=86（该测试已有 terminate handler）。
+带栈诊断按相同顺序调用原测试函数，之前七项均执行完，首次终止正是此函数；
+异常动态类型确认为 std::bad_alloc，hit=1、attempts=1、remaining=0。
+
+准确调用路径（完整 32 帧见 allocation-debug-stack/stderr.log）：
+  同序诊断 main -> 原测试 :351 -> inject :70 -> lambda :361
+  -> src/order.hpp:95 ObjectPool move -> MSVC vector:759-765 move
+  -> xmemory:1220 _Alloc_proxy -> allocator<Container_proxy>::allocate
+  -> operator new :78 -> allocation_fault::allocate :39 -> checkpoint :34
+  -> CxxThrowException -> noexcept 边界 -> std::terminate -> 诊断 exit 86。
+这是计数区内第一次分配；此前 allocate/deallocate、非法/重复归还检查没有分配。
+尚未执行 :368 的 !hit && !threw && allocations==0，亦未执行 :369 的最终状态断言。
+因此准确说法是“断言前 terminate”，不是“该断言抛了 runtime_error”。
+
+MSVC vector 自身声明 noexcept，不只是项目外层声明。其 :761-763 先 exchange 源
+数据指针，:764 再分配 Debug 代理。另一个最小状态探针实际观察：
+  BEFORE source_pool capacity=2/free=1；终止时 capacity=0/free=1。
+此辅助场景不同于原测试的两个槽均在用，但证实同一 move 实现会先消耗源状态。
+没有尝试继续使用半移动池。失败目标未完成构造；terminate 不承诺可恢复展开或
+资源归还，不能把操作系统最终回收进程内存说成池的强异常保证。
+原首故障是独立池测试，没有价格层/订单索引参与，不能据它报告撮合簿已产生孤儿。
+
+测试契约问题：预算 0 同时包住热路径申请/归还和冷移动，且
+tests/order_pool_tests.cpp:14 另有 nothrow-move 静态断言。这是现有明确要求，
+不是可以自动删除的“错误断言”。若原意只测热路径，混合范围不够精确；若要求
+所有构建下移动也零分配，则当前实现真实不满足。注入器没有制造虚假的分配。
+
+3. 失败 B：matching_engine_native_allocation
+
+入口：tests/market_data_book_native_allocation_tests.cpp:514 main，:526 首次
+scan_session_operation(DIRECTORY)，:343 inject(failpoint, ingest)。
+完整测试体的带栈重放：iterator_debug=2，book_scans=20、session_scans=0；
+failpoint=3，即前三次成功后第四次分配失败，hit=1 是布尔值，不是失败数量。
+异常动态类型同为 std::bad_alloc；诊断 terminate handler exit=86。
+
+完整 44 帧见 native-debug-stack/stderr.log，关键业务/STL 路径：
+  原 main :526 -> scan_session_operation :343 -> inject :67 -> ingest :318
+  -> ItchBookRebuilder::consume :596 -> operation :154
+  -> BinaryFileReader::consume/consume_impl :103/:158 -> on_record :400
+  -> directory :283 -> make_unique<Instrument> -> Instrument :99-100
+  -> xstring:1027-1030 basic_string move noexcept -> xmemory:1220 代理分配
+  -> operator new :75 -> native_book_fault::allocate :36 -> checkpoint :31
+  -> CxxThrowException -> std::terminate。
+
+四次计数依次为 checked_symbol 字符串代理、Instrument 堆对象、按值 name 参数
+复制代理、symbol(std::move(name)) 的代理。不是构造函数中的 map 节点分配先失败。
+string 的代理在 _Take_contents 之前分配，所以这个源 name 尚未被取走；与 A 的
+vector 先 exchange 指针不同。catch operation:160 和测试 :345-366 均未到达。
+待验证断言原本包括 observed.threw、STALE、errors=1、索引/簿/计数不变和禁止重试；
+这次是断言前终止，没有任何一条“已通过恢复断言”的证据。
+
+native-session-state 进一步实测终止前后：state=1(REBUILDING)、instruments=0、
+active=0、seen=0、processed=1、errors=0、book=null、locate absent。
+失败发生于 :283，尚未发布 symbols_.emplace:284 或 instruments_.emplace:285，
+目标 book 成员也尚未构造；不存在这个记录已半发布的目录或已修改的订单/价格层。
+但进程没有返回，不能称为已正确变成 STALE、已完成候选释放或可安全重试。
+普通可传播异常才由 operation:160-162 invalidate；身份诊断 locate/symbol 不屏蔽
+STALE，可信 book/metadata/ledger 等查询屏蔽；不能声称所有借用指针都被撤回。
+
+退出码区分：旧完整 CTest=8；旧 native 子进程曾卡 Runtime 窗口并被结束，自然码
+没有保存，不倒填。S1 用同一原测试体、保持默认 terminate/abort，仅将 CRT 报告
+路由 stderr 的诊断副本自然输出“abort() has been called”，exit=3。
+捕栈副本 exit=86 是自定义诊断码；首次仅设 _set_error_mode 的副本仍卡窗，被核验
+路径后结束，exit=-1，保留为失败尝试，不冒充自然退出码或通过结果。
+没有修改原二进制、原断言或 _ITERATOR_DEBUG_LEVEL；报告重定向不是生产修复。
+
+4. 同根因与差异的证据；还有一个实测的后续障碍
+
+两失败同属“Debug 元数据分配位于 STL 自身 noexcept 内”，但并非同一构造点：
+A 是 vector move，且源已开始转移；B 是 Instrument 的 string move，发布前失败。
+两者都不是简单删掉项目 noexcept 就能捕获的异常，也不是已证明的编译器缺陷。
+Release 控制为 iterator_debug=0，两个同源诊断均 exit=0；原 Release gzip OFF/ON
+对应两项 CTest 本轮均 2/2、exit=0，原始 verbose 输出完整保存。
+
+另对原有 MarketDataBook 类型直接构造做独立扫描（未改 Instrument）：
+  Debug budget 0/1 的 bad_alloc 可捕获；budget 2 时第三次分配 terminate，exit=86。
+  栈为 orders_ -> unordered_map:101 -> xhash:371 _Hash ->
+  xhash:259-261 _Hash_vec(allocator) noexcept -> _Alloc_proxy -> bad_alloc。
+  Release budget 0..3 均可捕获；budget 4 正常完成，exit=0。
+这把上轮仅静态推导的障碍变成了实测：私有 Instrument 改用 string 复制能避开已知
+第四次分配的终止，却不能证明整个 DIRECTORY/ADD/REPLACE 扫描均可恢复。
+
+5. PriceLevelStore、构造/移动/赋值与调用方契约
+
+src/price_level_store.hpp:17 构造、:20 移动构造无条件 noexcept；内部 map 的真实
+构造路径却可抛：map:106/165 -> xtree:904-905/926-930 -> :1953-1958。
+Debug 分配代理与 sentinel，Release 仍分配 sentinel。S1 两种构建的 ctor/move
+故障探针均 exit=86；不是只存在于 Debug 的问题。源 store 在移动故障时仍 size=1、
+原档位地址不变、池 free=2，符合 STL 先准备 sentinel 再交换的源码。
+语言层面 noexcept 以终止阻止异常逸出；工程上却错误强化了可传播 map 分配失败，
+不能据此宣传“构造/恢复 OOM 会被捕获”。未找到批准该 OOM fail-stop 的契约依据。
+OrderBook :89-90 在活动命令中移动的主动 terminate 是另一个明确契约，不能混同删除。
+
+不能只放开 store/book move：OrderBook :139-145 先移动订单池、档位池，再移动
+bids/asks，最后索引/ladder/events。若晚些的 map 移动失败开始正常展开，目标池
+被销毁，源索引/价格层/cache 可能仍指向已释放存储，源还未执行 :165-171 的 FAILED
+收尾。这是对错误修复方案的静态反例，不是当前已观察到的 UAF。
+成功移动则保持堆上订单/档位地址与 FIFO 链，并在 :163-164 rebind_pool；源 FAILED
+阻止新命令，但不承诺源所有诊断字段为空或所有不变量可继续查询。
+
+构造的隐藏 Debug 边界还包括 ObjectPool 的默认 vector（order.hpp:74-79）、
+LimitLevelPool free_slots_（:25）、OrderBook event_log_（:58）。计数/填充构造及
+reserve 的普通失败可传播；默认构造的内部代理 noexcept 失败不能等同处理。
+FixedOrderIndex 默认移动也经 vector move。LimitLevelPool 隐式移动同类；其隐式
+复制会复制活订单裸链关系，未找到生产复制调用，不能当作安全的深拷贝接口。
+
+PriceLevelStore :21 移动赋值应单独看：实际 less/greater + std::allocator 路径
+xtree:953-995 清空目标并交换既有节点/代理，不新增分配。实测 Debug allocations=0。
+但它不归还目标原档位槽：独立非空目标 probe 的池 free 从 2 仍为 2（容量 3），
+旧 map 已丢弃。属潜在逻辑槽位丢失，不是已证明的实际堆泄漏/double-free。
+没有找到生产赋值调用，OrderBook 移动赋值本就删除；不能把这条潜在问题说成两项
+首故障的根因。模板若换成会抛 comparator，find/赋值的无条件 noexcept 也需另审。
+
+仓库无显式 std::move_if_noexcept；实际等效分派在 MSVC vector:904-907/1661-1664。
+ObjectPool 不可复制；InstrumentSlot 含 unique_ptr 也不可复制。即使去掉 nothrow
+属性，!copy 分支仍会移动，不会自动获得安全复制回退。当前 manager 只移动 book
+的 unique_ptr，不移动 OrderBook；修 OrderBook move 不能顺带修 slot string move。
+
+6. 异常保证矩阵（均限定有效输入、同池所有权和单写者前提）
+
+操作                              实际保证/失败状态
+池 allocate/deallocate、归还空档位  预分配容量内 no-throw、无分配，防重复归还；不变量违例另有 fail-stop。
+FixedOrderIndex 插入/删除           构造完成后的固定表，无新增分配；构造/移动另受 STL 边界限制。
+PriceLevelStore get_or_create       map 节点失败归还刚取得的空档位，旧索引不变，可重试；strong。
+MarketManager 新品种发布            对可传播异常 strong，旧 ID/slot/book 不变；Debug slot move 可 fail-stop。
+已有品种候选替换                    已构造、非空候选分支 no-throw/零分配；旧 book 按契约销毁。
+撮合中新价位分配失败                未挂链订单/索引/档位清理；已发生成交不回滚，basic + FAILED，禁止直接重试。
+MarketDataBook add/replace          先暂存新价位/新订单，失败撤销空价位，原订单及聚合不变；strong 逻辑状态。
+ITCH directory/reference           可传播异常撤销暂存双向索引/reference；会话 basic + STALE，不允许本会话重试。
+Snapshot 恢复                      可传播 OOM 清理 unique_ptr 候选并返回 ALLOCATION_FAILURE；不覆盖 terminate。
+ObjectPool/OrderBook 移动            正常成功时保留地址/FIFO；当前 OOM fail-stop，不具备失败后源不变保证。
+
+new-expression/unique_ptr、vector/map RAII 能清理可传播的构造失败。terminate 路径
+没有已验证的正常展开、无泄漏或安全重试结论；也没有当前交易路径 double-free 证据。
+撮合 basic/FAILED 和行情 basic/STALE 不能包装成“所有业务变化回滚”的 strong。
+可信同池指针是 release_owned_empty 的前置条件，不是供任意外来指针调用的检查器。
+
+7. 注入设施、工具与本轮验证范围
+
+两套替换 new/delete 仅链接各自测试 exe；TLS 计数在抛前解除 armed，oracle/输出
+和断言在解除之后，实际栈也确认故障来自目标调用，不是诊断字符串二次分配。
+Debug 代理属于调用线程真实 C++ 分配，当前全局 new 注入会覆盖它；构造前缀校准
+与固定 16 个 registry 点并不等于整个对象生命周期覆盖。
+工具链 MSVC19.44.35228.0、STL14.44.35207、C++17、x64；未找到 cdb/gdb/windbg CLI，
+使用现有 Windows SDK DbgHelp 和 ignored-build wrapper。没有安装工具或下载符号。
+完整捕获帧在 *-debug-stack/stderr.log；少量系统 CRT 帧仅地址，PDB 本地化路径有
+乱码，未伪造符号；关键项目/STL 行号以 stl/ 归档的安装头文件交叉核实。
+原 CMake Debug /MDd + msvcprtd.lib，Release /MD + msvcprt.lib；gzip ON 使用匹配
+配置 zlib，原链接问题已修，不是这两个运行期失败的根因。
+S1 没有重新宣称四套全量通过：历史仍为 Debug 各42/44、Release各44/44。
+本轮实际复跑：原 Release 两项 OFF/ON 各2/2；原 Debug allocation OFF/ON 各86；
+同源完整 Debug 诊断两项各86，Release 两项各0；默认 native abort 诊断3；
+pool/map/hash 构造及状态 probe 的每条命令、源码快照、退出码和 UTC 时间见各 status.json。
+所有数据输入是既有合成单测 fixture；没有真实性行情、性能或 Sanitizer 新结果。
+
+8. 风险分级与 S2 最小审批方案
+
+P0/P1：未发现本轮现存可达路径的新 P0/P1；不把“只删 noexcept 后可能 UAF”的
+错误修复假设冒充当前缺陷。下列均为既有问题/约束，不是 S1 新引入代码。
+P2：price_level_store.hpp:17/20 强化 map 异常，Release/Debug OOM 均可能结束进程；
+    阻断完整可恢复构造/移动声明，也影响 Batch B 无条件验收。
+P2：order.hpp:94-96、itch_book_rebuilder.hpp:99-100、market_data_book.hpp:32
+    的上述 Debug STL 代理路径；两个故障套件与强 OOM 目标有真实契约缺口。
+P2（潜在、未见生产调用）：price_level_store.hpp:21 非空赋值丢失目标池档位登记。
+P3：allocation_failure_tests.cpp:351-369 混合冷移动/热路径零分配要求；LimitLevelPool
+    复制所有权未受类型约束；需明确契约，不允许通过减断言/略过 failpoint 当作修复。
+
+最小可独立修的部分：
+  A. price_level_store.hpp：构造异常规格跟随实际 Map 构造，补构造 OOM 的状态与资源
+     回归；这是公有异常属性变更，需 S2 明确批准。移动不可直接照搬同样改法。
+  B. itch_book_rebuilder.hpp：私有 Instrument 可用 const string& + 可抛复制避开
+     当前 move 终止，不改目录提交/交易语义；但本轮已证实 hash 代理仍是后续障碍。
+
+若严格保留“移动 noexcept + 移动零分配 + 原断言 + Debug 检查”：
+  需要让移动只转移预建状态所有权，不能逐个执行当前 STL vector/string move。
+  这涉及核心存储所有权/布局，而不是几行异常声明；不得在 S2 未审设计时自动做。
+若批准可抛冷移动：必须先准备所有会抛资源，再用 no-throw swap 提交，失败前源簿
+保持原状；同时属于公有移动属性/既有测试契约变更，不能自行弱化为通过。
+此外，保留当前 unordered_map 与 Debug 检查时，内部 noexcept 代理 OOM 不能靠
+外层 catch 修复；必须明确接受的 fail-stop 范围或另审存储/分配边界，而非隐瞒该点。
+
+预计文件：局部 A/B 是 src/price_level_store.hpp、src/itch_book_rebuilder.hpp 及
+现有 tests/allocation_failure_tests.cpp、tests/market_data_book_native_allocation_tests.cpp。
+完整移动方案可能涉及 src/order.hpp、src/limit_level_pool.hpp、src/orderbook.hpp、
+src/fixed_order_index.hpp、src/market_manager.hpp，以及 tests/order_pool_tests.cpp /
+event_system_tests.cpp 的契约验证；只是影响清单，不是已授权重构清单。CMake 无需
+为绕开失败而改动。Replay 的 NRVO 回退移动、Snapshot、FIFO/事件、旧簿指针和跨品种
+路由均须回归；MarketManager 的 book 替换零分配应继续保留。
+
+进入 S2 的前置条件：逐项批准目标异常保证与公有类型属性，明确 intrinsic Debug
+代理 OOM 的验收政策，选择保持移动零分配还是允许冷移动准备失败，审定必要文件
+与 red/green 验收；四配置、旧簿不变、索引/池/FIFO/事件回归不能缺失。
+建议先作上述决策，再授权受限 S2；不建议笼统批准“删 noexcept，追求44/44”。
+S1 已暂停；未经新授权不实施任何修复、不封板、不进入下一批次。

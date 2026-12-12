@@ -618,6 +618,27 @@ void test_stream_callbacks_cannot_revive_session() {
     expect_failure(session, [&] { session.read(input); });
 }
 
+void test_preset_eof_cannot_complete_session() {
+    const auto wire = replay_wire();
+    for (const auto flags : {std::ios::eofbit, std::ios::eofbit | std::ios::failbit}) {
+        for (const auto mask : {std::ios::goodbit, std::ios::eofbit | std::ios::failbit | std::ios::badbit}) {
+            ItchBookRebuilder session;
+            session.consume(wire.data(), wire.size()); // S/C and marker, not physical EOF.
+            TEST_ASSERT(session.state() == RebuildState::REBUILDING);
+            order_is(session, 2, 2, 201, 4, Side::SELL);
+            const auto records = session.metrics().processed_records;
+            std::istringstream input("X");
+            input.exceptions(mask);
+            try { input.setstate(flags); }
+            catch (const std::ios_base::failure&) {}
+            TEST_ASSERT(input.rdstate() == flags && input.exceptions() == mask);
+            expect_failure(session, [&] { session.read(input); });
+            TEST_ASSERT(input.rdstate() == flags && input.rdbuf()->sgetc() == 'X');
+            TEST_ASSERT(session.metrics().processed_records == records);
+        }
+    }
+}
+
 void test_tracking_and_time_do_not_define_order() {
     ItchBookRebuilder session;
     start(session);
@@ -645,6 +666,7 @@ int main() {
         test_all_splits_bytewise_and_istream();
         test_framing_coverage_and_error_propagation();
         test_stream_callbacks_cannot_revive_session();
+        test_preset_eof_cannot_complete_session();
         test_tracking_and_time_do_not_define_order();
         std::cout << "Native ITCH book reconstruction tests passed (synthetic bytes only).\n";
         return 0;

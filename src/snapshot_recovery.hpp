@@ -27,18 +27,9 @@ class SnapshotRecovery {
 private:
     static SnapshotRestoreError validate_price_ladder(
         const PriceLadderConfig& config) noexcept {
-        if (config.tick <= 0 || config.max_price < config.min_price) {
-            return SnapshotRestoreError::INVALID_PRICE_LADDER_CONFIG;
-        }
-        if (config.min_price < 0 && config.max_price >= 0 &&
-            config.max_price > std::numeric_limits<int64_t>::max() + config.min_price) {
-            return SnapshotRestoreError::INVALID_PRICE_LADDER_CONFIG;
-        }
-        const int64_t span = config.max_price - config.min_price;
-        if (span % config.tick != 0) {
-            return SnapshotRestoreError::INVALID_PRICE_LADDER_CONFIG;
-        }
-        return SnapshotRestoreError::NONE;
+        return PriceLadder::valid_config(config)
+            ? SnapshotRestoreError::NONE
+            : SnapshotRestoreError::INVALID_PRICE_LADDER_CONFIG;
     }
 
     static SnapshotRestoreError validate_orders(const OrderBookSnapshot& snapshot,

@@ -1,0 +1,41 @@
+-- The CXX compiler identification is MSVC 19.44.35228.0
+-- Detecting CXX compiler ABI info
+-- Detecting CXX compiler ABI info - done
+-- Check for working CXX compiler: D:/新言的vs2022/VC/Tools/MSVC/14.44.35207/bin/Hostx64/x64/cl.exe - skipped
+-- Detecting CXX compile features
+-- Detecting CXX compile features - done
+-- Performing Test CMAKE_HAVE_LIBC_PTHREAD
+-- Performing Test CMAKE_HAVE_LIBC_PTHREAD - Failed
+-- Looking for pthread_create in pthreads
+-- Looking for pthread_create in pthreads - not found
+-- Looking for pthread_create in pthread
+-- Looking for pthread_create in pthread - not found
+-- Found Threads: TRUE
+-- 
+-- ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+--   Matching Engine Build Configuration
+-- ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+--   Build type: Debug
+--   C++ Standard: C++17
+--   Compiler: MSVC
+-- 
+--   Targets:
+--     - matching_engine_demo           (Main demo)
+--     - matching_engine_v2_demo        (V2 infrastructure demo)
+--     - matching_engine_market_data_generator (synthetic CSV generator)
+--     - matching_engine_unit_tests     (Unit tests)
+--     - matching_engine_property_tests (Property tests)
+--     - matching_engine_snapshot_tests (Snapshot tests)
+--     - matching_engine_benchmarks     (Performance)
+--     - matching_engine_v2_benchmarks  (V2 routed event path)
+-- ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+-- 
+-- Configuring done (6.9s)
+-- Generating done (0.6s)
+-- Build files have been written to: D:/Low-Latency-Matching-Engine-Engineering/build/s2a-20261207-red-debug
+[1/4] Building CXX object CMakeFiles\matching_engine_order_pool_tests.dir\tests\order_pool_tests.cpp.obj
+cl: 命令行 warning D9025 :正在重写“/W3”(用“/W4”)
+[2/4] Linking CXX executable matching_engine_order_pool_tests.exe
+[3/4] Building CXX object CMakeFiles\matching_engine_allocation_failure_tests.dir\tests\allocation_failure_tests.cpp.obj
+cl: 命令行 warning D9025 :正在重写“/W3”(用“/W4”)
+[4/4] Linking CXX executable matching_engine_allocation_failure_tests.exe

@@ -6,6 +6,7 @@
 #include "instrument_id.hpp"
 #include <cstddef>
 #include <memory>
+#include <type_traits>
 #include <algorithm>
 #include <unordered_map>
 #include <vector>
@@ -42,6 +43,8 @@ class MarketManager {
         Symbol symbol;
         std::unique_ptr<OrderBook> book;
     };
+    static_assert(std::is_nothrow_move_constructible<InstrumentSlot>::value,
+                  "Registry rollback requires non-throwing slot relocation");
     std::vector<InstrumentSlot> instruments_;
     std::unordered_map<Symbol, uint32_t, SymbolHash> instrument_ids_;
 
@@ -63,9 +66,7 @@ public:
         auto book = std::make_unique<OrderBook>(
             config.order_capacity, config.record_events, config.price_ladder,
             config.event_reserve_multiplier, config.trading_rules);
-        const uint32_t id = static_cast<uint32_t>(instruments_.size());
-        instruments_.push_back(InstrumentSlot{symbol, std::move(book)});
-        instrument_ids_.emplace(symbol, id);
+        install_restored_book(symbol, std::move(book));
         return true;
     }
 
@@ -136,8 +137,8 @@ public:
 
     size_t symbol_count() const noexcept { return instruments_.size(); }
 
-    // Recovery builds every book off to the side and publishes it only after
-    // complete validation. This method is intentionally not used by routing.
+    // Publish an already-built book; shared with registration, not routing.
+    // Ownership is consumed by value even when publishing a new symbol fails.
     void install_restored_book(const Symbol& symbol,
                                std::unique_ptr<OrderBook> book) {
         if (!book) throw std::invalid_argument("Restored OrderBook is null");
@@ -150,8 +151,13 @@ public:
             throw std::overflow_error("Too many restored instruments");
         }
         const uint32_t id = static_cast<uint32_t>(instruments_.size());
-        instruments_.push_back(InstrumentSlot{symbol, std::move(book)});
-        instrument_ids_.emplace(symbol, id);
+        const auto inserted = instrument_ids_.emplace(symbol, id).first;
+        try {
+            instruments_.push_back(InstrumentSlot{symbol, std::move(book)});
+        } catch (...) {
+            instrument_ids_.erase(inserted);
+            throw;
+        }
     }
 
     std::vector<Symbol> symbols() const {

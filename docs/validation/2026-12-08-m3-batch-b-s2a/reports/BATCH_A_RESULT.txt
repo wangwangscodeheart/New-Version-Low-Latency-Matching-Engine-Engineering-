@@ -1,0 +1,76 @@
+PROJECT 01 / M3 / Batch A -- 2026-12-04 (Asia/Tokyo)
+
+Repository: D:/Low-Latency-Matching-Engine-Engineering
+Origin: git@github.com:wangwangscodeheart/New-Version-Low-Latency-Matching-Engine-Engineering-.git
+Base HEAD: 8b9551f38bf38715e0f0cf7d6cab80d11d936c3e
+Initial working tree: clean. No commit, staging or push was performed.
+
+Changed tracked files only:
+  src/itch_binary_reader.hpp                +4 lines
+  tests/itch_binary_reader_tests.cpp       +25 lines
+  tests/itch_book_rebuilder_tests.cpp      +22 lines
+CMake and other production modules were not changed. No batch B/C/D or M4 work.
+
+Reproducer / before behavior:
+  Incrementally consume a valid record/session plus BinaryFILE end marker.
+  Supply a separate stream containing an unread X with preset eofbit, or
+  eofbit|failbit. Test masks include default and all failure bits enabled.
+  Original read() accepted the pre-existing EOF flag and returned without
+  throwing. Reader regression failed at expected-exception assertion 'caught';
+  session regression failed at 'threw' instead of invalidating the session.
+  These are mixed incremental/stream API cases, not a demonstrated ordinary
+  CLI-file or VerifiedInputReader corruption bypass.
+
+Red-first proof:
+  Only the two tests had changed; git diff --quiet -- src passed before build.
+  powershell.exe -NoProfile -ExecutionPolicy Bypass -File
+    build/m3-batch-a-20261204-evidence/run-stage.ps1 -Phase red -Attempt 2
+  configure/build exit 0; each direct regression executable exit 1;
+  filtered CTest exit 8, tests=2, failures=2 (expected red).
+  Records: red-attempt2/status.json, *.stderr, ctest.log and ctest.xml.
+  The original Reader and failing tests/binaries are preserved in that folder.
+
+Minimal production fix / after behavior:
+  After ensure_usable() and before the first stream operation, reject
+  !input.good() through the existing IO_ERROR/terminal-failure path.
+  Do not clear caller flags, read unread bytes, or change post-read EOF logic.
+  Reader rejects all 8 new combinations; its counters and marker are retained,
+  unread X remains unread, and future Reader operations fail terminally.
+  The existing rebuilder error boundary makes all 4 new session combinations
+  STALE, hides books, increments errors once and forbids later completion.
+  Existing real-EOF, exception-mask, split, exact-chunk and finish tests remain.
+
+Green commands:
+  powershell.exe -NoProfile -ExecutionPolicy Bypass -File
+    build/m3-batch-a-20261204-evidence/run-stage.ps1 -Phase green-off
+  powershell.exe -NoProfile -ExecutionPolicy Bypass -File
+    build/m3-batch-a-20261204-evidence/run-stage.ps1 -Phase green-on
+  Each creates a fresh C++17 MSVC 19.44.35228.0/Ninja Release build.
+  ENABLE_ALLOCATION_PROBE=OFF; ENABLE_ZLIB_INPUT=OFF or ON respectively.
+  ON uses the existing local zlib install; no dependency/data download.
+  Actual CMake/build/CTest argument strings and exits are in each status.json;
+  actual flags and tool paths are retained in CMakeCache.txt and build.ninja.
+
+Results:
+  green-off: full Release 43/43, zero failures; targeted verbose 7/7, exit 0.
+  green-on:  full Release 43/43, zero failures; targeted verbose 7/7, exit 0.
+  Target filter:
+    ^matching_engine_(itch_binary_reader|itch_book_rebuilder|itch_verified_input|itch_inspect(_help)?|streaming_gzip|sha256)$
+  ON reports seven synthetic gzip groups; OFF reports disabled positive path.
+  All inputs are synthetic. No new ASan/UBSan/TSan/performance/real-data result.
+
+Source byte identity:
+  Reader before: 1b76632859cfcbab86b0b75a3ee310c77fedb8dc4979eb7ed76f0646d73a4946
+  Reader after:  c016506d864fe62e78b843539158f3c5d4194091b9e9a8098197c55440ff7321
+  Both test files and CMakeLists.txt have identical hashes in red and green.
+  Each stage retains source copies and their hashes; raw source-diff.stdout
+  preserves the exact logical patch at that stage. Historical evidence untouched.
+
+Harness failure retained separately:
+  red/status.json is a failed launcher attempt, NOT the bug reproduction.
+  PowerShell 5 misread a UTF-8 non-ASCII toolchain literal; no build/test ran.
+  Toolchain discovery was changed to vswhere UTF-8 output before red-attempt2.
+  No production/test change was used to bypass that launcher failure.
+
+Disposition: Batch A completed; paused. M3 overall acceptance remains pending.
+No changes to batches B/C/D, recovery protocol, architecture, or remote branches.

@@ -3,6 +3,7 @@
 #include <stdexcept>
 #include <string>
 #include <array>
+#include <optional>
 #include <type_traits>
 #include <utility>
 
@@ -15,6 +16,84 @@ static_assert(std::is_nothrow_move_constructible_v<ObjectPool<Order>>);
 static_assert(!std::is_move_assignable_v<ObjectPool<Order>>);
 static_assert(noexcept(std::declval<ObjectPool<Order>&>().allocate()));
 static_assert(noexcept(std::declval<ObjectPool<Order>&>().deallocate(nullptr)));
+static_assert(std::is_nothrow_destructible_v<ObjectPool<Order>>);
+
+struct ElementConstructionFailure {};
+struct TrackedOrder {
+    inline static int live = 0, constructed = 0, destroyed = 0, moves = 0;
+    inline static int remaining = -1;
+    TrackedOrder() = delete;
+    TrackedOrder(OrderId, PrioritySequence, Side, Price, Quantity) {
+        if (remaining == 0) throw ElementConstructionFailure{};
+        if (remaining > 0) --remaining;
+        ++live; ++constructed;
+    }
+    TrackedOrder(const TrackedOrder&) = delete;
+    TrackedOrder& operator=(const TrackedOrder&) = delete;
+    TrackedOrder(TrackedOrder&&) noexcept { ++live; ++constructed; ++moves; }
+    ~TrackedOrder() noexcept { --live; ++destroyed; }
+};
+static_assert(!std::is_default_constructible_v<TrackedOrder>);
+static_assert(!std::is_copy_constructible_v<TrackedOrder>);
+static_assert(std::is_nothrow_move_constructible_v<ObjectPool<TrackedOrder>>);
+static_assert(!std::is_move_assignable_v<ObjectPool<TrackedOrder>>);
+
+void test_partial_element_construction_releases_only_completed_elements() {
+    TEST_ASSERT(TrackedOrder::live == 0);
+    {
+        ObjectPool<TrackedOrder> old(2);
+        auto* retained = old.allocate();
+        for (int failure = 0; failure < 8; ++failure) {
+            const int before_constructed = TrackedOrder::constructed;
+            const int before_destroyed = TrackedOrder::destroyed;
+            TrackedOrder::remaining = failure;
+            bool threw = false;
+            try { ObjectPool<TrackedOrder> candidate(8); }
+            catch (const ElementConstructionFailure&) { threw = true; }
+            TrackedOrder::remaining = -1;
+            TEST_ASSERT(threw && TrackedOrder::live == 2);
+            TEST_ASSERT(TrackedOrder::constructed - before_constructed == failure);
+            TEST_ASSERT(TrackedOrder::destroyed - before_destroyed == failure);
+            TEST_ASSERT(old.capacity() == 2 && old.available() == 1);
+            old.deallocate(retained);
+            TEST_ASSERT(old.allocate() == retained);
+        }
+    }
+    TEST_ASSERT(TrackedOrder::live == 0 && TrackedOrder::constructed == TrackedOrder::destroyed);
+    std::cout << "Partial construction: 8 element failures, no live objects lost\n";
+}
+
+void test_unique_lifetime_when_source_dies_before_target() {
+    TEST_ASSERT(TrackedOrder::live == 0);
+    for (size_t capacity : {size_t{0}, size_t{1}, size_t{2}, size_t{8}}) {
+        const int before_constructed = TrackedOrder::constructed;
+        const int before_moves = TrackedOrder::moves;
+        {
+            std::optional<ObjectPool<TrackedOrder>> survivor;
+            std::array<TrackedOrder*, 8> addresses{};
+            {
+                ObjectPool<TrackedOrder> source(capacity);
+                TEST_ASSERT(TrackedOrder::constructed - before_constructed == static_cast<int>(capacity));
+                for (size_t i = 0; i < capacity; ++i) addresses[i] = source.allocate();
+                survivor.emplace(std::move(source));
+                ObjectPool<TrackedOrder> empty(std::move(source));
+                ObjectPool<TrackedOrder> empty_again(std::move(empty));
+                TEST_ASSERT(source.capacity() == 0 && source.available() == 0 && !source.allocate());
+                TEST_ASSERT(empty.capacity() == 0 && !empty_again.allocate());
+                source.deallocate(capacity ? addresses[0] : nullptr);
+            }
+            TEST_ASSERT(TrackedOrder::live == static_cast<int>(capacity));
+            TEST_ASSERT(survivor->capacity() == capacity && survivor->available() == 0);
+            for (size_t i = 0; i < capacity; ++i) survivor->deallocate(addresses[i]);
+            ObjectPool<TrackedOrder> twice(std::move(*survivor));
+            TEST_ASSERT(survivor->capacity() == 0 && survivor->available() == 0);
+            for (size_t i = capacity; i != 0; --i) TEST_ASSERT(twice.allocate() == addresses[i - 1]);
+            TEST_ASSERT(!twice.allocate() && TrackedOrder::moves == before_moves);
+        }
+        TEST_ASSERT(TrackedOrder::live == 0 && TrackedOrder::constructed == TrackedOrder::destroyed);
+    }
+    std::cout << "Unique lifetime: source-first destruction, empty/live repeated moves, zero T moves\n";
+}
 
 void test_duplicate_return_does_not_duplicate_a_slot() {
     ObjectPool<Order> pool(2);
@@ -180,6 +259,8 @@ int main(int argc, char** argv) {
         test_empty_pool_and_lifo_order();
         test_null_stack_interior_and_one_past_returns();
         test_pool_move_transfers_live_slots_and_empties_source();
+        test_partial_element_construction_releases_only_completed_elements();
+        test_unique_lifetime_when_source_dies_before_target();
         test_repeated_slot_reuse_and_activation();
         test_book_move_then_match_cancel_and_refill();
         std::cout << "Order pool tests passed\n";

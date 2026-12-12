@@ -60,8 +60,9 @@ if(MSVC)
     add_compile_options(/W4 /utf-8)
     # Prefer the dynamically linked MSVC runtime. The local toolchain does not
     # ship the static C++ runtime library (libcpmt.lib).
-    set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreadedDLL")
-    add_link_options(/NODEFAULTLIB:libcpmt.lib /DEFAULTLIB:msvcprt.lib)
+    set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>DLL")
+    add_link_options(/NODEFAULTLIB:libcpmt.lib
+        "$<IF:$<CONFIG:Debug>,/DEFAULTLIB:msvcprtd.lib,/DEFAULTLIB:msvcprt.lib>")
 else()
     add_compile_options(-Wall -Wextra -Wpedantic -Werror -Wno-unused-parameter)
 endif()
@@ -376,6 +377,8 @@ if(BUILD_TESTING)
     add_test(NAME matching_engine_async_journal COMMAND matching_engine_async_journal_tests)
     add_test(NAME matching_engine_command_journal COMMAND matching_engine_command_journal_tests)
     add_test(NAME matching_engine_allocation_failure COMMAND matching_engine_allocation_failure_tests)
+    add_test(NAME matching_engine_price_ladder_oom
+        COMMAND matching_engine_allocation_failure_tests --price-ladder-validation-only)
     add_test(NAME matching_engine_order_pool COMMAND matching_engine_order_pool_tests)
     add_test(NAME matching_engine_market_data_generator COMMAND matching_engine_market_data_generator_tests)
     add_test(NAME matching_engine_feed_gateway COMMAND matching_engine_feed_gateway_tests)

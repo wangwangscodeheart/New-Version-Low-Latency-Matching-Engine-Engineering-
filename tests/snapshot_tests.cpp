@@ -232,6 +232,30 @@ void test_disk_snapshot_roundtrip_and_corruption_detection() {
     std::filesystem::remove(corrupted_path);
 }
 
+void test_price_ladder_extreme_recovery() {
+    const auto minimum = std::numeric_limits<int64_t>::min();
+    const auto maximum = std::numeric_limits<int64_t>::max();
+    OrderBook base(2);
+    auto snapshot = base.create_snapshot();
+    for (const PriceLadderConfig& config : std::vector<PriceLadderConfig>{
+             {0, maximum - 1, 1}, {0, maximum, 1}, {minimum, -1, 1},
+             {minimum, maximum - 1, 2}}) {
+        snapshot.price_ladder_config = config;
+        TEST_ASSERT(SnapshotRecovery::validate(snapshot, 2) ==
+                    SnapshotRestoreError::INVALID_PRICE_LADDER_CONFIG);
+        expect_failure(snapshot, 2, SnapshotRestoreError::INVALID_PRICE_LADDER_CONFIG);
+    }
+    for (const PriceLadderConfig& config : std::vector<PriceLadderConfig>{
+             {minimum, minimum + 8, 2}, {maximum - 8, maximum, 2},
+             {minimum, -1, maximum}, {0, maximum, maximum}}) {
+        OrderBook original(2, true, config);
+        const auto restored = SnapshotRecovery::restore(original.create_snapshot(), 2);
+        TEST_ASSERT(restored.success() && restored.book->check_invariants());
+        TEST_ASSERT(restored.book->price_ladder_config() == config);
+        TEST_ASSERT(restored.book->capture_state() == original.capture_state());
+    }
+}
+
 } // namespace
 
 int main() {
@@ -241,6 +265,7 @@ int main() {
         test_snapshot_continue_execution();
         test_invalid_snapshots_are_atomic();
         test_disk_snapshot_roundtrip_and_corruption_detection();
+        test_price_ladder_extreme_recovery();
         std::cout << "All snapshot tests passed\n";
         return 0;
     } catch (const std::exception& error) {

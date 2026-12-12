@@ -1,0 +1,1746 @@
+{
+    "finished_utc":  "2026-12-07T12:07:29.4844003Z",
+    "actual_exit":  0,
+    "git_status":  [
+                       " M CMakeLists.txt",
+                       " M src/itch_binary_reader.hpp",
+                       " M src/market_manager.hpp",
+                       " M src/order.hpp",
+                       " M src/price_ladder.hpp",
+                       " M src/snapshot_recovery.hpp",
+                       " M tests/allocation_failure_tests.cpp",
+                       " M tests/itch_binary_reader_tests.cpp",
+                       " M tests/itch_book_rebuilder_tests.cpp",
+                       " M tests/order_pool_tests.cpp",
+                       " M tests/snapshot_tests.cpp",
+                       " M tests/unit_tests.cpp"
+                   ],
+    "command":  "/d /s /c \"call \"D:\\新言的vs2022\\VC\\Auxiliary\\Build\\vcvars64.bat\" \u003enul \u0026\u0026 chcp 65001 \u003enul \u0026\u0026 cmake --build build/s2a-20261207-release-on --parallel 2 \u0026\u0026 build\\s2a-20261207-release-on\\matching_engine_allocation_failure_tests.exe --object-pool-move-only \u0026\u0026 build\\s2a-20261207-release-on\\matching_engine_allocation_failure_tests.exe --object-pool-construction-only \u0026\u0026 build\\s2a-20261207-release-on\\matching_engine_allocation_failure_tests.exe --manager-replace-only \u0026\u0026 ctest --test-dir build/s2a-20261207-release-on --output-on-failure --timeout 30 --output-junit D:/Low-Latency-Matching-Engine-Engineering/build/m3-batch-b-exception-contract-evidence/s2a-20261207/final-release-on/ctest.xml\"",
+    "fingerprints":  [
+                         {
+                             "sha256":  "756c81881cbca3e296727cdf4e7c5e6fe7047b8bb28571d531d1a79b9379876b",
+                             "path":  ".gitattributes"
+                         },
+                         {
+                             "sha256":  "e2476dac38e0e507760593ebc899eb4aba97ea68381a49aeca5e91072b3a5052",
+                             "path":  ".github/workflows/ci.yml"
+                         },
+                         {
+                             "sha256":  "564f08f1739719b78f6a565c23347b722b73611b0855b0fd2732fcf21d63b2b3",
+                             "path":  ".gitignore"
+                         },
+                         {
+                             "sha256":  "54cb8580bfce8cc5c681acd4485250985170187728369c11c40c05dc16a6a48a",
+                             "path":  "CMakeLists.txt"
+                         },
+                         {
+                             "sha256":  "5d5d799969358821c8a825fb670ec9d1e2b8907aeb535ed2a901ff308858d7d1",
+                             "path":  "LICENSE"
+                         },
+                         {
+                             "sha256":  "e9b60785cb87541b56fc73857a336f51bf05b0b04f06be98cd9ef3bf5de9d565",
+                             "path":  "README.md"
+                         },
+                         {
+                             "sha256":  "1c5834267b7a899bb28360ba901d82b614ef197d563fd529fee2e163ecc074b1",
+                             "path":  "README_V2.md"
+                         },
+                         {
+                             "sha256":  "201d6f2185120d316118bfdee0af57dc314de42c1e80866ed5e8f9967f6e24df",
+                             "path":  "benchmarks/allocation_meter.cpp"
+                         },
+                         {
+                             "sha256":  "35b62c29214fa6b9e8cb9ef7c1957073ef03738ad62a49cbf74b5c96ad000468",
+                             "path":  "benchmarks/allocation_meter.hpp"
+                         },
+                         {
+                             "sha256":  "e7c19eb66b6e5b3e7a6d4295ef283486ce39b16d392b323d25ad405b670d0824",
+                             "path":  "benchmarks/perf.cpp"
+                         },
+                         {
+                             "sha256":  "ddb3cf914b579de9e214ad7d60bf17d1db55d550e8dff71fde65878b598b3a88",
+                             "path":  "benchmarks/public_feed_allocations.cpp"
+                         },
+                         {
+                             "sha256":  "916a25901a41e09e972cae0a865299f7f68472a87c21dfec6deefa5398c6bc6c",
+                             "path":  "benchmarks/public_feed_benchmark.hpp"
+                         },
+                         {
+                             "sha256":  "8c04ac816adcdbe9a89d214aff5ae2275b4abae6ef2b9e03a4ed8c965620495d",
+                             "path":  "benchmarks/results/2026-07-19-hotpath-optimization-summary.csv"
+                         },
+                         {
+                             "sha256":  "ccfbb1f164c3182a28f974240bb65a6338c553400e2d6f27e097f5d83e960563",
+                             "path":  "benchmarks/results/2026-07-19-hotpath-validation.json"
+                         },
+                         {
+                             "sha256":  "291f1f46e662c396dae1262247e49f2092a69b0a81f053e24e5bc4e6bd643157",
+                             "path":  "benchmarks/results/2026-07-19-msvc-after-cache-first.csv"
+                         },
+                         {
+                             "sha256":  "ef2f0a998f9874cc34d9d051f4ed996dcdf70fb6cdc67f7faaa60dc7c11393cb",
+                             "path":  "benchmarks/results/2026-07-19-msvc-after-compact-index-slot.csv"
+                         },
+                         {
+                             "sha256":  "f0ac57462a98e1612a810ff7d70abeb85459943e3efaa5a093c6b05272a313c9",
+                             "path":  "benchmarks/results/2026-07-19-msvc-after-in-place-activation.csv"
+                         },
+                         {
+                             "sha256":  "e64a2a935fb9336130b06bf16d4600b9c76c341deb6d0b9f1a4e8b703521aabd",
+                             "path":  "benchmarks/results/2026-07-19-msvc-after-single-index-probe.csv"
+                         },
+                         {
+                             "sha256":  "6055d37ba73a7b5ff7345015b136b298000c762392b5c47344d9efda7841d015",
+                             "path":  "benchmarks/results/2026-07-19-msvc-before-hotpath-matrix.csv"
+                         },
+                         {
+                             "sha256":  "3c3f3823eda956467508a6780a3aaf3eee63d206461792960abd5905a020aa4c",
+                             "path":  "benchmarks/results/2026-07-19-msvc-before-hotpath.csv"
+                         },
+                         {
+                             "sha256":  "16c160a9b6411b267eba7c8cd31160c8e324560396522e18c02b41d79dd6f3c6",
+                             "path":  "benchmarks/results/2026-07-19-msvc-before-hotpath.json"
+                         },
+                         {
+                             "sha256":  "cc8474c2ad826e510f977ec2d0f94a0d74e12f25c6370d707afadbc4891a16f7",
+                             "path":  "benchmarks/results/2026-07-19-rejected-experiments-summary.csv"
+                         },
+                         {
+                             "sha256":  "8cfb13139a6afccf85b67dd5bddd11ea21a0837ca19ece3edbc99b2f3a952e03",
+                             "path":  "benchmarks/results/2026-08-07-v2-baseline/checksums.sha256"
+                         },
+                         {
+                             "sha256":  "6903b9e99afe0abb4511743aca6db71d4bbd809dddd8695e7bd363a8afe65842",
+                             "path":  "benchmarks/results/2026-08-07-v2-baseline/environment.json"
+                         },
+                         {
+                             "sha256":  "0de6bd44f29e708ef051341f472b558eada048d071d9fe24f44f55cb208903b5",
+                             "path":  "benchmarks/results/2026-08-07-v2-baseline/raw_run_01.txt"
+                         },
+                         {
+                             "sha256":  "fd09d6f5e9435644f4b1b6274658a8704bbd80ee0eec5a24aa6da5e8b2d76ed6",
+                             "path":  "benchmarks/results/2026-08-07-v2-baseline/raw_run_02.txt"
+                         },
+                         {
+                             "sha256":  "73586c01807fb59c71e915b89c4aaff0fc4df0e4b9160258255901960544cc3a",
+                             "path":  "benchmarks/results/2026-08-07-v2-baseline/raw_run_03.txt"
+                         },
+                         {
+                             "sha256":  "e050aa7678aeadbf273f68464c0df28b08f0fb54c8b41929495d88689fb7aaf6",
+                             "path":  "benchmarks/results/2026-08-07-v2-baseline/raw_run_04.txt"
+                         },
+                         {
+                             "sha256":  "dbbb8e05fa6aa1291dbf0b1e6bcc9ef4f16d48e7edae5680e360e7b927385c9d",
+                             "path":  "benchmarks/results/2026-08-07-v2-baseline/raw_run_05.txt"
+                         },
+                         {
+                             "sha256":  "a230a75644dcdbe14a2ff916000d454d87f1a83c7e0754434a074c0308c1bd3f",
+                             "path":  "benchmarks/results/2026-08-07-v2-baseline/summary.csv"
+                         },
+                         {
+                             "sha256":  "0b9c06ca88807d29d915ab3f96dad23c8e9528e7a8151fafee71536b86e3794f",
+                             "path":  "benchmarks/results/2026-11-11-m0-baseline/checksums.sha256"
+                         },
+                         {
+                             "sha256":  "7d5fb95347640431f94a423a21e5efa0313d17641f1e744e479b8618863427e1",
+                             "path":  "benchmarks/results/2026-11-11-m0-baseline/environment.json"
+                         },
+                         {
+                             "sha256":  "09417b8c72046284be2ef6c53ca25e80bae32c7bb0a24ad90c16e8d6f985f9d8",
+                             "path":  "benchmarks/results/2026-11-11-m0-baseline/raw_run_01.txt"
+                         },
+                         {
+                             "sha256":  "cdf3b80c8a4e0cb9263ca46bd7a4ef2d12e25e4a1e705488107fd4cfbfa866b1",
+                             "path":  "benchmarks/results/2026-11-11-m0-baseline/raw_run_02.txt"
+                         },
+                         {
+                             "sha256":  "4b63f0547414eceab59ffa14cbe20467cc173282a0fa081fca9edb28ac9ea904",
+                             "path":  "benchmarks/results/2026-11-11-m0-baseline/raw_run_03.txt"
+                         },
+                         {
+                             "sha256":  "3241c2c10d07b415dc8ad2294677e7adadceb0e7356fa9f6f2e95f1683712f1e",
+                             "path":  "benchmarks/results/2026-11-11-m0-baseline/raw_run_04.txt"
+                         },
+                         {
+                             "sha256":  "7bc4d60b569911d99e3e1ae75ba442b66c61c73ddffcec8b5bedd3f5fb9d3e59",
+                             "path":  "benchmarks/results/2026-11-11-m0-baseline/raw_run_05.txt"
+                         },
+                         {
+                             "sha256":  "0f480e0f1dc58d8337a87eb3d26a28fcab4cc5bd77df6e9367809769ee2e09d1",
+                             "path":  "benchmarks/results/2026-11-11-m0-baseline/summary.csv"
+                         },
+                         {
+                             "sha256":  "61050134c0534136134fb18d434ddd3879b8664693a094616a3a7f08d6abc44f",
+                             "path":  "benchmarks/results/2026-11-11-m1-baseline-control/checksums.sha256"
+                         },
+                         {
+                             "sha256":  "0dfde8137505fb3b247e831fc346fe8fa93e53ef50a821a9d694f1b45fa7bc75",
+                             "path":  "benchmarks/results/2026-11-11-m1-baseline-control/environment.json"
+                         },
+                         {
+                             "sha256":  "a05e8e9178be463b44c90f3ba2995062e8c8c5445515fff8b1ded036607ffcc9",
+                             "path":  "benchmarks/results/2026-11-11-m1-baseline-control/raw_run_01.txt"
+                         },
+                         {
+                             "sha256":  "caaacb838b91f236a41589be44952c0646c1cbeed73309e070612def63affac1",
+                             "path":  "benchmarks/results/2026-11-11-m1-baseline-control/raw_run_02.txt"
+                         },
+                         {
+                             "sha256":  "09936b69e60df1fe057dbad352479bd113c8762d900bf5b9359c64e043f8167a",
+                             "path":  "benchmarks/results/2026-11-11-m1-baseline-control/summary.csv"
+                         },
+                         {
+                             "sha256":  "2cf9874e0bb7da32dfd8bb74346934f2e413ba72ddd11d0af5db1b998c07268b",
+                             "path":  "benchmarks/results/2026-11-11-m1-batch-01/checksums.sha256"
+                         },
+                         {
+                             "sha256":  "fbb3c6610529b47ddc1ecae027dda0acdcc76f9c63e20ad61e948501663c666b",
+                             "path":  "benchmarks/results/2026-11-11-m1-batch-01/environment.json"
+                         },
+                         {
+                             "sha256":  "99b1d377b5e9788b09f1dccbfba68564dd8d2018dedbb196b344458fb6bc1709",
+                             "path":  "benchmarks/results/2026-11-11-m1-batch-01/raw_run_01.txt"
+                         },
+                         {
+                             "sha256":  "523d50660c39dfd9b23ab79afa789e73656ca0090e124482de14481cf2121f03",
+                             "path":  "benchmarks/results/2026-11-11-m1-batch-01/raw_run_02.txt"
+                         },
+                         {
+                             "sha256":  "932f49c3b5c9768ed170f54b6bce8fdc7a765d34dd831d7a7c92b49e4a8a6cf0",
+                             "path":  "benchmarks/results/2026-11-11-m1-batch-01/raw_run_03.txt"
+                         },
+                         {
+                             "sha256":  "262acd1aca411e9ec12ab91b3cc31b944270bb4af26f31ee107eccb3a3d849c9",
+                             "path":  "benchmarks/results/2026-11-11-m1-batch-01/raw_run_04.txt"
+                         },
+                         {
+                             "sha256":  "e164eac6c24fd4b117bdd9c805105f7c93160b1b3358add15b3e3cc046ec9813",
+                             "path":  "benchmarks/results/2026-11-11-m1-batch-01/raw_run_05.txt"
+                         },
+                         {
+                             "sha256":  "8e613865fb1edbd741a6966e3e8f7dd0454f3da4ed7538efbe53e2d76d52adc5",
+                             "path":  "benchmarks/results/2026-11-11-m1-batch-01/summary.csv"
+                         },
+                         {
+                             "sha256":  "43d55df63605995219ff6ec57656cfa7ef9c330c9906254cd3be64b3a32f836d",
+                             "path":  "benchmarks/results/2026-11-12-m1-command-journal-check/checksums.sha256"
+                         },
+                         {
+                             "sha256":  "be5172ee479eecb420c779ac5c737461f6a19e3f17298d7410a2c3e97b002b42",
+                             "path":  "benchmarks/results/2026-11-12-m1-command-journal-check/environment.json"
+                         },
+                         {
+                             "sha256":  "dfeb8568aec0da30589f435fbea563e8491fb6bcfa543da6ecf2f070b3eb6624",
+                             "path":  "benchmarks/results/2026-11-12-m1-command-journal-check/raw_run_01.txt"
+                         },
+                         {
+                             "sha256":  "3fbe1e102a6b0b64e128bce8739c184c8e1beca254db5d930021557e8b152504",
+                             "path":  "benchmarks/results/2026-11-12-m1-command-journal-check/summary.csv"
+                         },
+                         {
+                             "sha256":  "701317af3dfa3fca0d57a0dcee0c0de28501dfeade970b3fd4990d6b27f466f8",
+                             "path":  "benchmarks/results/2026-11-12-m1-enum-check/checksums.sha256"
+                         },
+                         {
+                             "sha256":  "5d98a8f810d4d96cfe8dc6d642ac1299db3d33b9c044fd9ba76f60329e27c025",
+                             "path":  "benchmarks/results/2026-11-12-m1-enum-check/environment.json"
+                         },
+                         {
+                             "sha256":  "df29b45ad706c8592b25edf7cce5990680e8a40cd83cd5cdc2dc2c8760b4af23",
+                             "path":  "benchmarks/results/2026-11-12-m1-enum-check/raw_run_01.txt"
+                         },
+                         {
+                             "sha256":  "d05a2018f6320eb0f8f422aba8c054b939ce2e83b06298ff27495ab0d815442f",
+                             "path":  "benchmarks/results/2026-11-12-m1-enum-check/summary.csv"
+                         },
+                         {
+                             "sha256":  "0b12f70d3992dc5ab425eb4e23f899bed50ff485f4042d1dedebf6c3b78ca6b5",
+                             "path":  "benchmarks/results/2026-11-12-m1-output-check/checksums.sha256"
+                         },
+                         {
+                             "sha256":  "d471bad81fc9e1cbd6de79dc55863cd1fad95da6bba8a08a561b164170787969",
+                             "path":  "benchmarks/results/2026-11-12-m1-output-check/environment.json"
+                         },
+                         {
+                             "sha256":  "36c1a48da4ca210454316f3c421b840ede00063c1435920f5e89f90c5dd26693",
+                             "path":  "benchmarks/results/2026-11-12-m1-output-check/raw_run_01.txt"
+                         },
+                         {
+                             "sha256":  "1ee5e07818e4bff9295c5f063ac17bdd1f0ec361a836c06470b9f6c3d407bdc1",
+                             "path":  "benchmarks/results/2026-11-12-m1-output-check/summary.csv"
+                         },
+                         {
+                             "sha256":  "5d6af6f2f71f0a38b0c698b4dfe56aeac6700969e1b3bdfe6e56ced935ff9d08",
+                             "path":  "benchmarks/results/2026-11-14-m1-allocation-check/checksums.sha256"
+                         },
+                         {
+                             "sha256":  "9f670a6bdffb664c194bd4e73eb4a9220fd4e8339065472710cc22db0b70a493",
+                             "path":  "benchmarks/results/2026-11-14-m1-allocation-check/environment.json"
+                         },
+                         {
+                             "sha256":  "a1eaeb34f80d73504bed9ca7a6bdddef2c895b7f0f2eb52271c8f07423b85624",
+                             "path":  "benchmarks/results/2026-11-14-m1-allocation-check/raw_run_01.txt"
+                         },
+                         {
+                             "sha256":  "4d8fb9bf0a849ada3f10d3a212bd38010d502053fed6d3147661bac5c7a54400",
+                             "path":  "benchmarks/results/2026-11-14-m1-allocation-check/summary.csv"
+                         },
+                         {
+                             "sha256":  "27f6d47bebe262c205dd7d25f3be78df8ce59b2e3a3d09be1f4808b9cfe01c27",
+                             "path":  "benchmarks/results/2026-11-14-m1-pool-check/checksums.sha256"
+                         },
+                         {
+                             "sha256":  "4d1d2e2b2ea64624bc9fc4fd14e5c166699ce329e57110f225e3532fb72843c1",
+                             "path":  "benchmarks/results/2026-11-14-m1-pool-check/environment.json"
+                         },
+                         {
+                             "sha256":  "8bfb10775e13b69c671057429c7fd72add09289523abca10a9bc7596085e0e73",
+                             "path":  "benchmarks/results/2026-11-14-m1-pool-check/raw_run_01.txt"
+                         },
+                         {
+                             "sha256":  "0b86946ffa6a1717fc96a7a0e2836608ef37bceafac24c1dce34f4f616571553",
+                             "path":  "benchmarks/results/2026-11-14-m1-pool-check/summary.csv"
+                         },
+                         {
+                             "sha256":  "42be5b69a52d1e855bafbd66426e93bbbb44ce3254d1ba1f79903e4264f99947",
+                             "path":  "benchmarks/results/2026-11-14-m1-pool-control/checksums.sha256"
+                         },
+                         {
+                             "sha256":  "cd2717cfa6218477fcd64f71405a137c6e68b77fed1503bb29493500bd1aa771",
+                             "path":  "benchmarks/results/2026-11-14-m1-pool-control/environment.json"
+                         },
+                         {
+                             "sha256":  "eddf65f53e06436966cb5f315788ac4dc08032ef3f912da3438f83c427b6461b",
+                             "path":  "benchmarks/results/2026-11-14-m1-pool-control/raw_run_01.txt"
+                         },
+                         {
+                             "sha256":  "3c4a3c6e53ae81278ec7634cb7e85f9b9955532c96bca327b388c62e06ea929f",
+                             "path":  "benchmarks/results/2026-11-14-m1-pool-control/summary.csv"
+                         },
+                         {
+                             "sha256":  "586ad255b5f71b3d86b9c08a26596fe4f60b04d04e7739f9baa49cd2f3bbe4b9",
+                             "path":  "benchmarks/results/2026-11-17-m1-logger-check/checksums.sha256"
+                         },
+                         {
+                             "sha256":  "653b18b01e725e17f04a254ce3651319c470c041d86d514e7424cb768288f2a9",
+                             "path":  "benchmarks/results/2026-11-17-m1-logger-check/environment.json"
+                         },
+                         {
+                             "sha256":  "5706888afb996084b93679f7f07eea7ead47b40caa4569d96c6c424feb22b221",
+                             "path":  "benchmarks/results/2026-11-17-m1-logger-check/raw_run_01.txt"
+                         },
+                         {
+                             "sha256":  "2143aed16ce4e11cd512265c79f71de6f9286937bba71326966a2aaa663dcc61",
+                             "path":  "benchmarks/results/2026-11-17-m1-logger-check/summary.csv"
+                         },
+                         {
+                             "sha256":  "506556af88cc59ba2841781005ca94037083a1ea1d019d0e41dcca596d721e62",
+                             "path":  "benchmarks/results/2026-11-20-public-feed-engineering-v2/checksums.sha256"
+                         },
+                         {
+                             "sha256":  "811811f47cf8b409c3c3a74f1fa766ade026644c2f639da235b6793a08561ff4",
+                             "path":  "benchmarks/results/2026-11-20-public-feed-engineering-v2/environment.json"
+                         },
+                         {
+                             "sha256":  "43721cac537b30cd00d14e25e94e6b30ad810d126b2f6ec4ab754af790cd0003",
+                             "path":  "benchmarks/results/2026-11-20-public-feed-engineering-v2/public_feed_summary.csv"
+                         },
+                         {
+                             "sha256":  "2cb0b327b00947abbcc9af50c266c5702dba3526eda383c790e24783def16fa6",
+                             "path":  "benchmarks/results/2026-11-20-public-feed-engineering-v2/raw_run_01.txt"
+                         },
+                         {
+                             "sha256":  "bf4bf2a5f5ebc0c88bd573b8808d3af87bc1ccc430fca45674b6b17605ae5e78",
+                             "path":  "benchmarks/results/2026-11-20-public-feed-engineering-v2/raw_run_02.txt"
+                         },
+                         {
+                             "sha256":  "fcae342e13659c171ecaf2f54192d4fe771e246ee654cc7558c7fcaa36f41d64",
+                             "path":  "benchmarks/results/2026-11-20-public-feed-engineering-v2/raw_run_03.txt"
+                         },
+                         {
+                             "sha256":  "12e8f34a6f9a4db384d0b54b47fbfcada20da626f04884a694ef7aa12d469d11",
+                             "path":  "benchmarks/results/2026-11-20-public-feed-engineering-v2/summary.csv"
+                         },
+                         {
+                             "sha256":  "1cb916ea7de46e245612bf2c68df8f81184dbbfa5fb8ff63c14b44e23bd1cd98",
+                             "path":  "benchmarks/results/2026-11-20-public-feed-engineering/checksums.sha256"
+                         },
+                         {
+                             "sha256":  "eddf396c7bf102618d403acf47f8b8a4e65a252c42cfc24c68db0d7e937795af",
+                             "path":  "benchmarks/results/2026-11-20-public-feed-engineering/environment.json"
+                         },
+                         {
+                             "sha256":  "43721cac537b30cd00d14e25e94e6b30ad810d126b2f6ec4ab754af790cd0003",
+                             "path":  "benchmarks/results/2026-11-20-public-feed-engineering/public_feed_summary.csv"
+                         },
+                         {
+                             "sha256":  "54d74dd96316e5565e8ff40614ed112410f43c89cc533603ff0985475fa1bb5d",
+                             "path":  "benchmarks/results/2026-11-20-public-feed-engineering/raw_run_01.txt"
+                         },
+                         {
+                             "sha256":  "603028d3fb2e0780c981354130d03539c97292c4683f8eaf317487638cb7cfa4",
+                             "path":  "benchmarks/results/2026-11-20-public-feed-engineering/raw_run_02.txt"
+                         },
+                         {
+                             "sha256":  "c57090bad61c6d01845335b951f18dba081d2565bf7885b4d732b0da7f66b314",
+                             "path":  "benchmarks/results/2026-11-20-public-feed-engineering/raw_run_03.txt"
+                         },
+                         {
+                             "sha256":  "bb28e9879c90e9acf336ec5f5c12272e78f3c0f0e111489390a69099a939e166",
+                             "path":  "benchmarks/results/2026-11-20-public-feed-engineering/summary.csv"
+                         },
+                         {
+                             "sha256":  "091b349a6670aa4a2c2f1e5d2097d2b1d98851fe807f75d0b364e1b9a9bab30a",
+                             "path":  "benchmarks/results/2026-11-24-public-feed-allocations/allocation_summary.csv"
+                         },
+                         {
+                             "sha256":  "07220e7a3964ca781dbe962eebfe4fe00ace2ef71165fd13d22c0302aed3b809",
+                             "path":  "benchmarks/results/2026-11-24-public-feed-allocations/checksums.sha256"
+                         },
+                         {
+                             "sha256":  "de3bdef880a3e42c800f743e667b2afc604506003d148cbd724ffba15b398bbd",
+                             "path":  "benchmarks/results/2026-11-24-public-feed-allocations/environment.json"
+                         },
+                         {
+                             "sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                             "path":  "benchmarks/results/2026-11-24-public-feed-allocations/raw_run_01.stderr.txt"
+                         },
+                         {
+                             "sha256":  "aee163ebc83e0081f43700f1fa03cad9cff6340b7409011a6ed1ed224fc79442",
+                             "path":  "benchmarks/results/2026-11-24-public-feed-allocations/raw_run_01.txt"
+                         },
+                         {
+                             "sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                             "path":  "benchmarks/results/2026-11-24-public-feed-allocations/raw_run_02.stderr.txt"
+                         },
+                         {
+                             "sha256":  "053ff1be7a3c099dc333ccd1b31f5c9c718761da9488d906f25b0596b8378bb8",
+                             "path":  "benchmarks/results/2026-11-24-public-feed-allocations/raw_run_02.txt"
+                         },
+                         {
+                             "sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                             "path":  "benchmarks/results/2026-11-24-public-feed-allocations/raw_run_03.stderr.txt"
+                         },
+                         {
+                             "sha256":  "781ca1c70c38a94d6f755904c23e261f20a47dc2940661e3ac8cbedb56408840",
+                             "path":  "benchmarks/results/2026-11-24-public-feed-allocations/raw_run_03.txt"
+                         },
+                         {
+                             "sha256":  "eaa72a5e40f628495e3da66a1f6baecb8add7c2713880c8e48b1b3bd4d4fdc24",
+                             "path":  "benchmarks/v2_perf.cpp"
+                         },
+                         {
+                             "sha256":  "8206537d63cafae2f6048b68fc6e3db351f3c71bf1e119041988574a0e5b071a",
+                             "path":  "data/sample_synthetic_market_data.csv"
+                         },
+                         {
+                             "sha256":  "4c0ef2aefff7dd1dad66a8850b06bd553489e5ee067ae4a59612ae976c365025",
+                             "path":  "data/sources/m3_candidate_review.json"
+                         },
+                         {
+                             "sha256":  "4b1b02aac313d307c3dd9cc2e2958c3bd62e3d063754f2786786f704ec601dca",
+                             "path":  "docs/01-原项目框架与问题分析.md"
+                         },
+                         {
+                             "sha256":  "073f86f4ae4d047225ea9bb498fb91c22097f8c45a776c433d55c5635d468fba",
+                             "path":  "docs/02-从原项目到当前版本的改造报告.md"
+                         },
+                         {
+                             "sha256":  "a4c4d75e59e3ac32a0e25f34d39eca32c6aa58c063bcf41f778dbe9b238ac5c6",
+                             "path":  "docs/03-当前项目的后续改进路线.md"
+                         },
+                         {
+                             "sha256":  "b837fc991d8f747d05533a4e852bce849be5082ae952b6f43dada4519aee9159",
+                             "path":  "docs/04-新项目完整介绍与使用说明.md"
+                         },
+                         {
+                             "sha256":  "82b1f22d055a3310574dc0173de6f93a6bbd28f77fef500ce51b6ec0229c0d2d",
+                             "path":  "docs/ARCHITECTURE.md"
+                         },
+                         {
+                             "sha256":  "06227ac12ffe5400c645d1fadd57724731c954cb11919d83d37d9cafd716ae53",
+                             "path":  "docs/BENCHMARK.md"
+                         },
+                         {
+                             "sha256":  "c1d2b5c4b592d6ff59525b89a5a5068bc2e75b8c0fd365e6f6584fbc41a0ba7a",
+                             "path":  "docs/CURRENT_LIMITATIONS.md"
+                         },
+                         {
+                             "sha256":  "096e6c5aa061576b3ff371aade5f50ebb49a08dda697bc392cece97df474cbdc",
+                             "path":  "docs/M1_BATCH_01.md"
+                         },
+                         {
+                             "sha256":  "1d8943578ec47219fc8963d215786ebbfc6c46fa50bc65c68ffd69bd96eda3b8",
+                             "path":  "docs/M1_BATCH_02.md"
+                         },
+                         {
+                             "sha256":  "f9601f178ff4db2b032e7358476a3f5e3ee9ee98d695984749047f1714240861",
+                             "path":  "docs/M1_BATCH_03.md"
+                         },
+                         {
+                             "sha256":  "8d6727dda5f88b4b735ebb8a1f758e50946841228edfc99f13e11b1bd6993e90",
+                             "path":  "docs/M1_BATCH_04.md"
+                         },
+                         {
+                             "sha256":  "bd8ee336f6915a5afc4b5641ad958ded00a0dbd008ca191813a30d5a813e9e30",
+                             "path":  "docs/M1_BATCH_05.md"
+                         },
+                         {
+                             "sha256":  "1481bf4005d530c01c4f2387e0b42f6b314b7b35f65a83cdb630ad34a4b45c65",
+                             "path":  "docs/M1_BATCH_06.md"
+                         },
+                         {
+                             "sha256":  "27df591c58ee49165576660aa1e642af25eb0807581d156db839b3288336e569",
+                             "path":  "docs/M1_BATCH_07.md"
+                         },
+                         {
+                             "sha256":  "101e41714d177d813b44dda0b725a8f04911f2a5c769609af116c882bed2cd6d",
+                             "path":  "docs/M1_BATCH_08.md"
+                         },
+                         {
+                             "sha256":  "c0c3c387f0e77ea74db36cf3809b0973481a44a7ff70aaf0042e50c56fba648e",
+                             "path":  "docs/M1_BATCH_09.md"
+                         },
+                         {
+                             "sha256":  "8c9fdead27c66434f8643535bc34befba1ffa3c60d1dbfdfd2d9fa96fc0f1f60",
+                             "path":  "docs/M1_BATCH_10.md"
+                         },
+                         {
+                             "sha256":  "3e11995f98723fae90405e1450b6eb1a8be133eddb246f9ca1afe220a99aafde",
+                             "path":  "docs/M2_PUBLIC_FEED.md"
+                         },
+                         {
+                             "sha256":  "a67d303a39cab413d5e74e814db5c9705f5d13bf0f9c9355bd592c977e52b0fa",
+                             "path":  "docs/M3_CI_AND_TEST_ISOLATION.md"
+                         },
+                         {
+                             "sha256":  "db97fce0aec9c2372ab2b633ebb119c220b33e2b82d70156f5f2b4321d71d9df",
+                             "path":  "docs/M3_ITCH_INPUT_INTEGRITY.md"
+                         },
+                         {
+                             "sha256":  "dbeab4d616745a1d357bf07ff368abd4d7e750549bf5b9d5b437de90b983f752",
+                             "path":  "docs/M3_ITCH_METADATA.md"
+                         },
+                         {
+                             "sha256":  "73c7344e4730de869842f463903dd2a29bb20b1ae5f4f946c198c800c899f015",
+                             "path":  "docs/M3_ITCH_REPORT_VALIDATION.md"
+                         },
+                         {
+                             "sha256":  "2239e92cffbd70d9d619b032f1e661bca999ac0218d8e3d92c114da26692b7b0",
+                             "path":  "docs/M3_NASDAQ_ITCH.md"
+                         },
+                         {
+                             "sha256":  "58a9129d8faa53d54b6d730976d8c0e807d44a94f0047ae61bd52ba1f5477a20",
+                             "path":  "docs/M3_NATIVE_REBUILD.md"
+                         },
+                         {
+                             "sha256":  "334ef3209c27ffddbe450b17339fcad37a5f9471e17ab4f2cd5c5217320832fe",
+                             "path":  "docs/PUBLIC_FEED_ALLOCATIONS.md"
+                         },
+                         {
+                             "sha256":  "12f04c50f3fd419f1cd5ad8bae154d14cdaeb1d01d6e603ae39bcab4089bf6d5",
+                             "path":  "docs/RECOVERY.md"
+                         },
+                         {
+                             "sha256":  "28e521db7ca62c8fcd19d67126b468312ade7a3e5423552e52db73e7f3855f43",
+                             "path":  "docs/TESTING.md"
+                         },
+                         {
+                             "sha256":  "a03e5c56a3c9c341c8fb9b135ad0bbe081027ac903aa803af2ae2822b74200b8",
+                             "path":  "docs/VALIDATION.md"
+                         },
+                         {
+                             "sha256":  "aa8a4fff285f6153cda028a2d81ac880c80936b4bf2703aecdb5f4c20900448b",
+                             "path":  "docs/audit/architecture_current.md"
+                         },
+                         {
+                             "sha256":  "839e4a96eef15eda06675f5e96df490a73e9029c771389a1aa3c79b16bdd5492",
+                             "path":  "docs/audit/baseline_benchmark.md"
+                         },
+                         {
+                             "sha256":  "2754cbaad294604a25a6ae71cee9a966ba4475a86e004595bca9c1dc2213d72a",
+                             "path":  "docs/audit/baseline_test_report.md"
+                         },
+                         {
+                             "sha256":  "493370972e461c11be0021030ccc43ed0400c2f50faeb5379ee57a10709d95c9",
+                             "path":  "docs/audit/capability_matrix.md"
+                         },
+                         {
+                             "sha256":  "e4deffbdb4c78084e9cd8fa9dd5c3e864a02dc5b82df0e95c50e053d6e31a588",
+                             "path":  "docs/audit/decisions.md"
+                         },
+                         {
+                             "sha256":  "f549b5f45a734a9f8e345511f63704926b9db84ce09a55a5a62dd8020ed65540",
+                             "path":  "docs/audit/evidence/asan-ctest.txt"
+                         },
+                         {
+                             "sha256":  "5e8c0dbc97070a4555e5b735103a3638f472179b771a4fee7720fc062693b951",
+                             "path":  "docs/audit/evidence/core-edge-probe.txt"
+                         },
+                         {
+                             "sha256":  "5e1865ccfea93e03e448a100d2f3183551cde02b8cdd765c79fb947fabec677f",
+                             "path":  "docs/audit/evidence/core_edge_probe.cpp"
+                         },
+                         {
+                             "sha256":  "e97ecba78f5f010981b058e5fbdb87702d94fb53847d3ed29c7bf227f150bc1e",
+                             "path":  "docs/audit/evidence/release-ctest.txt"
+                         },
+                         {
+                             "sha256":  "a3075b8f201d1df59531aeee9a3c6c60ee3323b8c53d86b0532685dbdbac8d53",
+                             "path":  "docs/audit/risk_register.md"
+                         },
+                         {
+                             "sha256":  "2b55f47d5fa7ebb6abf8284516b9e2db790092e9bcf80c98f8e69b46b00eb2ec",
+                             "path":  "docs/audit/source_inventory.md"
+                         },
+                         {
+                             "sha256":  "432c59e39737b275196ebb208f57cf6a7fa53d09aba42610c6a83c90c5aafab3",
+                             "path":  "docs/validation/2026-11-11-m1-batch-01/asan-ctest.txt"
+                         },
+                         {
+                             "sha256":  "8cffba2936578cd1c13772b53cf02a72a1ffb82af4b848e40a8c634e67af4c89",
+                             "path":  "docs/validation/2026-11-11-m1-batch-01/core-green.txt"
+                         },
+                         {
+                             "sha256":  "e0ebd6e7828b79b7308359dd6221c3f675a7e6d4f4dcc5719d45b375058cad01",
+                             "path":  "docs/validation/2026-11-11-m1-batch-01/core-red.txt"
+                         },
+                         {
+                             "sha256":  "c3fa86a522e10927668df8fa6fec3f8c360b6bf54cfbdbe01bca419da5065ade",
+                             "path":  "docs/validation/2026-11-11-m1-batch-01/differential-stress.txt"
+                         },
+                         {
+                             "sha256":  "3344ea4a8a3225797d3e360335c10b3433b0e086971e1424d9836cc11c0a54bd",
+                             "path":  "docs/validation/2026-11-11-m1-batch-01/release-ctest.txt"
+                         },
+                         {
+                             "sha256":  "78d2efadd94dec32318372a44889c112d753ccb5ff5e68c76a8c10626df79139",
+                             "path":  "docs/validation/2026-11-11-m1-batch-01/source_changes.patch"
+                         },
+                         {
+                             "sha256":  "abbf1745b0a283dbb302e2917dd50f43aa80adf05b0b680335cf7c3ecfca5eef",
+                             "path":  "docs/validation/2026-11-11-m1-batch-01/source_git_blobs.txt"
+                         },
+                         {
+                             "sha256":  "542bb2af007fa1235e3d0d236c7ed16efd10e86af538474f7cce250f05405f48",
+                             "path":  "docs/validation/2026-11-12-m1-command-journal/asan-ctest.txt"
+                         },
+                         {
+                             "sha256":  "c3fa86a522e10927668df8fa6fec3f8c360b6bf54cfbdbe01bca419da5065ade",
+                             "path":  "docs/validation/2026-11-12-m1-command-journal/differential-stress.txt"
+                         },
+                         {
+                             "sha256":  "ee7dcad32603e3770dacba34a6c076b3992879f7c90e8a66da739358d945995f",
+                             "path":  "docs/validation/2026-11-12-m1-command-journal/release-ctest.txt"
+                         },
+                         {
+                             "sha256":  "7e07959a21b1b4b588e31dc66bf2572b102f5d10941eae8e5762343d927706ca",
+                             "path":  "docs/validation/2026-11-12-m1-command-journal/source_changes.patch"
+                         },
+                         {
+                             "sha256":  "82967b11ff0b7322689f6bbae888eb8c086baa6ef714d113456deb5439aa57d8",
+                             "path":  "docs/validation/2026-11-12-m1-command-journal/source_git_blobs.txt"
+                         },
+                         {
+                             "sha256":  "270e80424ccd51a28e60931b9b92a0a7f55009feed01a3a09ab7eb1099d84d39",
+                             "path":  "docs/validation/2026-11-12-m1-enum/asan-ctest.txt"
+                         },
+                         {
+                             "sha256":  "8b6cfa254f0a7989bf88e887796cf6a49599dfde205be90d71d3bdf48ba51ff7",
+                             "path":  "docs/validation/2026-11-12-m1-enum/differential-stress.txt"
+                         },
+                         {
+                             "sha256":  "89097ad93e6045cbded67e685493de13f4f6ea7da4e06a9dac42965e18842cb0",
+                             "path":  "docs/validation/2026-11-12-m1-enum/enum-green.txt"
+                         },
+                         {
+                             "sha256":  "8c5c5b988a0e8196687ef349a5966efa691702c6dc47ee466421dc75169c8093",
+                             "path":  "docs/validation/2026-11-12-m1-enum/enum-red.txt"
+                         },
+                         {
+                             "sha256":  "5a2f7363a7149bc5814c8bfa1a542c3f722f6f6f8c01c33a38afe97476147327",
+                             "path":  "docs/validation/2026-11-12-m1-enum/release-ctest.txt"
+                         },
+                         {
+                             "sha256":  "b50b645d4f51503cd54aabae45dde2ef1d333e573daa3ab1ade2471fb3548e70",
+                             "path":  "docs/validation/2026-11-12-m1-enum/source_changes.patch"
+                         },
+                         {
+                             "sha256":  "cc202cce8c464a0e3b10d78ccf539e90dac309dc8f421878f576566505632334",
+                             "path":  "docs/validation/2026-11-12-m1-enum/source_git_blobs.txt"
+                         },
+                         {
+                             "sha256":  "b716e83d64a7564350740512a1e3e6ca13a566c6b7032a7f799d8d75a0f09e1d",
+                             "path":  "docs/validation/2026-11-12-m1-output/asan-ctest.txt"
+                         },
+                         {
+                             "sha256":  "c3fa86a522e10927668df8fa6fec3f8c360b6bf54cfbdbe01bca419da5065ade",
+                             "path":  "docs/validation/2026-11-12-m1-output/differential-stress.txt"
+                         },
+                         {
+                             "sha256":  "74d97889828ab265213f80cd8c57e6ca0199fc4889473d7aec8c4c92f6873c23",
+                             "path":  "docs/validation/2026-11-12-m1-output/release-ctest.txt"
+                         },
+                         {
+                             "sha256":  "12cb30908aae2583ccc88d14a01d5c4a6ae9c3e1dcf5afc58b18a5e79e4dfd8a",
+                             "path":  "docs/validation/2026-11-12-m1-output/source_changes.patch"
+                         },
+                         {
+                             "sha256":  "00c15fc23483bbfb19203c59494650568a3d23a4bc80fc9acf0003a2a04d6eb2",
+                             "path":  "docs/validation/2026-11-12-m1-output/source_git_blobs.txt"
+                         },
+                         {
+                             "sha256":  "28323d0b29c844fa643f4ae1ca0b2a4f8540400a255ad7e03c43ba4fea058c0b",
+                             "path":  "docs/validation/2026-11-14-m1-allocation/allocation-green.txt"
+                         },
+                         {
+                             "sha256":  "f6192eb3e8cadee8f207d09b99672a20768a0ca9613a6c6d10b818f87d5937cd",
+                             "path":  "docs/validation/2026-11-14-m1-allocation/asan-ctest.txt"
+                         },
+                         {
+                             "sha256":  "8b6cfa254f0a7989bf88e887796cf6a49599dfde205be90d71d3bdf48ba51ff7",
+                             "path":  "docs/validation/2026-11-14-m1-allocation/differential-stress.txt"
+                         },
+                         {
+                             "sha256":  "03fab07c7ecd43d6759713285131b1d54e7909826cfcc680c795cf7746b0a73c",
+                             "path":  "docs/validation/2026-11-14-m1-allocation/red-new-level.txt"
+                         },
+                         {
+                             "sha256":  "af846c067fd21da99cb42e012f9352dd66ccbdcce1d424ae357fcf0f7d37beb5",
+                             "path":  "docs/validation/2026-11-14-m1-allocation/red-partial-match.txt"
+                         },
+                         {
+                             "sha256":  "0e932fa331849998746553dc4e06095d43d5c01069c85d1354d10cd91a885d99",
+                             "path":  "docs/validation/2026-11-14-m1-allocation/release-ctest.txt"
+                         },
+                         {
+                             "sha256":  "8a7ab07adf80f7532717f106adbc9ad9fe7c9248a6db727c47c45bf6464667bb",
+                             "path":  "docs/validation/2026-11-14-m1-allocation/source_changes.patch"
+                         },
+                         {
+                             "sha256":  "0ecb83aad7bc720aac5f3443e8d5a6ea16cfa13f05218252d7ace51fbda24771",
+                             "path":  "docs/validation/2026-11-14-m1-allocation/source_git_blobs.txt"
+                         },
+                         {
+                             "sha256":  "8d18fd3268ebb1f82031eecae8249aef8a6365acfcbb30cac1039c2098cb779f",
+                             "path":  "docs/validation/2026-11-14-m1-generation/asan-build-and-ctest.txt"
+                         },
+                         {
+                             "sha256":  "bd49eeb7894e98bfb73cd70694ffde4aee653cae1780ca4a857b676d0ef7fa95",
+                             "path":  "docs/validation/2026-11-14-m1-generation/generation-red.txt"
+                         },
+                         {
+                             "sha256":  "900dc9e8a17c52c27bd8914e4b4a1321cbf33ac89324733a7c1e4b7105867eb4",
+                             "path":  "docs/validation/2026-11-14-m1-generation/green-and-stress.txt"
+                         },
+                         {
+                             "sha256":  "267b4403e64896606ac0fc5ac7be87855e4677dd1755452d30fef7eb3be7fa29",
+                             "path":  "docs/validation/2026-11-14-m1-generation/release-build-and-ctest.txt"
+                         },
+                         {
+                             "sha256":  "32117d7b8cb5791c17d9d0be7b9ce990ac5f30da7b84da61159548e215266452",
+                             "path":  "docs/validation/2026-11-14-m1-generation/source_changes.patch"
+                         },
+                         {
+                             "sha256":  "c13f3ef206b1f0501c120c1e92a34aa3404aee76a8bf03b84a637b8d86afafc9",
+                             "path":  "docs/validation/2026-11-14-m1-generation/source_git_blobs.txt"
+                         },
+                         {
+                             "sha256":  "da43ce105a6e548df2b1fca6dad883182ca980e434da1e71074c71ce5c84b28e",
+                             "path":  "docs/validation/2026-11-14-m1-pool/benchmark_binary_sha256.txt"
+                         },
+                         {
+                             "sha256":  "371860bab27e9acc8cbe415b06ad189c2b457815f2c1eff4177958a040b1f0ff",
+                             "path":  "docs/validation/2026-11-14-m1-pool/duplicate-red.txt"
+                         },
+                         {
+                             "sha256":  "e6f4576c72f739b2b3c722fc7462bd1f84ce54024361591b9f0f0e3f38a97f1b",
+                             "path":  "docs/validation/2026-11-14-m1-pool/final-build-and-ctest.txt"
+                         },
+                         {
+                             "sha256":  "62b816eada2b22db93d7c1471348af6b8e1e5ce7a3db61be3275d5749ec1d367",
+                             "path":  "docs/validation/2026-11-14-m1-pool/foreign-red.txt"
+                         },
+                         {
+                             "sha256":  "0d445867861969bed04cb0a61d14504a967ea0759661b196c49b9ec7be18d124",
+                             "path":  "docs/validation/2026-11-14-m1-pool/source_changes.patch"
+                         },
+                         {
+                             "sha256":  "4bc431aea4dbd0b4c83cd7d2b4f3e08bb8883b00ad567bba620dbb9d76e9e4f1",
+                             "path":  "docs/validation/2026-11-14-m1-pool/source_git_blobs.txt"
+                         },
+                         {
+                             "sha256":  "2098b4315cbb93abdd8967c770a793bcf8d57124c7946e292123cc1063a00bf4",
+                             "path":  "docs/validation/2026-11-14-m1-pool/stress-and-green.txt"
+                         },
+                         {
+                             "sha256":  "3aeb7d79c2f5c6bea64107b0d4320b2466d09d2afd5de75ada578768caadc4ff",
+                             "path":  "docs/validation/2026-11-14-m1-risk/asan-build-and-ctest.txt"
+                         },
+                         {
+                             "sha256":  "97b05abb83c8be21b9b4944dba7c00614d508689484de5c3ab5a03d34b52b70c",
+                             "path":  "docs/validation/2026-11-14-m1-risk/release-build-and-ctest.txt"
+                         },
+                         {
+                             "sha256":  "aff920f129d678aaae1d8c5f14947cfe3fdc3448696e8f371c107c4bba9f9f13",
+                             "path":  "docs/validation/2026-11-14-m1-risk/risk-green-and-differential.txt"
+                         },
+                         {
+                             "sha256":  "c5a1cf2b7ff60001ee0602379b1ae804c3e7e0010ee69f4723ab66cc6145ec9e",
+                             "path":  "docs/validation/2026-11-14-m1-risk/risk-red-safe.txt"
+                         },
+                         {
+                             "sha256":  "3339f07cb4250a55eb3389b9644ffd3b153303bc0bffe756b99e0e045a47d563",
+                             "path":  "docs/validation/2026-11-14-m1-risk/risk_changes.patch"
+                         },
+                         {
+                             "sha256":  "4f68c6eb09fa6f253ea2aa971e0f3746ba983ac6733166d59b92886c3aefbeb2",
+                             "path":  "docs/validation/2026-11-14-m1-risk/source_git_blobs.txt"
+                         },
+                         {
+                             "sha256":  "7984ce8e4169eebdebd167a7256c6cd31ed5ec69f46fe00809c5ccae61a5e040",
+                             "path":  "docs/validation/2026-11-17-m1-logger/archive-review-2026-11-18.txt"
+                         },
+                         {
+                             "sha256":  "6de176b12615a7b5eb3bf4f5fd6e0592b39fda196341e71544e09c68e91eca49",
+                             "path":  "docs/validation/2026-11-17-m1-logger/asan-build-and-ctest.txt"
+                         },
+                         {
+                             "sha256":  "57d7eb5e756ee6304bb30fe4565b2f451658d840b9e73186cdddd6ad294b9aff",
+                             "path":  "docs/validation/2026-11-17-m1-logger/green-and-stress.txt"
+                         },
+                         {
+                             "sha256":  "5160aabc002234384945d94d936d4e78108efe04328fd95056cd5364b3f81529",
+                             "path":  "docs/validation/2026-11-17-m1-logger/logger-red.txt"
+                         },
+                         {
+                             "sha256":  "5b19f904083aea01f22872bba072efee0e931553d206ef552acaea352d0f83d1",
+                             "path":  "docs/validation/2026-11-17-m1-logger/release-build-and-ctest.txt"
+                         },
+                         {
+                             "sha256":  "09e68bc68366419c8f38ae40f7cbfd3e77ed7bffaca13ad5369829e94cb3f8c6",
+                             "path":  "docs/validation/2026-11-17-m1-logger/source_changes.patch"
+                         },
+                         {
+                             "sha256":  "6a298c419c79235497ed062b459613f7745546d76bf178b53e170df0f6de8d28",
+                             "path":  "docs/validation/2026-11-17-m1-logger/source_git_blobs.txt"
+                         },
+                         {
+                             "sha256":  "758571fcf41451ab01a1db537a23dcd83e73f1ad80224848b4b81cde4a72481d",
+                             "path":  "docs/validation/2026-11-18-m1-audit-export/archive-check.txt"
+                         },
+                         {
+                             "sha256":  "ecbf48d970d82b3c29d07b06b4659400e2228f2efca90e4ea3bf7cb6342a4503",
+                             "path":  "docs/validation/2026-11-18-m1-audit-export/asan-build-and-ctest.txt"
+                         },
+                         {
+                             "sha256":  "6f93c458835b29b40a1546bb81fe55f6e136da0b1f34de63b78d6bd95740341b",
+                             "path":  "docs/validation/2026-11-18-m1-audit-export/audit-export-red.txt"
+                         },
+                         {
+                             "sha256":  "8a54d222d4f82d8c630d5547ff3769f4802c894ecf7a9ffe707177dfc5b62961",
+                             "path":  "docs/validation/2026-11-18-m1-audit-export/green-and-stress.txt"
+                         },
+                         {
+                             "sha256":  "0ee6386ac38e7209347b19bec63e8021bb6efee7d6d22a9040534e29970ea9af",
+                             "path":  "docs/validation/2026-11-18-m1-audit-export/release-build-and-ctest.txt"
+                         },
+                         {
+                             "sha256":  "a31b9df4f26b0f63464b3fc7976e3a5d6dc0534ac12330bd434940a9a473158c",
+                             "path":  "docs/validation/2026-11-18-m1-audit-export/source_changes.patch"
+                         },
+                         {
+                             "sha256":  "51dba5ae411c38ceb95671d36e8ae15a9bce0bfc9620412593bf2dc5c39d65c4",
+                             "path":  "docs/validation/2026-11-18-m1-audit-export/source_git_blobs.txt"
+                         },
+                         {
+                             "sha256":  "2918c3ae1fc5860bbee2d7caa18c24157e3f00982afec1463f28665219979e65",
+                             "path":  "docs/validation/2026-11-19-m2-public-feed/archive-check.txt"
+                         },
+                         {
+                             "sha256":  "80c229a33b8f4b26dd48e966d37a85f086468f6fd2096213cccf2e1f4330c65f",
+                             "path":  "docs/validation/2026-11-19-m2-public-feed/asan-build-and-ctest.txt"
+                         },
+                         {
+                             "sha256":  "f06ba88ac19e41e4c36d5b020b1fcb195c5bbc485fdcda81e38d3bf671367c77",
+                             "path":  "docs/validation/2026-11-19-m2-public-feed/asan-final-retest.txt"
+                         },
+                         {
+                             "sha256":  "122e9150bd58caa13c19857c8de66b176d19c41b6467b110a644cba9efa05fe3",
+                             "path":  "docs/validation/2026-11-19-m2-public-feed/release-build-and-ctest.txt"
+                         },
+                         {
+                             "sha256":  "408235a49c8ffcdb799bff6a868c4c9570d8daec14cfd1de40fabe8eb65090b5",
+                             "path":  "docs/validation/2026-11-19-m2-public-feed/release-final-retest.txt"
+                         },
+                         {
+                             "sha256":  "b2f55bcb212a1a3640fc603067eab8fb8a42b53bdc7dc30f344dab288f455ffb",
+                             "path":  "docs/validation/2026-11-19-m2-public-feed/source_changes.patch"
+                         },
+                         {
+                             "sha256":  "0fe476d9b2fdfdeea4ce9ec5b51f87ed67107ec57768279422ac5aacc315f1c1",
+                             "path":  "docs/validation/2026-11-19-m2-public-feed/source_git_blobs.txt"
+                         },
+                         {
+                             "sha256":  "66258e44110e5c9ccb76849532f42e69b8ff7727d8d07df5fffa630e24879ab4",
+                             "path":  "docs/validation/2026-11-19-m2-public-feed/targeted-and-stress.txt"
+                         },
+                         {
+                             "sha256":  "430427c8dc39ba6bcc7b0d29749bea5c697100d6b34d7ac7c323a418c2fefeac",
+                             "path":  "docs/validation/2026-11-20-public-feed-benchmark/archive-check.txt"
+                         },
+                         {
+                             "sha256":  "251971c85937a8486edcc486df91fb66d0917b44e2061cdd88f21d7a56537e20",
+                             "path":  "docs/validation/2026-11-20-public-feed-benchmark/asan-build-and-ctest.txt"
+                         },
+                         {
+                             "sha256":  "361eb56781a65227e437ac359fa0f57ed88c7cf17dae2e4878ab68b06d98d225",
+                             "path":  "docs/validation/2026-11-20-public-feed-benchmark/asan-final-retest.txt"
+                         },
+                         {
+                             "sha256":  "6f8ad50784c07f18061b09608a07acbdbf200201a034b81fd5075f564b08ade1",
+                             "path":  "docs/validation/2026-11-20-public-feed-benchmark/fixture-and-stress.txt"
+                         },
+                         {
+                             "sha256":  "ac218f8d5decf91d4792c2d1ec237dfcaa2d9b5c0cf74bcf96d450e33e03f79d",
+                             "path":  "docs/validation/2026-11-20-public-feed-benchmark/release-build-and-ctest.txt"
+                         },
+                         {
+                             "sha256":  "a27e5ad467fc5969bc78aa1c11877bee0e902db7de2da8a1ae4af93cb30e9e05",
+                             "path":  "docs/validation/2026-11-20-public-feed-benchmark/release-final-retest.txt"
+                         },
+                         {
+                             "sha256":  "8f224a4dcedb1820ef655af3d0b6ab9d645d36cb5c001b521322937dd0f26b40",
+                             "path":  "docs/validation/2026-11-20-public-feed-benchmark/source_changes.patch"
+                         },
+                         {
+                             "sha256":  "60150ee428a77431e66df9d2b4164475697d83eab8f6ffa25f928e7581c274d9",
+                             "path":  "docs/validation/2026-11-20-public-feed-benchmark/source_git_blobs.txt"
+                         },
+                         {
+                             "sha256":  "8d391fb3d47371571f52a620a7a48cb6f2abf1b30205465bdf6f67d7eaaf294a",
+                             "path":  "docs/validation/2026-11-21-itch-core/README.md"
+                         },
+                         {
+                             "sha256":  "91c97885275f0da1b46b462a6eb63910112f671ee5c4eea157ab6302439f3dd8",
+                             "path":  "docs/validation/2026-11-21-itch-core/asan-build-and-ctest.txt"
+                         },
+                         {
+                             "sha256":  "083ff9fc228f5ab2d698d781f220af02521ecc8b0ebdf2e41f438d7ec2ca3588",
+                             "path":  "docs/validation/2026-11-21-itch-core/asan-final-retest.txt"
+                         },
+                         {
+                             "sha256":  "48fb67c63c0bb15f2963801e27215428a33408ba6e4d2b5e0065744beecbe8c3",
+                             "path":  "docs/validation/2026-11-21-itch-core/release-build-and-ctest.txt"
+                         },
+                         {
+                             "sha256":  "c097fdb226217311b830afc66ac852c9681187d70a6aa556ea3bf1ce8c0a7365",
+                             "path":  "docs/validation/2026-11-21-itch-core/release-final-retest.txt"
+                         },
+                         {
+                             "sha256":  "b4639d77c17b801041586eb54f98f42666b6e4a7dd98135b4674a45028226687",
+                             "path":  "docs/validation/2026-11-21-itch-core/source_git_blobs.txt"
+                         },
+                         {
+                             "sha256":  "b2562f7a77420dde042f84adacb7e5dd73dd2b03f33a03b974b07e42869cec0e",
+                             "path":  "docs/validation/2026-11-21-itch-core/strict-contract-tests.txt"
+                         },
+                         {
+                             "sha256":  "b3853348ffc38205f8fe98bb2e0860f4b179cd24f2d62dca7984355cd4efacae",
+                             "path":  "docs/validation/2026-11-22-itch-metadata/README.md"
+                         },
+                         {
+                             "sha256":  "73a51f0c21b9b61cf727f9f5937363851c0ed6da6d855412ee830fd6da1efd60",
+                             "path":  "docs/validation/2026-11-22-itch-metadata/asan-build-and-ctest.txt"
+                         },
+                         {
+                             "sha256":  "be574ec2f17f0ff416c84a255b281ccf93ff9301ba7dbeb40e6c84cbed84cbef",
+                             "path":  "docs/validation/2026-11-22-itch-metadata/asan-final-retest.txt"
+                         },
+                         {
+                             "sha256":  "1d69d0e1480acdc8264350ec3acc4795b4980b115b5e2e68e2dc5f35bc821633",
+                             "path":  "docs/validation/2026-11-22-itch-metadata/release-build-and-ctest.txt"
+                         },
+                         {
+                             "sha256":  "666a8a2fb987814700398d2b323184e0ef7aad14eaf1983815db58e2fc93a9f8",
+                             "path":  "docs/validation/2026-11-22-itch-metadata/release-final-retest.txt"
+                         },
+                         {
+                             "sha256":  "94658c92869951c3b0f81be28b2dc29e2fe75695d9c61e51bae11047815e770f",
+                             "path":  "docs/validation/2026-11-22-itch-metadata/source_git_blobs.txt"
+                         },
+                         {
+                             "sha256":  "95ca029eabf78d43c4516f082dec1ee0c3f2bd90da6d6a64267b0a1ed962c053",
+                             "path":  "docs/validation/2026-11-22-itch-metadata/strict-contract-and-fault-tests.txt"
+                         },
+                         {
+                             "sha256":  "f99d4aef240c2e670550ae64b067a200ae17f818719896b3d1a51a7e827a8d4b",
+                             "path":  "docs/validation/2026-11-22-itch-rebuild/README.md"
+                         },
+                         {
+                             "sha256":  "eb9e3fe5da0b6a5cae1a8710eb79fa7422d61c69fd0ef537cf4932a792e34ffe",
+                             "path":  "docs/validation/2026-11-22-itch-rebuild/asan-build-and-ctest.txt"
+                         },
+                         {
+                             "sha256":  "2e4d5bc81f65866963f8ec1088c30df59d84335f8d75653b80e164a9f0bdd0f0",
+                             "path":  "docs/validation/2026-11-22-itch-rebuild/asan-final-retest.txt"
+                         },
+                         {
+                             "sha256":  "03601af65c7ec315d0d91e1e9e8141f75833209e5afcbae08ae9ff2ebaae934b",
+                             "path":  "docs/validation/2026-11-22-itch-rebuild/release-build-and-ctest.txt"
+                         },
+                         {
+                             "sha256":  "8b1d65f4f66aa25724a749046d4da9571b7a4365741b7f1e04b4969e4f93d89a",
+                             "path":  "docs/validation/2026-11-22-itch-rebuild/release-final-retest.txt"
+                         },
+                         {
+                             "sha256":  "a9e73d279f3803f44bb68b03d336a057817cd5c615cd4d2d3a719bc9abd4ed3a",
+                             "path":  "docs/validation/2026-11-22-itch-rebuild/source_git_blobs.txt"
+                         },
+                         {
+                             "sha256":  "8708b6710be69784a368a242dd297cbfe1542030f77360aaa331bc2578765a95",
+                             "path":  "docs/validation/2026-11-22-itch-rebuild/strict-contract-and-fault-tests.txt"
+                         },
+                         {
+                             "sha256":  "bb300f0c53cdbe724543bd302b0fab7a15007546ea78447a10825bd15cd26532",
+                             "path":  "docs/validation/2026-11-22-itch-report-validation/README.md"
+                         },
+                         {
+                             "sha256":  "334c49047b2dcf8f50102f8d6b9f25925876a0f4c752de695e1edfb4a8f8176b",
+                             "path":  "docs/validation/2026-11-22-itch-report-validation/asan-build-and-ctest.txt"
+                         },
+                         {
+                             "sha256":  "26b0081f3aa1f598bd78fd6d7c3a1a5bde64993550e5c49aa44267a5e9dd8d61",
+                             "path":  "docs/validation/2026-11-22-itch-report-validation/asan-final-retest.txt"
+                         },
+                         {
+                             "sha256":  "b582d7ea0bc6e81e623493e72c488faf1a3be1089a09bdc9a3dbbae5910b1080",
+                             "path":  "docs/validation/2026-11-22-itch-report-validation/asan-io-retest.txt"
+                         },
+                         {
+                             "sha256":  "ac8696a87d84c325f836d3e47430b2bd90c3b6f45c6f10961625393900305603",
+                             "path":  "docs/validation/2026-11-22-itch-report-validation/cli-final-synthetic-smoke.txt"
+                         },
+                         {
+                             "sha256":  "a78a138626baa0be7d600e3be63d40d858754b0ce2e3340fb2b6b8666dbcbb57",
+                             "path":  "docs/validation/2026-11-22-itch-report-validation/cli-synthetic-smoke.txt"
+                         },
+                         {
+                             "sha256":  "bde5c2e6dbd266aef5439e3166f3924647c660415ef9d1b6247edd749fceaabe",
+                             "path":  "docs/validation/2026-11-22-itch-report-validation/release-build-and-ctest.txt"
+                         },
+                         {
+                             "sha256":  "429fe1ce803f3b6b5c4bc6fcf2c4f820c1d876b7e5600745e6881c6c5bc192dd",
+                             "path":  "docs/validation/2026-11-22-itch-report-validation/release-final-retest.txt"
+                         },
+                         {
+                             "sha256":  "d31db235c8fa5af407e52c6974995b246d1029b8bad05434a465dcc05ed2a4b9",
+                             "path":  "docs/validation/2026-11-22-itch-report-validation/release-io-retest.txt"
+                         },
+                         {
+                             "sha256":  "9cf6af2d0968df7787793201dc6498a3ded8e7e5e7c039d0694d85876fdb35a6",
+                             "path":  "docs/validation/2026-11-22-itch-report-validation/source_git_blobs.txt"
+                         },
+                         {
+                             "sha256":  "5f2805563fe05b3eab1a26d45cb6f8aeb0d3a351f54eb181d7084e5c69e4a67a",
+                             "path":  "docs/validation/2026-11-22-itch-report-validation/strict-contract-and-fault-tests.txt"
+                         },
+                         {
+                             "sha256":  "a4a2def8de87210c1032545d2dde1adede9e3538df804f3e428482bce5b92725",
+                             "path":  "docs/validation/2026-11-22-itch-report-validation/strict-final-io-tests.txt"
+                         },
+                         {
+                             "sha256":  "ba95795d76a373d9027673d18fa325bbaee09a825262df6ebfa03fe3776d37c5",
+                             "path":  "docs/validation/2026-11-23-itch-input-integrity/README.md"
+                         },
+                         {
+                             "sha256":  "3f635f2857a5a77994c18f242e06678fddad1a14586f39cd319ffce696ee3ada",
+                             "path":  "docs/validation/2026-11-23-itch-input-integrity/archive-check.txt"
+                         },
+                         {
+                             "sha256":  "3c1e20d3f4cb0029a42524e29cb480e96477b1344e055d48cbbddd1cf1dbec2c",
+                             "path":  "docs/validation/2026-11-23-itch-input-integrity/asan-zlib-build-and-ctest.txt"
+                         },
+                         {
+                             "sha256":  "ddcaf39694a5b45f43eaf7e373358bb8886ee867890d0d9f3805a5807571eaf7",
+                             "path":  "docs/validation/2026-11-23-itch-input-integrity/asan-zlib-final-retest.txt"
+                         },
+                         {
+                             "sha256":  "0a0386211140857b9ee159e6da99a6c92d7f539cce74faa257b20bf0f1325e55",
+                             "path":  "docs/validation/2026-11-23-itch-input-integrity/asan-zlib-isolated-retest.txt"
+                         },
+                         {
+                             "sha256":  "2d2bbb92df46fe8ad24dabfe50284c7021c6f6344c66f87c7189976daf58250f",
+                             "path":  "docs/validation/2026-11-23-itch-input-integrity/cli-synthetic-final-smoke.txt"
+                         },
+                         {
+                             "sha256":  "decd6618de025235456af2ebed8c085c932c8d02343b5aad1df029126847272b",
+                             "path":  "docs/validation/2026-11-23-itch-input-integrity/cli-synthetic-smoke.txt"
+                         },
+                         {
+                             "sha256":  "8f1354e44e52e0e42dd04dc644dff3b36577ddbea3915662ce91926a2ff7ca4e",
+                             "path":  "docs/validation/2026-11-23-itch-input-integrity/dependency-provenance.md"
+                         },
+                         {
+                             "sha256":  "7aeb619431f0b6ddefe19289dcd913586b91253d2adab89bee12854f92eb8e77",
+                             "path":  "docs/validation/2026-11-23-itch-input-integrity/release-no-zlib-build-and-ctest.txt"
+                         },
+                         {
+                             "sha256":  "89bb100b712b6f6f0edc887452fbd58b36d21ae69991a09ebcf9a162ec91017c",
+                             "path":  "docs/validation/2026-11-23-itch-input-integrity/release-no-zlib-final-retest.txt"
+                         },
+                         {
+                             "sha256":  "ca7585553fe76ff507d3f3ba179022903ca3755e464ff6ac3771df382455c4f4",
+                             "path":  "docs/validation/2026-11-23-itch-input-integrity/release-no-zlib-isolated-retest.txt"
+                         },
+                         {
+                             "sha256":  "d4dd3a3189eefc79389bc154de77a40ff0559a4370e1657910daf9fef614c330",
+                             "path":  "docs/validation/2026-11-23-itch-input-integrity/release-zlib-build-and-ctest.txt"
+                         },
+                         {
+                             "sha256":  "4c6bc26bd9057b90f037efc506eca34b74f9ab2be79bbfc90e116c493b50b972",
+                             "path":  "docs/validation/2026-11-23-itch-input-integrity/release-zlib-final-retest.txt"
+                         },
+                         {
+                             "sha256":  "9ada62ea4f6a4a8d02a6f1aeac924c65e75c767255a38c4af8c37ac9531e7277",
+                             "path":  "docs/validation/2026-11-23-itch-input-integrity/release-zlib-isolated-retest.txt"
+                         },
+                         {
+                             "sha256":  "ffa75fce15392b680851164feb6b06357486f650b3f9c527713a2b36afa77305",
+                             "path":  "docs/validation/2026-11-23-itch-input-integrity/source_git_blobs.txt"
+                         },
+                         {
+                             "sha256":  "41306be4955f8aea62cf3e5c6d532fddd1c25def6a2dd5d285b30cc1f91728c8",
+                             "path":  "docs/validation/2026-11-23-itch-input-integrity/strict-integrity-tests.txt"
+                         },
+                         {
+                             "sha256":  "f67e972155f21725b75b79e2127164c12b153054aa87d05256171faf64334cb4",
+                             "path":  "docs/validation/2026-11-23-itch-input-integrity/zlib-local-build.txt"
+                         },
+                         {
+                             "sha256":  "097ab84971ce2b1be1b6294922d04810ca66d10c936b29bbfe4e537be9f5fc57",
+                             "path":  "docs/validation/2026-11-23-m3-ci-and-isolation/README.md"
+                         },
+                         {
+                             "sha256":  "21da3111c1a42811a64ba6570238b1767b5003b3bfc70d74ffc1421bc51e387f",
+                             "path":  "docs/validation/2026-11-23-m3-ci-and-isolation/asan-zlib-build-and-ctest.txt"
+                         },
+                         {
+                             "sha256":  "13bdb0e78dcf8c60588d6587130bfc695e7b8fc6ffeb1f1f0a44f1c866e3c549",
+                             "path":  "docs/validation/2026-11-23-m3-ci-and-isolation/ci-6183893-asan-ubsan-off.txt"
+                         },
+                         {
+                             "sha256":  "68b704641b3b9f2e018632ab7cd83f870a2f67e2b057f6e041361098396816b1",
+                             "path":  "docs/validation/2026-11-23-m3-ci-and-isolation/ci-6183893-asan-ubsan-on.txt"
+                         },
+                         {
+                             "sha256":  "1e047919ab09ca7ae367d5f7b024612c57146ea95858edc37b7bb227cdf0a185",
+                             "path":  "docs/validation/2026-11-23-m3-ci-and-isolation/ci-6183893-benchmark-smoke.txt"
+                         },
+                         {
+                             "sha256":  "451140f0e87d1b92ccba449e32b6af0cf4513a1584bf07d021d054046c7f76cc",
+                             "path":  "docs/validation/2026-11-23-m3-ci-and-isolation/ci-6183893-release-off.txt"
+                         },
+                         {
+                             "sha256":  "8ecb5eff9c0da099e17127f7a453ee431beb4eb63443101db408081df85b8cc9",
+                             "path":  "docs/validation/2026-11-23-m3-ci-and-isolation/ci-6183893-release-on.txt"
+                         },
+                         {
+                             "sha256":  "4a813e12946cd0b7864f2cdf19bb565dbc4fc79cc2e4539e88f9fb9be9454ddd",
+                             "path":  "docs/validation/2026-11-23-m3-ci-and-isolation/ci-6183893-status.json"
+                         },
+                         {
+                             "sha256":  "cc55220dcc25fcf531f04a8e6cd3584c0f0e4ddb6bb53ba654e8c6774ce73143",
+                             "path":  "docs/validation/2026-11-23-m3-ci-and-isolation/ci-6183893-tsan.txt"
+                         },
+                         {
+                             "sha256":  "75d71bfbf6f42bc0d4b29292754c805267ecae8b50f8eaa1888da618ccf311de",
+                             "path":  "docs/validation/2026-11-23-m3-ci-and-isolation/ci-evidence-checksums.sha256"
+                         },
+                         {
+                             "sha256":  "50f4db6f676708e09d37d92ccf3fac4f76fce834206ace235e66204880983708",
+                             "path":  "docs/validation/2026-11-23-m3-ci-and-isolation/parallel-shared-temp-final-probe.txt"
+                         },
+                         {
+                             "sha256":  "cfc56cdf73beb6f2b529077c2851ebc73cb99a9c2a07f8ea02ae6d94159e859e",
+                             "path":  "docs/validation/2026-11-23-m3-ci-and-isolation/parallel-shared-temp-probe.txt"
+                         },
+                         {
+                             "sha256":  "b1ff64f1949bd30765ded898f2d2510ef0cc7ccdbefc66d55469f9e7ba5e8cdc",
+                             "path":  "docs/validation/2026-11-23-m3-ci-and-isolation/parallel_fixture_probe.ps1"
+                         },
+                         {
+                             "sha256":  "5782616437334d884fb6381705f5224ac0b401cbb1b0dfe8753f0682ea9f7533",
+                             "path":  "docs/validation/2026-11-23-m3-ci-and-isolation/previous-05f003b-asan-ubsan.txt"
+                         },
+                         {
+                             "sha256":  "3058695ac21655dc2790fdb252fea70563f8ab8615495908dcb79a4294740b20",
+                             "path":  "docs/validation/2026-11-23-m3-ci-and-isolation/previous-05f003b-benchmark-smoke.txt"
+                         },
+                         {
+                             "sha256":  "e9e22bb6e7bb8043a6b9ca63e0f8286a9e827a694b979cefab2f373956fa4744",
+                             "path":  "docs/validation/2026-11-23-m3-ci-and-isolation/previous-05f003b-release.txt"
+                         },
+                         {
+                             "sha256":  "ec7bcb54baac2f1e01ddc55e235401642c87df7eaa3bcd8a429eab2384c16f0f",
+                             "path":  "docs/validation/2026-11-23-m3-ci-and-isolation/previous-05f003b-tsan.txt"
+                         },
+                         {
+                             "sha256":  "e201f3b957a06d05f02711d4ea7c3df35ce92b0d62e5280d2b2b090221897e69",
+                             "path":  "docs/validation/2026-11-23-m3-ci-and-isolation/release-no-zlib-build-and-ctest.txt"
+                         },
+                         {
+                             "sha256":  "338c7356a02276f37dfb56543f4b1aefdb342f1bc4583a4e3911da36b41d57b3",
+                             "path":  "docs/validation/2026-11-23-m3-ci-and-isolation/release-zlib-build-and-ctest.txt"
+                         },
+                         {
+                             "sha256":  "d90e3fa8ef21ebab15663549a4212058405f67e3e6fdcc4578eaebc87ec68f06",
+                             "path":  "docs/validation/2026-11-23-m3-ci-and-isolation/source_git_blobs.txt"
+                         },
+                         {
+                             "sha256":  "a6ec08ea60fdce2a82c51a1eaad52bd0a7c672643aaed7961f7aeb750ca2a996",
+                             "path":  "docs/validation/2026-11-23-m3-ci-and-isolation/strict-test-isolation.txt"
+                         },
+                         {
+                             "sha256":  "1019289193a88bf333c364952540b8334cb5f35c0fad65d7771b7db9f03e6a3c",
+                             "path":  "docs/validation/2026-11-24-public-feed-allocations/README.md"
+                         },
+                         {
+                             "sha256":  "35a3b6010d6b4e08a8561ce1bcfd875d2b9b0afecd7d1ec8019e5540d38d1701",
+                             "path":  "docs/validation/2026-11-24-public-feed-allocations/archive-check.txt"
+                         },
+                         {
+                             "sha256":  "4b05d19671b1cab54dba7f576cc938cc66b398c612e0060ac713f03532c4b097",
+                             "path":  "docs/validation/2026-11-24-public-feed-allocations/asan-default-retest.txt"
+                         },
+                         {
+                             "sha256":  "a2fc7389d8c073efa21c4245316e211aa447248ad1a7410c4f4459e33aa572d2",
+                             "path":  "docs/validation/2026-11-24-public-feed-allocations/capture-three-processes.txt"
+                         },
+                         {
+                             "sha256":  "3f2221e6f0d69ed9eb352ec4919141aec7fe094bb224225239f7bcbc589bc575",
+                             "path":  "docs/validation/2026-11-24-public-feed-allocations/ci-bef3124-allocations.txt"
+                         },
+                         {
+                             "sha256":  "8081a0e61acc1c4b30c4e76a107cfa75a8bcc9e0c3fbbb5173119bd29d8acf19",
+                             "path":  "docs/validation/2026-11-24-public-feed-allocations/ci-bef3124-asan-ubsan-off.txt"
+                         },
+                         {
+                             "sha256":  "a3d981beaf8370642de23950f29b8e3f7e398f2b8bff9d60f06bcf599b0e0ca3",
+                             "path":  "docs/validation/2026-11-24-public-feed-allocations/ci-bef3124-asan-ubsan-on.txt"
+                         },
+                         {
+                             "sha256":  "3485804a892f41efa6bfd3242538d2695399e138181750910ac2c3bcef752fee",
+                             "path":  "docs/validation/2026-11-24-public-feed-allocations/ci-bef3124-benchmark-smoke.txt"
+                         },
+                         {
+                             "sha256":  "d3953f0492089ecb0bc4d15d1664d0c82ffb496ceb0b8c8c5a819957dc8539f9",
+                             "path":  "docs/validation/2026-11-24-public-feed-allocations/ci-bef3124-release-off.txt"
+                         },
+                         {
+                             "sha256":  "cd8bd8be7810eb382757ec04adac42262cb7d462e595223aa85b9041137f79a2",
+                             "path":  "docs/validation/2026-11-24-public-feed-allocations/ci-bef3124-release-on.txt"
+                         },
+                         {
+                             "sha256":  "742182e8b077623c37e16b57adc3c96d49177167c8236f7ed8528ab6c6304fc9",
+                             "path":  "docs/validation/2026-11-24-public-feed-allocations/ci-bef3124-status.json"
+                         },
+                         {
+                             "sha256":  "f765a5a0cfc718a4b33d116f57ebac8fe33b3bb1b05c863ca9fd2eac2d7accff",
+                             "path":  "docs/validation/2026-11-24-public-feed-allocations/ci-bef3124-tsan.txt"
+                         },
+                         {
+                             "sha256":  "d6ec2e5532d3eb83183c3b56ff0cd862fd7e5d367441cd0095ef4a1cc45e2075",
+                             "path":  "docs/validation/2026-11-24-public-feed-allocations/collector-contract-tests.txt"
+                         },
+                         {
+                             "sha256":  "53481d6727452a95696d8252f2a1eac213823398ae75d829d6908593ad163aec",
+                             "path":  "docs/validation/2026-11-24-public-feed-allocations/collector-final-contract-retest.txt"
+                         },
+                         {
+                             "sha256":  "cf29386cd960c0cbf8b89732e25a7f75894d762e67f4238b92a45464c9aa47c7",
+                             "path":  "docs/validation/2026-11-24-public-feed-allocations/collector_contract_probe.ps1"
+                         },
+                         {
+                             "sha256":  "483e32a1db48c6d60a23799520e6d47c1b7669723e6ec03e5eb95a991ada6d4b",
+                             "path":  "docs/validation/2026-11-24-public-feed-allocations/collector_fixture.cpp"
+                         },
+                         {
+                             "sha256":  "d5a4927a3db5686f8df4571e56f252f50ba6266aa2f6dbf6b0b5449f8d04f672",
+                             "path":  "docs/validation/2026-11-24-public-feed-allocations/configuration-rejections.txt"
+                         },
+                         {
+                             "sha256":  "ab1ae4741673c48109090439be431ad1ac224673d89def8ee6cf8b4daaed9032",
+                             "path":  "docs/validation/2026-11-24-public-feed-allocations/fresh-checkout-checksums.txt"
+                         },
+                         {
+                             "sha256":  "047b10067af090b9dfba574fb3e82b891647b4142da515346dd0fe2a1f694c66",
+                             "path":  "docs/validation/2026-11-24-public-feed-allocations/release-default-retest.txt"
+                         },
+                         {
+                             "sha256":  "eb19278a3d35dccb0a120a0312a4eb283ddef853bb709fdd5155774545e15219",
+                             "path":  "docs/validation/2026-11-24-public-feed-allocations/release-instrumented-build-and-ctest.txt"
+                         },
+                         {
+                             "sha256":  "303634980b9722defbdcd41c7005f4c7d1cbab2df82867e56f9828d9c3d6a998",
+                             "path":  "docs/validation/2026-11-24-public-feed-allocations/release-instrumented-final-retest.txt"
+                         },
+                         {
+                             "sha256":  "60e98382bf4c87a2952cfbabcfdb2d25c2dcd074205e1541c5c8a5cce6befb8b",
+                             "path":  "docs/validation/2026-11-24-public-feed-allocations/source_git_blobs.txt"
+                         },
+                         {
+                             "sha256":  "9e064eae76acbc4fb2a1f3d76df19af8386c3891b3f6e6ef5c29e6a4d30ff100",
+                             "path":  "docs/validation/2026-11-24-public-feed-allocations/strict-allocation-companion.txt"
+                         },
+                         {
+                             "sha256":  "a6ba548fbd7c4620d2fb7436b3bc6ad43ad6d63378c80abc2082710cab83c902",
+                             "path":  "docs/validation/2026-11-24-public-feed-allocations/strict-allocation-meter.txt"
+                         },
+                         {
+                             "sha256":  "926885f9825fed1c9efacca8d92898cbee666944ff79e14f3740567c761b925d",
+                             "path":  "scripts/run_allocation_probe_windows.ps1"
+                         },
+                         {
+                             "sha256":  "1543845b4862c40504f8161e730ba86072886ae98e4775ce62b7d8af6d0c8c3f",
+                             "path":  "scripts/run_benchmark_windows.ps1"
+                         },
+                         {
+                             "sha256":  "963a47e8c56583e2d215bce57cba9e9ffb8a7eeb887f903c619a4b9551a19cd6",
+                             "path":  "scripts/run_perf_linux.sh"
+                         },
+                         {
+                             "sha256":  "54b2428ce9768251354cadbc640a2d149dea889030daf91125fa05e393f5734a",
+                             "path":  "src/async_journal.hpp"
+                         },
+                         {
+                             "sha256":  "bd8c86d9f9255110e8a7abcf95c0372fb2f9d66eceee1036fd6fd22e15f16d26",
+                             "path":  "src/async_logger.hpp"
+                         },
+                         {
+                             "sha256":  "18d007494076f761a906d67735612fed551443d2321bf2ba0f42f67c9dbbbeae",
+                             "path":  "src/audit_log.hpp"
+                         },
+                         {
+                             "sha256":  "b7f2f3c2ea7da16846cdae110ce9b8fe86e53cd5bed91fd2f398c2d53f1ef7f4",
+                             "path":  "src/book_state.hpp"
+                         },
+                         {
+                             "sha256":  "e17aac63e1ddd9cea986a480d1300bcb36467a2648dc9e01647a3393b781d48a",
+                             "path":  "src/bounded_queue.hpp"
+                         },
+                         {
+                             "sha256":  "98ded76cc6ea682f23d313b447b992fb95a352a45ebaeafe0363f5765fc32cf4",
+                             "path":  "src/capacity_metrics.hpp"
+                         },
+                         {
+                             "sha256":  "df001232599826e4a5127b9e3cdcb857ce6b5080dedc26f18ca4fc204320a85e",
+                             "path":  "src/command_journal.hpp"
+                         },
+                         {
+                             "sha256":  "59f8df908f6ddb9930f30b2d567fa7bb4a7d9cbaa6751dcc342d2f8fc1448380",
+                             "path":  "src/commands.hpp"
+                         },
+                         {
+                             "sha256":  "1cf0145a4b338e15a356dfe7501f570fee0be81077276d41f60ffd67cb4e6eb9",
+                             "path":  "src/committed_command_sink.hpp"
+                         },
+                         {
+                             "sha256":  "2b8539cdc7119ffaf853aa99da62a1c580c175dc578f81f767ee88702765fbc2",
+                             "path":  "src/data_validator.hpp"
+                         },
+                         {
+                             "sha256":  "412066d01bfbf4c331a98a729bda2ba76eb3ef4693f4801267705e48aa9ed582",
+                             "path":  "src/event_dispatcher.hpp"
+                         },
+                         {
+                             "sha256":  "cc1ae9e599df918577cf000bcae0a3522f1d1cf223384a1c45220955dff1d1a8",
+                             "path":  "src/event_sink.hpp"
+                         },
+                         {
+                             "sha256":  "f63b759afe9e2dc81e4c8ffa76330c325c3fdb23f2ae8c53c9f0cd0748906f97",
+                             "path":  "src/events.hpp"
+                         },
+                         {
+                             "sha256":  "ca5650d79e665cbe4dde6e6971c38a8036e0934ec88e3ffb0c4c0699b5c81e36",
+                             "path":  "src/example_strategy.hpp"
+                         },
+                         {
+                             "sha256":  "84a23cbb09be15e9f0bf557c8d03d33783198ef8ce6c6a3fed59cd47c5126529",
+                             "path":  "src/feed_decoder.hpp"
+                         },
+                         {
+                             "sha256":  "2ac91fe0c73c06bf5dcc3487bbe9d9560da05b1c4106f84a5b40dc15ba3e08c5",
+                             "path":  "src/feed_encoder.hpp"
+                         },
+                         {
+                             "sha256":  "b225f5312ef8962a0d76b415e09eeb2007b4558d827f040ac4523b37f64ef84b",
+                             "path":  "src/fixed_order_index.hpp"
+                         },
+                         {
+                             "sha256":  "759f1c341d234c4cd9639f8d46f15295d5d99a00b44580e124f0927d571325c4",
+                             "path":  "src/instrument_config.hpp"
+                         },
+                         {
+                             "sha256":  "e944be5ad0847f06c83c21e21795f7eabba6ade166b6dd3921f7b1bee0f7a985",
+                             "path":  "src/instrument_id.hpp"
+                         },
+                         {
+                             "sha256":  "1c22b11dca99d4759bedbf3aef0b811c9ecfa12a648b07cff3715d1caec20fe8",
+                             "path":  "src/itch50_decoder.hpp"
+                         },
+                         {
+                             "sha256":  "c016506d864fe62e78b843539158f3c5d4194091b9e9a8098197c55440ff7321",
+                             "path":  "src/itch_binary_reader.hpp"
+                         },
+                         {
+                             "sha256":  "d08d5555734d7bac7c8ae3dcb9cebda663bfed5001f3217912924ed1a362cbbb",
+                             "path":  "src/itch_book_rebuilder.hpp"
+                         },
+                         {
+                             "sha256":  "1eedd8f4272450a22bc828b5d9230a1f46babfec2ba069ab99d65c8f570bc9d3",
+                             "path":  "src/itch_inspect.hpp"
+                         },
+                         {
+                             "sha256":  "a0820091a301ea7aba0852254d3efa0b7a07f673653481b4333a997014229f60",
+                             "path":  "src/itch_inspect_main.cpp"
+                         },
+                         {
+                             "sha256":  "6db2008421472474696f1825db570a52542c45ac0bc8f581c25d5ecc0136fd22",
+                             "path":  "src/itch_session_validation.hpp"
+                         },
+                         {
+                             "sha256":  "86e10b22e9fd3ec8d4aaf2e34516926ec70b9cb69f84b2e185f9a7a8f626b8aa",
+                             "path":  "src/itch_trade_ledger.hpp"
+                         },
+                         {
+                             "sha256":  "981e84e91bea078ae97e18577e1f4ada966559edd24949649890475d8d6eca38",
+                             "path":  "src/itch_verified_input.hpp"
+                         },
+                         {
+                             "sha256":  "ab91d71c73fa1f9852e4e3f6e592df9161353e5945ccefd3291be0b135c1e594",
+                             "path":  "src/journal.hpp"
+                         },
+                         {
+                             "sha256":  "dda35548e495adba540b1f8bf88198354bbe982b6a3aa5532aef3d71b9fc7fd9",
+                             "path":  "src/journal_batch_queue.hpp"
+                         },
+                         {
+                             "sha256":  "9bf8467ad7ef6b8640dee595c797372d3e1ff2941ffb66019bb89f0798a49196",
+                             "path":  "src/limit_level_pool.hpp"
+                         },
+                         {
+                             "sha256":  "3c5481afa56b5284ba7e68fd517d63b2825f8a102cfea9ee93ee18c10d397a24",
+                             "path":  "src/main.cpp"
+                         },
+                         {
+                             "sha256":  "fea9e9064ad653d2a823029936b474b1d5acb9aadc563ce44dc28bbac11d0ff4",
+                             "path":  "src/market_data_book.hpp"
+                         },
+                         {
+                             "sha256":  "262c5b053c59429273e2665a23c7f35337415ad71b68b7387531c97cf5e7a6af",
+                             "path":  "src/market_data_gateway.hpp"
+                         },
+                         {
+                             "sha256":  "c14dd8a1785d872f9d47dd34d024be4bbc1d02e5b71de90c39dbfeb4391c0995",
+                             "path":  "src/market_data_generator.hpp"
+                         },
+                         {
+                             "sha256":  "2c4c00fffc597f20174956a6c2987eb46bc56d6a97f55369fab189c29b46b159",
+                             "path":  "src/market_data_generator_main.cpp"
+                         },
+                         {
+                             "sha256":  "8f37a65b890b0d589954f8328a1e769c5179526d934be43df646a661cebd389a",
+                             "path":  "src/market_data_loader.hpp"
+                         },
+                         {
+                             "sha256":  "122e9ac23b844a2d7cc1cadc9ef6f116c2d81966b6de9bd128942c11b7bdfba6",
+                             "path":  "src/market_data_parser.hpp"
+                         },
+                         {
+                             "sha256":  "873cea99752cc481c8dcb7da414cede28aeacaa43b7ab135c701e3dd6c904550",
+                             "path":  "src/market_data_replay.hpp"
+                         },
+                         {
+                             "sha256":  "441c5b9d53e5fc44f2e4e87bb0a004896d7090865f6c25d2aabafbe3961e91e0",
+                             "path":  "src/market_manager.hpp"
+                         },
+                         {
+                             "sha256":  "216d92feb5a499443f3fda604fdc7cc71f399b35834cf911e3b9c3827f4a39e3",
+                             "path":  "src/market_snapshot.hpp"
+                         },
+                         {
+                             "sha256":  "cf498bc0a8a2131caaf2e3675aabd797cbd1bfbbb67ba139495beae42532a9ab",
+                             "path":  "src/monitor.hpp"
+                         },
+                         {
+                             "sha256":  "e7d55fb8b0f0a51557eadb28f4aa0fc29fe33454a220eba813b31308329ca419",
+                             "path":  "src/order.hpp"
+                         },
+                         {
+                             "sha256":  "52719fe87212b24f1fbe360ac99d4f595c597a330df14e4f28ad7ee4e29cb53e",
+                             "path":  "src/orderbook.hpp"
+                         },
+                         {
+                             "sha256":  "332d791516c2a5394c32fb9d1f7bf1a5dc5212c9b6b91d689ee7654fb4844be1",
+                             "path":  "src/price_ladder.hpp"
+                         },
+                         {
+                             "sha256":  "54d96e49270e6c8541c932c3f84eab416d070b53a98e82fa26ba978625610969",
+                             "path":  "src/price_level_store.hpp"
+                         },
+                         {
+                             "sha256":  "ed4cb79e2136f220fa6fbdf842e622988a341ae57cecbf452730910a7c21d74a",
+                             "path":  "src/process_status.hpp"
+                         },
+                         {
+                             "sha256":  "16c969d54c99295451c3ad968f8ca02bd10faa9a0e05bf15f782ad68dd6a74b0",
+                             "path":  "src/public_feed_publisher.hpp"
+                         },
+                         {
+                             "sha256":  "3f7937c9b9fd8860e6293538e55a471862c04e90ac3d2c31e194a944a6914ffc",
+                             "path":  "src/reference_engine.hpp"
+                         },
+                         {
+                             "sha256":  "5892d8fd6c60c8d5e99cba8502cc9f3dd1fab5b926aa18757e63f57506ef3c93",
+                             "path":  "src/replay.hpp"
+                         },
+                         {
+                             "sha256":  "9c2504fa4555217a2e66233bd2e7dbf8e623f8020710a646d34dccf4eafddc81",
+                             "path":  "src/replay_v2.hpp"
+                         },
+                         {
+                             "sha256":  "08ccf53dfca13801a19e34601e16fd36a1f374d6580b5b5df33d07c2ed94c789",
+                             "path":  "src/risk_checked_trading_engine.hpp"
+                         },
+                         {
+                             "sha256":  "678f077f0d0fd898a0220b032a71c8f3c2210818a34be5bbf37aaac019eef0b4",
+                             "path":  "src/risk_engine.hpp"
+                         },
+                         {
+                             "sha256":  "cd54b8a4b32d46fb582233429eae59a0e0099f0034139d2fbcc8d4ba49b8f9a8",
+                             "path":  "src/sequence_tracker.hpp"
+                         },
+                         {
+                             "sha256":  "009e7765f0847d948041790d0b4378f7f06666f5ea0b90b935c5149e5b6e7a21",
+                             "path":  "src/sha256.hpp"
+                         },
+                         {
+                             "sha256":  "8f5f897092a0cd26f67fc2a42f6b4c6257fcf7edca7445a19b8a8c03caacf2dd",
+                             "path":  "src/snapshot.hpp"
+                         },
+                         {
+                             "sha256":  "334c00be642719e16bea2fdf27815a35f2332a2229f8fe7749721da8c80466ac",
+                             "path":  "src/snapshot_file.hpp"
+                         },
+                         {
+                             "sha256":  "d87c74d627a35b7cb8d17935486094e8c6033ed4da849c6dd13b041844d1c84a",
+                             "path":  "src/snapshot_recovery.hpp"
+                         },
+                         {
+                             "sha256":  "300faee1b714c79f2eb99271975b4b48083d843d6e9b11721faf22c1805facdc",
+                             "path":  "src/strategy.hpp"
+                         },
+                         {
+                             "sha256":  "50b09b6d16ff8957d28efd664b66d683145616fd5d178da48a2bd22207175d15",
+                             "path":  "src/streaming_gzip.hpp"
+                         },
+                         {
+                             "sha256":  "9e73592ab1e1d37f61acefe7ea4fe12523a6dfff729a4e78b5cf8e499519fb6f",
+                             "path":  "src/submission_gate.hpp"
+                         },
+                         {
+                             "sha256":  "146c7519f6564f925a3311ab132b18c1639a9652f8f48229b353edf2ec169a4b",
+                             "path":  "src/symbol.hpp"
+                         },
+                         {
+                             "sha256":  "d420a9390e9e9a75d21e70bbc55e0b3e6f9bd273eacf4b5f05a91e233ce6a0d7",
+                             "path":  "src/system_events.hpp"
+                         },
+                         {
+                             "sha256":  "1c0bf43f6bdcc556ef6a6c2f37d31107f50f01a3eb9a66a4a63487f5d31b465f",
+                             "path":  "src/trading_engine.hpp"
+                         },
+                         {
+                             "sha256":  "85a7c8dc95b4fbe95866d6268fa98922065604462fabd786f7f9d299601aad86",
+                             "path":  "src/types.hpp"
+                         },
+                         {
+                             "sha256":  "fcdc4e97e3f4e679d902c85e5b7c8e79427aacddb84011af1236227730a90fbe",
+                             "path":  "src/v2_main.cpp"
+                         },
+                         {
+                             "sha256":  "e7561f8cef00ea2194be56205aed9c31136f859855c76b53f2aac5cb25876482",
+                             "path":  "test.sh"
+                         },
+                         {
+                             "sha256":  "8e05c6b31f7b8b7f1af08bac13de6c0fca308cbfdd6c1b88e53c3d6f96fcd111",
+                             "path":  "tests/allocation_failure_tests.cpp"
+                         },
+                         {
+                             "sha256":  "0bb6b72854c58a5d6fc1f4e221909cd1168e81b384dd850bfee8b4a2f72dab85",
+                             "path":  "tests/allocation_meter_tests.cpp"
+                         },
+                         {
+                             "sha256":  "f689f91b96acfd18ebcb5d8ec78dd3d3ecbf7558fb616f0a0cf9cb02aaa6b656",
+                             "path":  "tests/async_journal_tests.cpp"
+                         },
+                         {
+                             "sha256":  "7f7100b2c2f8ba80ccc882ddfdcd2cd9e0fd2de9ef97f6b3c5ac34a6192cf8ff",
+                             "path":  "tests/async_logger_tests.cpp"
+                         },
+                         {
+                             "sha256":  "07636e9287a5160e1802894c59b9093071598ea9fb1bc57c8e68afa08bc26442",
+                             "path":  "tests/capacity_metrics_tests.cpp"
+                         },
+                         {
+                             "sha256":  "381af5c9204e1f46123155304432400ffc3f451938a82811801ac038e80b69ca",
+                             "path":  "tests/command_journal_tests.cpp"
+                         },
+                         {
+                             "sha256":  "60407656e9473a4a02066535a1bfc12bac923918c0523852235fa5b41f564add",
+                             "path":  "tests/committed_handoff_tests.cpp"
+                         },
+                         {
+                             "sha256":  "d25e433780a5d9a50e0105822031059dd1c91513e4d1407b7edb7a4b858a8214",
+                             "path":  "tests/differential_tests.cpp"
+                         },
+                         {
+                             "sha256":  "2d5f05306d466fb82f7fc1ff08ad34be53f96fcf29c92482d7c29656a9f6fcf0",
+                             "path":  "tests/event_delivery_integration_tests.cpp"
+                         },
+                         {
+                             "sha256":  "a3806883b570e8f27d4232e2a2545ff96d971a306e66c9c61fdfc93a1e428338",
+                             "path":  "tests/event_system_tests.cpp"
+                         },
+                         {
+                             "sha256":  "d4b32f726bb178ea4cf86d6b87260f16de81082623c2cfe34d63d751de958c37",
+                             "path":  "tests/feed_encoder_tests.cpp"
+                         },
+                         {
+                             "sha256":  "f3cdacf28a4d9c9cb61aa963a34fd5e7eb7df800c733b72fbf736ac439ccdfcf",
+                             "path":  "tests/feed_gateway_tests.cpp"
+                         },
+                         {
+                             "sha256":  "046735660a911e107e61702fefea1210d50f5d8495109a9b6f75936196e90dfb",
+                             "path":  "tests/itch50_decoder_tests.cpp"
+                         },
+                         {
+                             "sha256":  "b4e6fe714371e5268b3f302bc261f28ddd0ffbe90cbb40857d6b330783fd5c00",
+                             "path":  "tests/itch50_metadata_decoder_tests.cpp"
+                         },
+                         {
+                             "sha256":  "93ff5b1d21a337ee1855973d58c9cff541a963f28f66ed50d4cbac33f04f01d9",
+                             "path":  "tests/itch_binary_reader_tests.cpp"
+                         },
+                         {
+                             "sha256":  "32e083bd02406d0d29cbde63e94e3621595dd6901911fd0ff20314e8cd7cade8",
+                             "path":  "tests/itch_book_rebuilder_tests.cpp"
+                         },
+                         {
+                             "sha256":  "86b3d67f592056bb2951f3f674d36c6f8f3960398af0f8c8086f70db3613579f",
+                             "path":  "tests/itch_inspect_tests.cpp"
+                         },
+                         {
+                             "sha256":  "77c2de5c2816ca12bc8b714a6cd6dadb34108006bfa397e1c0875f67b7cb2bce",
+                             "path":  "tests/itch_metadata_session_tests.cpp"
+                         },
+                         {
+                             "sha256":  "85e08c410f943a531cf7d5d68c8b18a76d16f4da914d679870ffb662664957ed",
+                             "path":  "tests/itch_report_session_tests.cpp"
+                         },
+                         {
+                             "sha256":  "ae48ce3fcdd94fbe6c6eb0c76014e056af798048408ebae0cab576cb731626d1",
+                             "path":  "tests/itch_session_validation_tests.cpp"
+                         },
+                         {
+                             "sha256":  "3b88c54327af477355346cddc450bb0da7dcf15ea2f1beb76accff6ac82456cb",
+                             "path":  "tests/itch_trade_ledger_tests.cpp"
+                         },
+                         {
+                             "sha256":  "9c1c14479cc7d6215e68fc88fe4a77a6fb03dddbdf415c6b8f9fbcbcc9c6825c",
+                             "path":  "tests/itch_verified_input_tests.cpp"
+                         },
+                         {
+                             "sha256":  "86c06f3883afe76fbe8e46e18ce6d21630d3634508ce14c6d5bfa596764e3aed",
+                             "path":  "tests/journal_replay_tests.cpp"
+                         },
+                         {
+                             "sha256":  "91db5883fe4903e16f3d05e70706885313dc1d6d7a03e2ed021cb5ec566e31c3",
+                             "path":  "tests/market_data_book_native_allocation_tests.cpp"
+                         },
+                         {
+                             "sha256":  "06ee2e2e2a9e01af47c1a7bb2807ac03fde8d12af4399e4de8f2c1294dcda07d",
+                             "path":  "tests/market_data_book_native_tests.cpp"
+                         },
+                         {
+                             "sha256":  "0aa21a333fc2d3a56e37c09e62c091f3a5ccea8f4c67ab7a7c426dffaf0249d9",
+                             "path":  "tests/market_data_generator_tests.cpp"
+                         },
+                         {
+                             "sha256":  "64467184bc3815934acfee5908e193418b249d55b58e066fa54bff2abad61e49",
+                             "path":  "tests/market_data_tests.cpp"
+                         },
+                         {
+                             "sha256":  "ce962021ba76ca782b945737f199356df2bb8d7166f5f3c4583d8c86ab07304d",
+                             "path":  "tests/market_manager_tests.cpp"
+                         },
+                         {
+                             "sha256":  "dd961a4037493476683bc6c371da68c414c9a49b2ca830222fce1ba9c2a6363c",
+                             "path":  "tests/market_snapshot_tests.cpp"
+                         },
+                         {
+                             "sha256":  "cd77578efe23472725b0ff707af618816a3c87e38934ac54ef8e13351344b94f",
+                             "path":  "tests/monitor_tests.cpp"
+                         },
+                         {
+                             "sha256":  "c8d9f9475cd13a7fe2330104a0529b9cd9b07839a48d0cbc9ae7f1b2428ea323",
+                             "path":  "tests/order_pool_tests.cpp"
+                         },
+                         {
+                             "sha256":  "9b95b66fe8a3a4a3c3081e137e1a23bdace8851857bd7706a35d56e1e0d0a691",
+                             "path":  "tests/order_type_tests.cpp"
+                         },
+                         {
+                             "sha256":  "efd67e6c991b85bb45d021351dcfcb06e75d91b8699d07e0f7bb0ab5eea1fd15",
+                             "path":  "tests/property_tests.cpp"
+                         },
+                         {
+                             "sha256":  "91ce365b229c37f58978c0eaaeaff175d7e76615b8fc6bc868a132f1dcbafd69",
+                             "path":  "tests/public_feed_benchmark_tests.cpp"
+                         },
+                         {
+                             "sha256":  "05b66ad8639535d17d2eea2aec8b86e43f8ccd045fbd474f4a49458a9be0f542",
+                             "path":  "tests/public_feed_publisher_tests.cpp"
+                         },
+                         {
+                             "sha256":  "4e8bd35e4bb60f57e3edc5ea64fcc91b4e640f537d9ca9d937ff34095f56dc79",
+                             "path":  "tests/risk_engine_tests.cpp"
+                         },
+                         {
+                             "sha256":  "310d75453f060829976349ed6cd33bce053d27268b4ee8428261bcd768549726",
+                             "path":  "tests/sha256_tests.cpp"
+                         },
+                         {
+                             "sha256":  "2cd53f7e6f4a4896026d2e6142270365d341c61daf8c851b067f4a1bc3e65e32",
+                             "path":  "tests/snapshot_tests.cpp"
+                         },
+                         {
+                             "sha256":  "f5b67ffd4390ceb885f4d62428b12fcdce6418f28532c02d494cf1ae94a05294",
+                             "path":  "tests/strategy_tests.cpp"
+                         },
+                         {
+                             "sha256":  "935d5c874af7855789f4b3a9ed496109bff2ed4c238a5ae355bc2e0a096466c6",
+                             "path":  "tests/streaming_gzip_tests.cpp"
+                         },
+                         {
+                             "sha256":  "49c8f1660cc3709ce5940569d721337c4ecb4fe7e1371744711a5c9a05a3ac91",
+                             "path":  "tests/temporary_test_directory.hpp"
+                         },
+                         {
+                             "sha256":  "468332b83df1cd7f087b2055c1af7f12098bac4a76ca13457b55be5323887c00",
+                             "path":  "tests/unit_tests.cpp"
+                         }
+                     ],
+    "started_utc":  "2026-12-07T12:06:40.2389218Z"
+}

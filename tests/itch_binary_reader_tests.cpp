@@ -555,6 +555,30 @@ void test_stream_failures() {
     check_failed_reader(reader);
 }
 
+void test_preset_eof_cannot_hide_unread_tail() {
+    const std::array<std::uint8_t, 5> wire{{0, 1, 'A', 0, 0}};
+    for (const auto policy : {EndPolicy::REQUIRE_TERMINATOR, EndPolicy::ALLOW_BOUNDARY_EOF_ONLY}) {
+        for (const auto flags : {std::ios::eofbit, std::ios::eofbit | std::ios::failbit}) {
+            for (const auto mask : {std::ios::goodbit, std::ios::eofbit | std::ios::failbit | std::ios::badbit}) {
+                BinaryFileReader reader;
+                reader.consume(wire.data(), wire.size(), discard);
+                TEST_ASSERT(reader.terminated() && reader.records() == 1);
+                std::istringstream input("X"); // There is still a physical trailing byte.
+                input.exceptions(mask);
+                try { input.setstate(flags); }
+                catch (const std::ios_base::failure&) {} // Setting the mask's bits may throw.
+                TEST_ASSERT(input.rdstate() == flags && input.exceptions() == mask);
+                expect_error(BinaryFileErrorCode::IO_ERROR,
+                    [&] { (void)reader.read(input, discard, policy); }, 2, wire.size());
+                TEST_ASSERT(input.rdstate() == flags && input.rdbuf()->sgetc() == 'X');
+                TEST_ASSERT(reader.terminated() && reader.records() == 1 &&
+                            reader.bytes_consumed() == wire.size());
+                check_failed_reader(reader);
+            }
+        }
+    }
+}
+
 void test_bounded_long_stream_and_late_trailing_byte() {
     GeneratedBuffer buffer(100000);
     std::istream input(&buffer);
@@ -596,6 +620,7 @@ int main() {
         test_streambuf_reentry_is_terminal();
         test_stream_short_reads_and_exception_masks();
         test_stream_failures();
+        test_preset_eof_cannot_hide_unread_tail();
         test_bounded_long_stream_and_late_trailing_byte();
         std::cout << "Nasdaq BinaryFILE framing tests passed (synthetic bytes only).\n";
         return 0;

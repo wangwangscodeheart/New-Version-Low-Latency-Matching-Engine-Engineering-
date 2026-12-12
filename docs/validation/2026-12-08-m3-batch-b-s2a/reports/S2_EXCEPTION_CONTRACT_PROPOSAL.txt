@@ -1,0 +1,255 @@
+PROJECT 01 | M3-BATCH-B-EXCEPTION-CONTRACT-DESIGN
+日期：2026-12-07（Asia/Tokyo）
+性质：仅设计、待审批；本报告不构成 S2 实施授权。
+
+结论与建议
+  建议只批准下述 S2-A：ObjectPool 私有 Storage 唯一所有权转移。
+  保留既有 noexcept、移动零分配、不可复制和禁止移动赋值要求，不削弱原断言。
+  ITCH 优先采用离线候选构建及原有双索引回滚，不重写协议或行情恢复语义。
+  PriceLevelStore 普通构造建议允许真实分配异常传播；移动必须与整个簿的所有权
+  顺序一起审批，不能孤立删除 noexcept。
+  仍有一项明确的审批障碍：当前 MSVC Debug unordered_map 内部代理 OOM 的
+  fail-stop 与原 native 测试“每个 hit 均可捕获”的要求不相容。不得悄悄将其改算
+  death-test 通过。本方案不承诺只实施 A 或 string 复制便可让四套全量全绿。
+
+一、Git 与 S1 证据核对
+
+仓库：D:/Low-Latency-Matching-Engine-Engineering
+origin：git@github.com:wangwangscodeheart/New-Version-Low-Latency-Matching-Engine-Engineering-.git
+main；HEAD/本地 origin/main：8b9551f38bf38715e0f0cf7d6cab80d11d936c3e。
+工作区保留 10 个既有 tracked 修改，暂存区空，无非忽略 untracked。
+S1 baseline 的 431 个 tracked 文件逐字节一致；A/B/条件项/S1 的历史清单分别
+71/175/604/379 文件匹配。本轮只追加本文件，旧 S1 清单不重写、不声称覆盖新报告。
+已完整读取 S1 诊断、B 实施/独立审查/条件项报告、相关源码、失败注入与原断言。
+复核的关键原始证据均在本目录：
+  allocation-debug-stack/stderr.log：bad_alloc，预算0首次分配，32帧，诊断退出86。
+    tests/allocation_failure_tests.cpp:361 -> order.hpp:95 -> STL vector:764代理；
+    :368-369 的零分配/最终状态断言尚未执行。state-debug-pool 另证源从2/1变0/1。
+  native-debug-stack/stderr.log：bad_alloc，failpoint3的第四次分配，44帧，退出86。
+    原测试:526/:343 -> directory:283 -> Instrument:100 -> STL xstring:1029。
+  native-constructor-debug/stderr.log：MarketDataBook 默认构造预算0/1可捕获，预算2
+    在 xhash:259-261 的 noexcept 代理处终止；不是 string 改动的推测。
+  native-session-state/stderr.log：失败时仍 REBUILDING、processed=1/errors=0、
+    instruments/active/seen均0；未到 directory:284-285 的双索引发布。
+  native-default-abort-stderr：保留默认终止处理、只重定向诊断的副本实际abort退出3。
+    86是诊断码，8是旧CTest失败码；旧人工结束的native进程不能倒填成自然退出3。
+  release-original-off/on：两个原测试各2/2；历史全量仍为Release各44/44、Debug各42/44。
+四配置替换零分配为已有证据，不是本轮新跑结果；本轮没有编译、测试或性能测量。
+
+二、统一异常契约（以下“目标”均待批准）
+
+R：可恢复资源失败。在提交前失败，旧已发布业务状态、地址及索引不变，候选全部
+   清理；可以报告 bad_alloc/ALLOCATION_FAILURE。可恢复不等于同一会话必能重试。
+S：strong，指指定对象的可观察逻辑状态不变；不要求 allocator/bucket容量完全复原。
+B：basic，资源与结构仍有效，但业务可能已部分完成；必须保留真实结果并隔离状态。
+N：真正的 no-throw 操作，在有效前置条件下完成，不分配、不抛、不靠终止掩盖失败。
+F：明确的 fail-stop。内部所有权/一致性已无法安全处理时停止；不允许继续撮合或
+   catch后重试半移动对象。它不是S/B，也不是对“恢复成功”的证明。
+P：工具链固有 noexcept 元数据 OOM 限制，须明确审批。当前只是已证实的P2限制，
+   不能自动称为已批准的F。既不把所有bad_alloc当R，也不把所有bad_alloc改成F。
+
+既定F只包括已有明确安全意图，例如 orderbook.hpp:89-90 活动命令中移动、
+add_to_book:787-813 不可能的档位容量不变量失效、同池空档位归还的不变量失效。
+同池有效指针是 release_owned_empty 的前置条件，不能把它当任意外来指针检查器。
+撮合中已发生成交不回滚：orderbook.hpp:438-450清理未挂链订单/索引，:191-194/
+:215-218置FAILED。这是B+fail-closed，不是S；不得重放原命令造成重复成交。
+ITCH operation:160-162 对可传播错误置STALE；旧簿业务内容应保持一致，但会话状态、
+输入诊断位置可能变化，不能说整个receiver完全不变；不得在本会话中直接重试。
+
+三、最小契约矩阵
+
+| 操作/源码位置 | 可能分配 | 当前异常行为 | 推荐目标保证 | 接口影响 | 最小验证 |
+| Pool构造 order.hpp:79-89 | 对象/3缓冲及Debug代理 | 部分代理可terminate | R/S，新池未发布，RAII无泄漏 | 签名不变；私有布局变 | 全构造扫描、容量0/1/2/8、活对象及净分配计数 |
+| Pool移动 :94-100 | 当前vector代理 | noexcept内终止，源可已变 | N，单一所有权指针转移，源为空 | 保留noexcept与禁用copy/赋值 | 原预算0断言原样通过、地址/FIFO/LIFO不变 |
+| Pool申请/归还 :103-126 | 预分配范围内无 | no-throw，拒绝重复/外来槽 | N，保留原检查与空源行为 | 无公有变化 | 空/满/非法/重复归还及500轮复用 |
+| Instrument :99-100 | 候选、symbol、book/metadata | string move代理可terminate | 构建未发布候选，可传播OOM为R/S | 仅私有构造参数调整 | 符号复制失败、无半目录；另测P边界 |
+| orders_构造 market_data_book.hpp:32 | hash头/桶/Debug代理 | 第三次代理OOM终止 | P明确列为阻塞，不能虚称R | 暂不改容器/分配器 | 原失败保留+精确独立death证据；策略须再批 |
+| orders_插入/替换 :40-63/:115-156 | 节点/扩桶/新价位 | 可抛并撤销空价位 | S：订单、聚合、BBO、旧指针关系一致 | 保持现有接口 | 各失败点及真实扩桶，成功重试 |
+| 双目录发布 itch_book_rebuilder.hpp:283-286 | 两个map节点 | 第二插入失败撤销第一 | S(业务索引)，外层会话B+STALE | 不改公开协议入口 | 两次插入分别失败、无孤儿Instrument/反向键 |
+| Store构造 price_level_store.hpp:17 | map代理/sentinel | Release/Debug均可能终止 | R/S，异常规格反映真实构造 | 公有异常属性/traits改变 | 两配置全部构造分配点、旧池/旧簿不变 |
+| Store移动 :20、Book移动 :138-171 | map及其他vector代理 | fail-stop；晚失败时源可已消耗 | 不孤立放开；整簿协调方案另批 | 潜在公有move/ABI影响 | 移动前后所有权、晚失败、借用指针、事件状态 |
+| Store赋值 :21 | 具体less/greater路径无新增 | 可丢弃目标原档位登记 | 不允许把非空赋值误称安全；独立审批 | 禁用/限制此API均需批准 | 原池槽位完整归还，无double-free |
+| Store get/create/erase :37-62 | 新map节点可分配 | 失败归还新空槽；erase归还旧槽 | get/create为S；有效空档位erase为N | 无需扩写框架 | 节点OOM后map/池计数不变，可正常重试 |
+| 候选替换 market_manager.hpp:145-148 | 候选完成后无新增 | unique_ptr替换 | N/零分配，其他品种不变 | 不改 | 四配置零预算，ID/slot/其他簿地址与状态不变 |
+
+不得丢失的所有权：订单对象只归池一次，free-list不得重复入槽，map的LimitLevel*
+不能先于目标池存储失效；Source/Target只能有一个Storage拥有者。候选Instrument
+必须始终被局部unique_ptr或map节点拥有；symbol反向键不能独立遗留。
+业务不变量不变：价格/时间优先、剩余量与FIFO、TradeEvent字段及序号、ITCH22种
+消息语义、目录locate身份、输入完整性、STALE/COMPLETE边界和原重试限制。
+
+四、推荐对象池方案：只转移已有所有权，不移动容器
+
+ObjectPool增加一个私有Storage，内部保留原 pool_/free_list_/in_use_ 三个vector及
+原reserve和五参数emplace初始化；外层仅持有默认删除器unique_ptr<Storage>。
+构造：先在未发布的Storage中完成所有分配/对象初始化；构造失败由成员RAII及
+new-expression释放；成功后拥有完整Storage。外部已有池、簿和非拥有索引不变。
+移动：唯一指针转移为唯一提交步骤；不创建目标vector、不逐成员move、不新增T，
+Storage与订单缓冲区地址均不动，vector Debug代理也仍属于原来的容器对象。
+成功后源为null：capacity/available为0，allocate为nullptr，deallocate忽略。
+目标保留全部活对象/空闲槽顺序；再次移动空源合法。copy与move-assignment继续删除。
+申请/归还仅加空Storage判定，原范围、对齐、canonical pointer和in_use检查全部保留。
+仅限单写者及有效所有权；不得移动正在被并发修改的池，也不绕过Book活动命令保护。
+
+必须避免的构造陷阱：
+  Storage构造本身不能noexcept，也不能先默认构造vector再reserve。
+  free_list可用可抛的零计数构造；in_use保留计数/填充构造。
+  Order(:29)无默认构造，pool_(0)仍会实例化默认T构造，不是可用修复。
+  订单vector应走可抛的空范围构造，保留原MoveInsertable要求；候选形式是同一空
+  序列的值初始化vector<T>::iterator配move_iterator，并以C++17 prvalue直接构造。
+  不经过可选NRVO的具名vector返回，不再触发vector move。不得擅加Order默认构造，
+  不用空initializer_list暗增CopyInsertable要求。std::array<T,0>也不作未经核验的
+  泛型捷径：本机array:761-763对可默认构造T有一个占位元素，可能新增T构造副作用。
+  上述范围形式本轮未编译；S2-A先以真实Order、非默认/不可复制但可移动类型及
+  有构造计数的类型证明编译约束、空范围合法性和OOM传播。失败则暂停，不降门禁。
+
+方案比较：
+  删除move：影响order_pool_tests:14、148、event_system_tests:378和Replay的NRVO
+    回退；破坏既有能力，拒绝作为本轮捷径。
+  可抛prepare+swap：可提供源不变的S，但改变noexcept及移动零分配要求；不选作A。
+  私有Storage转移：推荐；最小保留现有所有权/三组容器及全部移动断言的方案。
+  三块unique_ptr<T[]>：Order无默认构造，需加接口或手写原始存储/部分构造销毁，
+    改动与生命周期风险更大，当前不选。
+  保留现状fail-stop：不能满足原池移动断言，不能据此关闭P2或宣布验收。
+
+兼容性与成本：公有函数签名/异常属性不变，但sizeof(ObjectPool)和Book成员偏移
+改变，属于ABI布局变化，所有目标必须在新目录完整重编译，不混用旧对象文件。
+新增一次冷Storage分配、分配器开销及所有者间接访问；不声称延迟无损/更快。
+原T构造参数、对象数、连续存储、LIFO与归还规则不变；现有显式字段序列化不设计
+格式变更，但必须回归Snapshot/Journal。不得在A中顺带改OrderBook或其他池的布局。
+
+五、ITCH推荐：离线候选、稳定身份与原事务回滚
+
+Instrument业务成员以值持有directory/string/book/metadata，没有指向name参数的
+常驻引用或业务self指针；标准容器内部指针由容器管理。公开book/metadata借用
+对象地址由instruments_的unique_ptr保持；active_存locate，不存Instrument*。
+因此无需按值移动Instrument。推荐私有构造参数const string&、symbol复制构造，
+不新增move能力；String复制失败正常传播，未发布候选由RAII清理。
+
+最小发布设计保持当前结构：
+  校验 -> 构造独立候选 -> symbols_.emplace -> instruments_.emplace
+  -> 两索引成功才提交记录计数/时钟；后插入失败erase前一iterator并重抛。
+现有单写者、禁止重入条件下，临时反向键不会成为一次成功API的可见半状态。
+这是“可回滚的插入事务”，不能称为“两次插入都不分配/不抛”。行情对象逻辑不变，
+外层仍STALE且拒绝继续消费；不新增重同步，也不把输入ordinal当交易所序列。
+
+能否全部准备后无抛发布？对可传播的业务节点分配，可以用C++17同allocator map
+node_handle先构建两个节点，再做容量/冲突预检，以实际不分配的节点插入提交。
+需证明固定comparator不抛、allocator相等、size上限已预检、无重入；标准insert
+函数本身并非泛型noexcept，不能只看节点句柄就宣布所有条件成立。
+它增加临时map/header及失败路径，并不能解决更早的unordered_map代理终止；
+当前已有回滚足以满足S，故暂不推荐为这个根因新增节点事务结构。
+
+明确的S2-B阻塞：MarketDataBook::orders_构造中Hash_vec固有noexcept代理OOM，
+以及receiver的active_/seen_、Snapshot验证等同族点，不会被string复制或外层
+catch修复。当前不批准换容器、定制allocator、移出注入区或过滤代理分配。
+应保留原native断言与全局new覆盖；可追加独立death测试证明该限制，但不得把
+原恢复测试改成WILL_FAIL或将未达到的恢复断言算作通过。
+若用户坚持全部failpoint必须捕获，S2-B2需要另审存储/分配构造边界；若接受精确
+限定的平台fail-stop，也必须明确批准验收契约变更。两者不能同时假装已满足。
+推荐先处理B1的可修部分，再在B2门暂停；不以追求44/44扩大本轮设计。
+
+六、PriceLevelStore：逐项处理，普通构造优先、移动协调后置
+
+:17 构造：map可分配/比较器构造可抛，旧pool未改变。推荐B，异常规格跟随真实
+Map构造；R/S，允许上层处理bad_alloc。API异常属性/traits变更必须批准和重编译。
+:20 移动构造：map先准备sentinel再交换，自身可在源map不变时抛；但Book已先
+移动池(:139-145)，孤立放开会让展开释放目标池、源索引仍指旧存储。禁止只删声明。
+:21 移动赋值：实际less/greater路径不新增分配，但会丢失目标原档位登记；未见
+生产调用，Book移动赋值已删除。禁用、限定空目标或正确释放都属于另一次API审批，
+不能凭“零分配”就称其所有权正确，也不在A中顺手修改。
+:22 rebind_pool：只赋指针，可noexcept，前提是目标池确实拥有这些档位地址。
+:23-28 empty/size/begin/end：现有容器访问不分配，保持noexcept。
+:29/:33 find：本项目less/greater比较不抛，保持；任意会抛的自定义Compare不在该
+保证中，不扩写通用框架。:37-62保留现有新空槽回滚与空档位归还。
+
+比较 A/B/C：
+  A 保持fail-stop：仅可作为明确批准的受限故障策略；不是已经获批的OOM政策，
+    不能用于掩盖本来可恢复的普通构造分配失败。
+  B 允许传播：推荐用于普通构造；移动只有在整簿源保持有效、资源准备与提交已
+    协调时才允许。catch后重试半移动对象不可行。
+  C 准备/预分配：推荐与B组合，先解决冷构造中的隐藏默认vector代理路径；
+    LimitLevelPool:25的free_slots改用可抛零计数，Book:58的event_log用适合
+    非默认构造EngineEvent的可抛空范围。不能把档位池预分配说成map节点也预分配。
+推荐最小C1只做普通构造，不修改Store/Book移动。C2若要真正的整簿无抛所有权
+转移，需覆盖LimitLevelPool、索引、ladder和日志等全部依赖并另审布局；不批准
+一次大改Book为实现细节盒，也不在此承诺完整移动OOM可恢复。
+
+七、拟修改文件与各自门禁（均非本轮实际改动）
+
+F1 src/order.hpp:72-135（S2-A）
+  问题/改动：三vector移动触发代理；改私有Storage所有权，不改Order字段/构造。
+  保证/调用方：Pool构造R/S、移动/热路径N；公有签名保持，ABI全量重编译。
+  注入：Storage、各代理/缓冲、逐T构造至成功端点；净资源恢复；移动预算0不命中。
+  正常：原LIFO/非法归还/活指针与Book移动后撮合、撤单、补满、Snapshot。风险P2。
+F2 tests/order_pool_tests.cpp（S2-A）
+  问题/改动：补构造失败资源计数与反复移动空源；原:12-17静态断言和全部断言不动。
+  保证/调用方：只扩充验证，不增加公开交易接口；新增Order-like非默认/MoveOnly样例。
+  注入：独立构造扫描，检查旧池不变；正常覆盖容量0/1/2/8、混合占用与多次移动。风险P3。
+F3 tests/allocation_failure_tests.cpp（A/C及单独批准的后续验证）
+  问题/改动：添加可单独运行的池构造/移动用例，复用原:343函数、不移出原注入区。
+  保证/调用方：预算0和原断言完整保留；候选OOM不得触碰旧簿/ID/事件。
+  注入：捕获与死亡分开，资源净额独立于attempt计数；原16点重新校准，不固定次数。
+  正常：四配置替换零分配、簿不变量、真实成交字段与FIFO；不变更生产入口。风险P2。
+F4 src/itch_book_rebuilder.hpp:93-100/267-286（S2-B1）
+  问题/改动：私有string move；改可抛复制，保留unique_ptr及原双索引事务。
+  保证/调用方：业务索引S、会话B+STALE；公开consume/协议不变；B2限制仍未解决。
+  注入：候选构造、两索引分别失败；正常：目录重复/冲突及全历史消息回归。风险P2。
+F5 tests/market_data_book_native_allocation_tests.cpp（B1；B2仅在再次批准后）
+  问题/改动：补已发布其他品种/旧簿存在时的候选失败，保留每个既有失败断言。
+  保证/调用方：原scanner不跳点；新death证据不替代恢复断言，不改测试成功定义。
+  注入：symbol、对象、节点、桶、扩桶、Debug代理；正常：BBO/聚合/订单/metrics。
+  无公开API影响；B2仍终止则如实失败并暂停。风险P2。
+F6 src/price_level_store.hpp:17（S2-C1）
+  问题/改动：可抛map构造被强化；按真实构造决定异常规格，不顺带改:20/:21。
+  保证/调用方：源池/旧簿不变，上层bad_alloc路径可达；public traits变化需批准。
+  注入：Release sentinel、Debug代理；正常：get/create/erase及回退价位。风险P2。
+F7 src/limit_level_pool.hpp:24-27（S2-C1）
+  问题/改动：free_slots默认vector代理；用可抛零计数构造，不改移动或归还算法。
+  保证/调用方：未发布构造R/S，acquire/release不变，无公有签名变化。
+  注入：构造每点/重复归还；正常：档位生命周期与Book不变量。风险P2。
+F8 src/orderbook.hpp:107-132（S2-C1）
+  问题/改动：event_log默认代理；明确可抛空范围；不动matching或:138移动顺序。
+  保证/调用方：候选普通构造可处理OOM；不承诺receiver/hash及整簿move一并可恢复。
+  注入：候选Book全部可达点后零发布/完整销毁；正常：成交/事件/拒单/FIFO。风险P2。
+F9 tests/snapshot_tests.cpp（S2-C1，必要时扩充而非重写）
+  问题/改动：补候选构造失败、资源释放与原簿状态证据；原Snapshot合法性断言保留。
+  保证/调用方：可传播OOM返回ALLOCATION_FAILURE；内部hash代理限制另列B2。
+  注入：覆盖可恢复点，不用单个预算0代替穷举；正常：恢复后继续执行/格式兼容。风险P2。
+
+MarketManager生产实现、Symbol、FixedOrderIndex与PriceLadder的移动目前不纳入A或
+C1修改；已知slot/string/hash等风险保留，不会因局部通过而自动关闭。C2或B2若需
+触及它们，先提交逐文件范围，不把此影响清单当实施许可。CMake不为绕开失败修改。
+
+八、推荐实施顺序、审批及最终验收
+
+S2-A：只批准F1/F2/F3的池部分。先保留原故障红灯，再加入独立入口和编译/构造
+门禁；实现后池原断言全部绿。四配置跑相关测试及全量，任何其余失败照实保留；
+组件通过不等于Batch B通过。完成即暂停，提交差异/资源证据，等待下一批授权。
+S2-C1：建议次于A，优先修Release也受影响的普通构造；只限F3/F6/F7/F8/F9。
+先红后绿验证可恢复构造与原簿不变，不打开整簿move异常传播；完成后暂停。
+S2-B1：F4/F5的string与候选事务；先红后绿逐点证明，完成后暂停。
+S2-B2/C2：审批闸门，不自动实施。分别决定固有Debug代理OOM验收契约、整簿移动
+与危险赋值所有权策略。若仍与原断言冲突，继续标为阻塞，不进入D冒充收口。
+S2-D：仅在前述门满足后，四配置全量和独立验收；测试总数按实际记录，不固定44。
+
+所有批次共同验证：
+  Debug/Release × gzip OFF/ON，保持现有编译/运行库/Debug检查；不换Release冒充。
+  原分配注入完整执行，成功端点与各点命中明确；构造后活对象及测试分配/释放净额
+  恢复，失败后旧簿状态/地址/索引不变，正常预算可重试的场景确实重试。
+  真正N的Pool move只转移所有权，无可能失败的准备阶段；预算0不得终止。
+  若未来批准可抛整簿move，额外证明晚失败时源/目标和所有非拥有指针仍有效；
+  不能用成功移动测试代替失败展开验证。
+  ITCH两目录、reference、订单与价位、BBO/成交报告、时戳/状态完整回归；STALE与
+  业务状态保证分开。撮合价格/时间优先及成交事件、Replay/Snapshot/Journal保留。
+  四配置已有品种替换零分配保留；候选构造成本与替换提交成本分开统计。
+
+death test必须先单独批准具体位置/工具链/安全策略，使用新子进程验证准确退出码、
+异常/案例标记及目标路径。普通OOM用例意外终止必须失败；不能接受任意非零、
+WILL_FAIL、超时、访问违例或人工杀进程作为“预期死亡”。不从半移动进程继续运行。
+新增精确death测试只证明限制/策略，不补偿原恢复测试失败；原断言成功标准不变。
+
+风险：当前未新增代码或测试结论，未发现本设计已实施的P0/P1；存量P2仍需关闭。
+推荐审批结论：可以批准上述受限S2-A，并明确接受私有ABI布局变化和冷分配成本；
+不能同时批准后续批次，也不能预先宣告Debug 44/44或Batch B无条件PASS。
+本轮只新增本报告，未改生产源码/测试/CMake，未commit/push/reset/clean；即刻暂停。

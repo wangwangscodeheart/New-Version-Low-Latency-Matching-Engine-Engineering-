@@ -175,10 +175,14 @@ public:
     // Reads through physical EOF even after the marker, so later trailing bytes
     // are rejected. Ordinary EOF is accepted even if the stream exception mask
     // includes eofbit/failbit; badbit or a non-EOF read failure is never accepted.
+    // Entry state must be good: a pre-existing EOF flag proves no physical EOF.
     template <typename Sink>
     CompletionStatus read(std::istream& input, Sink&& sink,
                           EndPolicy policy = EndPolicy::REQUIRE_TERMINATOR) {
         ensure_usable();
+        if (!input.good()) {
+            fail(BinaryFileErrorCode::IO_ERROR, "underlying stream is not ready for reading", bytes_consumed_);
+        }
         read_active_ = true;
         struct ReadOperationGuard {
             bool& flag;

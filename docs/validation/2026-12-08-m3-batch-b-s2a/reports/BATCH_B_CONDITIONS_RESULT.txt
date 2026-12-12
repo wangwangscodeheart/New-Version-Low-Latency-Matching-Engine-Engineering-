@@ -1,0 +1,136 @@
+PROJECT 01 | M3 Batch B 条件项处理
+交付日期：2026-12-06（Asia/Tokyo；沿用本轮开始时的 20261205 证据目录标签）
+
+结论：尚未达到 Batch B 无条件 PASS；不封板。
+临时 vector 缺陷已修复，Debug 链接已修复；既有 noexcept/Debug OOM 边界已复现并
+单独记录，但没有修复或擅自宣布接受。Debug 全量仍有两项失败，需下一步授权决策。
+本轮到此暂停，请对已完成改动做二次独立验收，不预设验收结论为 PASS。
+
+1. Git 身份及修改范围
+
+唯一仓库：D:/Low-Latency-Matching-Engine-Engineering
+origin：git@github.com:wangwangscodeheart/New-Version-Low-Latency-Matching-Engine-Engineering-.git
+main / HEAD / 本地 origin/main：8b9551f38bf38715e0f0cf7d6cab80d11d936c3e。
+开始时 9 个已有 tracked 修改、无非忽略 untracked、暂存区为空；这些成果保留。
+相对本轮开始的 Batch B 基线，仅进一步修改三个 tracked 文件：
+  src/price_ladder.hpp：42-62，去除校验中的临时 vector。
+  tests/allocation_failure_tests.cpp：153-215、743 起，新增 OOM 回归与受控终止诊断。
+  CMakeLists.txt：63-65、380-381，按配置修复 CRT 链接、注册新增专项。
+没有改 PriceLevelStore、OrderBook、对象池、MarketManager 的生产实现或 ITCH 源码。
+没有访问 PROJECT 03、删除旧证据、commit、stage、push、reset 或 clean。
+历史 BATCH_B_INDEPENDENT_REVIEW.txt 和 BATCH_B_RESULT.txt 均已完整阅读且保留。
+本任务摘要与原始报告没有相反结论；新实测补充了原报告中已有 STL fail-stop 家族
+的具体 Debug 故障位置，不能把只修 PriceLevelStore 等同于完整 Debug OOM 恢复。
+
+2. 条件 A：临时 vector Debug OOM —— 已修复并取得红绿证据
+
+原 src/price_ladder.hpp:48 在 valid_config noexcept 内，仅为查询 max_size 构造
+空 vector。这里没有 reserve/resize/push/emplace、元素填充或元素移动。
+分配发生在 MSVC vector 默认构造的迭代器代理，而非 max_size 查询本身：
+本机 STL include/vector:670-671 -> xmemory:1219-1220；checked iterators 下
+默认构造自身 noexcept，故 bad_alloc 直接 terminate，外层 catch 无法恢复。
+Release iterator level 0 没有该代理分配；不是测试设施误报。
+
+先新增测试，生产 ladder 未改时，a-debug-red-attempt2 实际 exit=86；随后只改
+price_ladder.hpp，a-debug-green 同一测试字节实际 exit=0。首次 a-debug-red 因
+测试漏 include 而编译失败（exit=2），原日志保留，不将它算作有效缺陷红灯。
+修复以普通 allocator_traits::max_size 和差值上限计算容量，不构造任何容器；
+保留 noexcept、正 tick 校验、有符号跨度保护、严格 steps<limit 和正常映射。
+libstdc++ 的差值上限按字节距离约束；本机 MSVC 的边界与实际 vector oracle 对照。
+本轮没有执行 GCC/libc++/32 位构建，不把源码核对当成跨平台测试通过记录。
+
+新专项 --price-ladder-validation-only 证明：
+  校验默认/极值/非法配置及真实 max_size 边界时，注入预算 0、分配 0、命中 0；
+  正常 ladder 的实际存储分配失败可被捕获，区别于配置非法；
+  Snapshot restore 的首个可恢复分配失败返回 ALLOCATION_FAILURE、无候选发布；
+  两个已注册品种的 ID、指针、原簿状态/事件及不变量不变；
+  原簿继续撮合，验证同价 FIFO、两笔成交的订单 ID、价格、数量和事件索引。
+该恢复测试不是对全部恢复分配点的穷举，尤其不涵盖下述既有 fail-stop。
+
+3. 条件 B：PriceLevelStore noexcept —— 已验证边界，未清零
+
+src/price_level_store.hpp:17、20 的公有 noexcept 构造/移动包住 MSVC map 代理或
+sentinel 分配；src/orderbook.hpp:111、138-145 调用它们。候选簿构造时失败在
+注册表发布之前；但 terminate 会结束整个进程，不存在“捕获后原服务继续”的保证。
+--store-constructor-fault 在四种构建下均受控 exit=86；不是 catch 成功或绿色回归。
+它与测试注入的可捕获 bad_alloc（诊断分支 exit=87）及未命中（88）明确区分。
+
+直接改这些公有异常规格会改变 nothrow traits/契约；OrderBook 移动又先转移对象池，
+仅把 store move 改成可抛并不足以保证源对象可恢复。按本任务禁止擅改公有 API、
+事务模型和扩大重构的要求，本轮没有删除 noexcept、吞异常或引入私有替代框架。
+这里的“隔离”仅指分开记录保证范围和失败证据，不是运行时隔离，也不是风险消除。
+原发布保证仍限定为：候选已构造成功且异常能传播时，注册表强异常保证；按值
+unique_ptr 仍被消费，不能宣称候选所有权可回滚或全流程 OOM 可恢复。
+
+Debug 实测还确认了相同类别的既有边界：
+  a) src/order.hpp:94-96 的 ObjectPool move 经 MSVC vector:759-765，在 noexcept
+     移动中分配代理。原故障测试不变的诊断：hit=1、attempts=1、exit=86。
+  b) src/market_manager.hpp:156 的 slot string move 可分配代理；两个 Debug 配置
+     的注册/安装扫描均 terminate，不能把 Release 的 16 点扩展到 Debug。
+  c) src/itch_book_rebuilder.hpp:99-100 的 Instrument string move 亦如此；未修改
+     的 native allocation 测试诊断栈：checkpoint -> operator new ->
+     allocator<Container_proxy> -> basic_string move -> Instrument -> directory。
+     hit=1、attempts=4、已完成 book_scans=20、session_scans=0、exit=86。
+诊断 wrapper 只在 ignored build 下，生产源码和原 ITCH 测试断言未改。
+
+以上属于原有、资源耗尽/checked-iterator 场景下的 P2 限制；未发现新增 P0/P1。
+并非已经批准接受的 fail-stop 策略。若目标是在这些 OOM 后继续服务，需要单独
+授权异常契约/移动策略专项，不能为了全绿而关闭 checked iterators 或降低零分配断言。
+
+4. 条件 C：Debug 构建/链接 —— 已修复；不等于 Debug 全测试通过
+
+根因是 CMakeLists.txt 原 :63-64 强制 Release msvcprt.lib，Debug 对象却为 /MDd。
+c-link-red 保留了真实 LNK2038、LNK1319、exit=-1；c-link-green 仅改 CRT 选择，
+真实 Debug 单元 1/1、exit=0。未更改 /Od、/O2、异常选项、断言或测试选择使其变绿。
+Debug 现在选 MultiThreadedDebugDLL / msvcprtd.lib，Release 保持 /MD / msvcprt.lib。
+两种 Debug gzip 组合均受支持且实际构建、运行，不以“不支持”为由跳过。
+ON 使用已有 zlib 1.4 源码在独立 build 下编译 /MDd 的 libzsd.lib；Release ON
+保持原 /MD 的 libzs.lib。没有下载依赖或市场数据，没有 Debug/Release zlib 混用。
+
+5. 实际回归结果（MSVC 19.44.35228.0、x64、C++17、CMake/CTest 4.4.2、Ninja）
+
+组合          全量 CTest      退出码   原 B 12 项专项    新 ladder OOM   替换分配
+Debug OFF     42/44，失败 2    8        11/12，exit 8     通过，exit 0   0
+Debug ON      42/44，失败 2    8        11/12，exit 8     通过，exit 0   0
+Release OFF   44/44，失败 0    0        12/12，exit 0     通过，exit 0   0
+Release ON    44/44，失败 0    0        12/12，exit 0     通过，exit 0   0
+四套全量均 skipped=0。新增一项 matching_engine_price_ladder_oom，故总数由 43 到 44。
+两个 Release 的 register/install 各 seeded/empty 四组各 4 点（合计 16）继续通过，
+构造前缀 12；Debug 前缀 23，但扫描在既有 noexcept 边界终止，不报告 Debug 16 点通过。
+四种组合的 --manager-replace-only 均 allocations=0，候选预构造成本不计入。
+
+Debug 失败项目：matching_engine_allocation_failure、matching_engine_native_allocation。
+前者受控终止 86；后者原运行进入 Runtime 模态窗口，核验两个子进程的准确路径后
+只终止本轮测试子进程，CTest 如实记为失败（见 stalled-native-children.log）。
+随后的独立 probe 捕获了上述真实终止栈，不把被终止的原测试改称通过。
+两套原 B 专项的唯一失败也是 allocation_failure；ITCH framing/rebuilder/verified
+input、gzip、Snapshot、撮合/FIFO 等其余专项真实通过。ON 原始 verbose 输出明确
+执行 gzip 七组，OFF 明确未执行压缩成功路径。
+无新的性能成绩、真实行情证据或 ASan/UBSan/TSan 通过记录；D9025 既有警告保留。
+
+6. 原始证据、命令和完整性
+
+本文件所在目录包含 run.ps1、各运行 stdout.log/stderr.log/status.json 和源码快照。
+每个 status.json 保存完整命令、真实 child exit、UTC 时间和当时的文件 SHA256。
+matched=true 仅表示命中预期退出码；预期 86 的诊断绝非回归通过。
+debug-off/on、release-off/on 保存完整构建/CTest 输出、ctest.xml、CMakeCache.txt、
+build.ninja、CTestTestfile.cmake，可复核实际 /MD(d)、链接库及所有 44 个测试命令。
+各新构建目录为 build/m3-batch-b-conditions-20261205-<组合>；全量命令形式为：
+  cmake -S . -B <新目录> -G Ninja -DCMAKE_BUILD_TYPE=Debug|Release
+    -DENABLE_ALLOCATION_PROBE=OFF -DENABLE_ZLIB_INPUT=OFF|ON [匹配配置的本地 zlib 路径]
+  cmake --build <新目录> --parallel 3
+  ctest --test-dir <新目录> --output-on-failure --output-junit <证据目录>/ctest.xml
+专项使用原 B 的完整 12 项正则，精确命令见 targeted-*-attempt2/status.json。
+首次 targeted-* 因调用脚本时正则引号丢失而 exit=255，未实际执行测试；保留日志，
+只采用正确重试的结果。最终 git diff --check 为 0；final-diff 保存当前 Git 差异。
+旧 A/B 封存清单和独立审查报告不重写；本轮另建清单，不把新结果追加入旧封存。
+
+7. 未完成条件与停止决策
+
+新增临时 vector P2：已修复，红绿/四套新专项通过，待二次独立确认。
+Debug 链接 P2：已修复，四套全量可构建并运行；Debug 的失败不再是链接错误。
+既有 noexcept/checked-iterator P2：未消除；两个 Debug 故障套件仍失败。
+因此不能宣布“条件项全部清零”或“Batch B 无条件 PASS”。
+请求下一步明确授权：独立处理构造/移动异常契约及 Debug OOM 测试政策，或由用户
+明确接受精确限定的 fail-stop 风险，再交二次独立验收；不得自行改接口或预设接受。
+二次独立验收 PASS 前不封板，不进入 C/D、M4 或新性能阶段，不提交、不推送。

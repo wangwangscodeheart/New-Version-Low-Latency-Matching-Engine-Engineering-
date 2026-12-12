@@ -1,0 +1,58 @@
+-- The CXX compiler identification is MSVC 19.44.35228.0
+-- Detecting CXX compiler ABI info
+-- Detecting CXX compiler ABI info - done
+-- Check for working CXX compiler: D:/新言的vs2022/VC/Tools/MSVC/14.44.35207/bin/Hostx64/x64/cl.exe - skipped
+-- Detecting CXX compile features
+-- Detecting CXX compile features - done
+-- Performing Test CMAKE_HAVE_LIBC_PTHREAD
+-- Performing Test CMAKE_HAVE_LIBC_PTHREAD - Failed
+-- Looking for pthread_create in pthreads
+-- Looking for pthread_create in pthreads - not found
+-- Looking for pthread_create in pthread
+-- Looking for pthread_create in pthread - not found
+-- Found Threads: TRUE
+-- 
+-- ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+--   Matching Engine Build Configuration
+-- ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+--   Build type: RelWithDebInfo
+--   C++ Standard: C++17
+--   Compiler: MSVC
+-- 
+--   Targets:
+--     - matching_engine_demo           (Main demo)
+--     - matching_engine_v2_demo        (V2 infrastructure demo)
+--     - matching_engine_market_data_generator (synthetic CSV generator)
+--     - matching_engine_unit_tests     (Unit tests)
+--     - matching_engine_property_tests (Property tests)
+--     - matching_engine_snapshot_tests (Snapshot tests)
+--     - matching_engine_benchmarks     (Performance)
+--     - matching_engine_v2_benchmarks  (V2 routed event path)
+-- ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+-- 
+-- Configuring done (11.2s)
+-- Generating done (0.7s)
+-- Build files have been written to: D:/Low-Latency-Matching-Engine-Engineering/build/s2a-20261207-asan
+[1/4] Building CXX object CMakeFiles\matching_engine_order_pool_tests.dir\tests\order_pool_tests.cpp.obj
+cl: 命令行 warning D9025 :正在重写“/W3”(用“/W4”)
+[2/4] Linking CXX executable matching_engine_order_pool_tests.exe
+[3/4] Building CXX object CMakeFiles\matching_engine_allocation_failure_tests.dir\tests\allocation_failure_tests.cpp.obj
+cl: 命令行 warning D9025 :正在重写“/W3”(用“/W4”)
+[4/4] Linking CXX executable matching_engine_allocation_failure_tests.exe
+Repeated pool move: attempts=0/0, source-first destruction, resources=4/4
+Object pool move: zero allocation passed
+Pool construction capacity=0 failpoints=1 allocations=1 releases=1
+Pool construction capacity=1 failpoints=4 allocations=4 releases=4
+Pool construction capacity=2 failpoints=4 allocations=4 releases=4
+Pool construction capacity=8 failpoints=4 allocations=4 releases=4
+Pool construction failures checked=13, old pool unchanged
+duplicate return: free=1 capacity=2
+foreign return: free=0 capacity=1
+Empty/capacity/LIFO passed: capacities 0..8
+Invalid returns ignored: null/stack/interior/one-past
+Pool move passed: live pointers preserved, sources empty
+Partial construction: 8 element failures, no live objects lost
+Unique lifetime: source-first destruction, empty/live repeated moves, zero T moves
+Slot reuse passed: 500 rounds, 3500 activations
+Book move passed: match/cancel/refill/snapshot
+Order pool tests passed

@@ -1,0 +1,42 @@
+PROJECT 01 | M3 Batch A/B and S2-A publication evidence
+Archived: 2026-12-08 (Asia/Tokyo)
+
+This is a selected text-only archive of already completed local work, not a new
+implementation stage or an unconditional Batch B acceptance.
+
+Source changes: BinaryFILE entry-state validation; PriceLadder overflow/config
+checks and Snapshot validation; MarketManager publication rollback; MSVC Debug
+runtime linkage; private ObjectPool Storage with zero-allocation noexcept move.
+ObjectPool move assignment remains deleted. No ITCH/string/hash/PriceLevelStore
+exception-contract changes, new recovery features, or PROJECT 03 work included.
+
+Final verification on the tested source:
+  Release gzip OFF/ON: 44/44 each, CTest exit 0.
+  Debug gzip OFF/ON:   42/44 each, CTest exit 8.
+  Four configurations: pool move/construction and replacement CLI checks passed.
+  ASan: pool-specific RelWithDebInfo/gzip OFF checks passed, exit 0; not full ASan.
+S2-A component PASS does not mean all Debug OOM paths or all of S2 are complete.
+No new latency/throughput claims, Linux, UBSan, TSan, or LeakSanitizer results.
+
+reports/ contains the original A/B, independent review, conditions, S1 diagnosis,
+approved proposal, and final S2-A report. runs/ retains the selected original
+command/status/stdout/stderr files, four CTest XML files and full LastTest.log
+files (passed-test XML output can be truncated by CTest).
+source-snapshots/ preserves pre-fix source bytes; S2A_ONLY.patch isolates S2-A from
+the earlier uncommitted A/B work. closure.json records the local verification
+fingerprints, unchanged-file checks and historical seal verification.
+
+Recorded HEAD 8b9551f and source hashes describe the pre-commit tested Windows
+working tree. Git may normalize ordinary tracked source line endings. These raw
+working-copy hashes are not advertised as hashes of normalized repository blobs.
+Archived evidence itself is marked -text and must retain exactly its captured
+bytes. checksums.sha256 covers this selected archive, not omitted local artifacts.
+
+Original full evidence remains under build/m3-batch-*-evidence locally. Binaries,
+PDBs, object files, toolchain/STL copies and the original larger checksum lists
+are intentionally omitted; omitted-file lists would not verify this subset.
+Historical source/build paths in captured commands are unchanged provenance, not
+a claim that these archived scripts/paths form a portable standalone test runner.
+
+From this directory: sha256sum -c checksums.sha256
+New implementation requires separate approval; publishing does not authorize it.

@@ -1,0 +1,130 @@
+[1/2] Building CXX object CMakeFiles\matching_engine_allocation_failure_tests.dir\tests\allocation_failure_tests.cpp.obj
+cl: 命令行 warning D9025 :正在重写“/W3”(用“/W4”)
+[2/2] Linking CXX executable matching_engine_allocation_failure_tests.exe
+Repeated pool move: attempts=0/0, source-first destruction, resources=7/7
+Object pool move: zero allocation passed
+Pool construction capacity=0 failpoints=4 allocations=4 releases=4
+Pool construction capacity=1 failpoints=7 allocations=7 releases=7
+Pool construction capacity=2 failpoints=7 allocations=7 releases=7
+Pool construction capacity=8 failpoints=7 allocations=7 releases=7
+Pool construction failures checked=25, old pool unchanged
+manager_replace allocations=0
+Test project D:/Low-Latency-Matching-Engine-Engineering/build/s2a-20261207-debug-on
+      Start  1: matching_engine_unit
+ 1/44 Test  #1: matching_engine_unit ......................   Passed   14.06 sec
+      Start  2: matching_engine_properties
+ 2/44 Test  #2: matching_engine_properties ................   Passed    1.93 sec
+      Start  3: matching_engine_differential
+ 3/44 Test  #3: matching_engine_differential ..............   Passed   16.00 sec
+      Start  4: matching_engine_snapshot
+ 4/44 Test  #4: matching_engine_snapshot ..................   Passed    0.11 sec
+      Start  5: matching_engine_market_snapshot
+ 5/44 Test  #5: matching_engine_market_snapshot ...........   Passed    0.81 sec
+      Start  6: matching_engine_market_manager
+ 6/44 Test  #6: matching_engine_market_manager ............   Passed    0.06 sec
+      Start  7: matching_engine_event_system
+ 7/44 Test  #7: matching_engine_event_system ..............   Passed    0.08 sec
+      Start  8: matching_engine_event_delivery
+ 8/44 Test  #8: matching_engine_event_delivery ............   Passed    0.15 sec
+      Start  9: matching_engine_journal_replay
+ 9/44 Test  #9: matching_engine_journal_replay ............   Passed    0.19 sec
+      Start 10: matching_engine_async_logger
+10/44 Test #10: matching_engine_async_logger ..............   Passed    0.10 sec
+      Start 11: matching_engine_monitor
+11/44 Test #11: matching_engine_monitor ...................   Passed    0.08 sec
+      Start 12: matching_engine_market_data
+12/44 Test #12: matching_engine_market_data ...............   Passed    0.10 sec
+      Start 13: matching_engine_strategy
+13/44 Test #13: matching_engine_strategy ..................   Passed    0.08 sec
+      Start 14: matching_engine_async_journal
+14/44 Test #14: matching_engine_async_journal .............   Passed    0.21 sec
+      Start 15: matching_engine_command_journal
+15/44 Test #15: matching_engine_command_journal ...........   Passed    0.19 sec
+      Start 16: matching_engine_allocation_failure
+16/44 Test #16: matching_engine_allocation_failure ........***Failed    0.08 sec
+TERMINATE: allocation failure crossed a noexcept boundary
+ladder validation allocations=0; construction OOM caught; restore OOM unpublished; FIFO/trades valid
+new_level side=BUY record=1 indexed=0 free_levels=4
+new_level side=BUY record=0 indexed=0 free_levels=4
+new_level side=SELL record=1 indexed=0 free_levels=4
+new_level side=SELL record=0 indexed=0 free_levels=4
+partial_match side=BUY indexed=0 retained_trades=2 delivered=0
+partial_match side=SELL indexed=0 retained_trades=2 delivered=0
+Pool construction capacity=0 failpoints=4 allocations=4 releases=4
+Pool construction capacity=1 failpoints=7 allocations=7 releases=7
+Pool construction capacity=2 failpoints=7 allocations=7 releases=7
+Pool construction capacity=8 failpoints=7 allocations=7 releases=7
+Pool construction failures checked=25, old pool unchanged
+Repeated pool move: attempts=0/0, source-first destruction, resources=7/7
+consumer_add side=BUY existing_level=0 failure_hits=2
+consumer_add side=BUY existing_level=1 failure_hits=1
+consumer_add side=SELL existing_level=0 failure_hits=2
+consumer_add side=SELL existing_level=1 failure_hits=1
+consumer_gateway observed_before=0 failure_hits=3
+consumer_gateway observed_before=1 failure_hits=2
+
+      Start 17: matching_engine_price_ladder_oom
+17/44 Test #17: matching_engine_price_ladder_oom ..........   Passed    0.04 sec
+      Start 18: matching_engine_order_pool
+18/44 Test #18: matching_engine_order_pool ................   Passed    0.08 sec
+      Start 19: matching_engine_market_data_generator
+19/44 Test #19: matching_engine_market_data_generator .....   Passed    0.14 sec
+      Start 20: matching_engine_feed_gateway
+20/44 Test #20: matching_engine_feed_gateway ..............   Passed    0.07 sec
+      Start 21: matching_engine_feed_encoder
+21/44 Test #21: matching_engine_feed_encoder ..............   Passed    0.08 sec
+      Start 22: matching_engine_itch_binary_reader
+22/44 Test #22: matching_engine_itch_binary_reader ........   Passed    0.11 sec
+      Start 23: matching_engine_itch50_decoder
+23/44 Test #23: matching_engine_itch50_decoder ............   Passed    0.12 sec
+      Start 24: matching_engine_market_data_book_native
+24/44 Test #24: matching_engine_market_data_book_native ...   Passed    0.07 sec
+      Start 25: matching_engine_itch_book_rebuilder
+25/44 Test #25: matching_engine_itch_book_rebuilder .......   Passed    0.61 sec
+      Start 26: matching_engine_itch50_metadata_decoder
+26/44 Test #26: matching_engine_itch50_metadata_decoder ...   Passed    0.08 sec
+      Start 27: matching_engine_itch_metadata_session
+27/44 Test #27: matching_engine_itch_metadata_session .....   Passed    1.22 sec
+      Start 28: matching_engine_itch_trade_ledger
+28/44 Test #28: matching_engine_itch_trade_ledger .........   Passed    0.07 sec
+      Start 29: matching_engine_itch_session_validation
+29/44 Test #29: matching_engine_itch_session_validation ...   Passed    0.07 sec
+      Start 30: matching_engine_itch_report_session
+30/44 Test #30: matching_engine_itch_report_session .......   Passed    0.32 sec
+      Start 31: matching_engine_itch_inspect
+31/44 Test #31: matching_engine_itch_inspect ..............   Passed    0.31 sec
+      Start 32: matching_engine_itch_inspect_help
+32/44 Test #32: matching_engine_itch_inspect_help .........   Passed    0.10 sec
+      Start 33: matching_engine_sha256
+33/44 Test #33: matching_engine_sha256 ....................   Passed    0.45 sec
+      Start 34: matching_engine_streaming_gzip
+34/44 Test #34: matching_engine_streaming_gzip ............   Passed    0.53 sec
+      Start 35: matching_engine_itch_verified_input
+35/44 Test #35: matching_engine_itch_verified_input .......   Passed    0.12 sec
+      Start 36: matching_engine_native_allocation
+36/44 Test #36: matching_engine_native_allocation .........***Failed    2.10 sec
+
+      Start 37: matching_engine_public_feed
+37/44 Test #37: matching_engine_public_feed ...............   Passed    0.12 sec
+      Start 38: matching_engine_committed_handoff
+38/44 Test #38: matching_engine_committed_handoff .........   Passed    0.07 sec
+      Start 39: matching_engine_public_feed_benchmark
+39/44 Test #39: matching_engine_public_feed_benchmark .....   Passed    1.98 sec
+      Start 40: matching_engine_capacity_metrics
+40/44 Test #40: matching_engine_capacity_metrics ..........   Passed    0.06 sec
+      Start 41: matching_engine_risk_engine
+41/44 Test #41: matching_engine_risk_engine ...............   Passed    0.24 sec
+      Start 42: matching_engine_order_types
+42/44 Test #42: matching_engine_order_types ...............   Passed    0.22 sec
+      Start 43: matching_engine_demo_integration
+43/44 Test #43: matching_engine_demo_integration ..........   Passed    0.06 sec
+      Start 44: matching_engine_v2_demo_integration
+44/44 Test #44: matching_engine_v2_demo_integration .......   Passed    0.13 sec
+
+95% tests passed, 2 tests failed out of 44
+
+Total Test time (real) =  44.07 sec
+
+The following tests FAILED:
+	 16 - matching_engine_allocation_failure (Failed)
+	 36 - matching_engine_native_allocation (Failed)

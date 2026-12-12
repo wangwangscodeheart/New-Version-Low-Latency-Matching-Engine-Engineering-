@@ -5,6 +5,8 @@
 #include <vector>
 #include <cstddef>
 #include <cstdint>
+#include <iterator>
+#include <memory>
 #include <utility>
 
 // ============================================================================
@@ -71,67 +73,72 @@ struct Order {
 template<typename T>
 class ObjectPool {
 private:
-    std::vector<T> pool_;
-    std::vector<T*> free_list_;
-    std::vector<uint8_t> in_use_;
+    struct Storage {
+        std::vector<T> pool_;
+        std::vector<T*> free_list_;
+        std::vector<uint8_t> in_use_;
+
+        explicit Storage(size_t capacity)
+            // Range/count constructors can propagate Debug iterator-proxy OOM.
+            // Default vector construction/move can allocate inside noexcept.
+            : pool_(std::make_move_iterator(typename std::vector<T>::iterator{}),
+                    std::make_move_iterator(typename std::vector<T>::iterator{})),
+              free_list_(size_t{0}), in_use_(capacity, 0) {
+            pool_.reserve(capacity);
+            free_list_.reserve(capacity);
+            for (size_t i = 0; i < capacity; ++i) {
+                pool_.emplace_back(OrderId(0), PrioritySequence(0), Side::BUY,
+                                  Price(0), Quantity(0));
+                free_list_.push_back(&pool_[i]);
+            }
+        }
+    };
+    std::unique_ptr<Storage> storage_;
 
 public:
-    explicit ObjectPool(size_t capacity) : in_use_(capacity, 0) {
-        pool_.reserve(capacity);
-        free_list_.reserve(capacity);
-
-        // Pre-allocate all objects
-        for (size_t i = 0; i < capacity; ++i) {
-            pool_.emplace_back(OrderId(0), PrioritySequence(0), Side::BUY,
-                              Price(0), Quantity(0));
-            free_list_.push_back(&pool_[i]);
-        }
-    }
+    explicit ObjectPool(size_t capacity) : storage_(std::make_unique<Storage>(capacity)) {}
 
     // A copied free list would still point into the source pool's storage.
     ObjectPool(const ObjectPool&) = delete;
     ObjectPool& operator=(const ObjectPool&) = delete;
-    ObjectPool(ObjectPool&& other) noexcept
-        : pool_(std::move(other.pool_)), free_list_(std::move(other.free_list_)),
-          in_use_(std::move(other.in_use_)) {
-        other.pool_.clear();
-        other.free_list_.clear();
-        other.in_use_.clear();
-    }
+    // Transfer the owner, never the vectors or their intrusive slot addresses.
+    ObjectPool(ObjectPool&&) noexcept = default;
     ObjectPool& operator=(ObjectPool&&) = delete;
 
     T* allocate() noexcept {
-        if (free_list_.empty()) {
+        if (!storage_ || storage_->free_list_.empty()) {
             return nullptr;  // Pool exhausted
         }
-        T* obj = free_list_.back();
-        free_list_.pop_back();
+        auto& storage = *storage_;
+        T* obj = storage.free_list_.back();
+        storage.free_list_.pop_back();
         // The free list contains only canonical pointers owned by this pool.
-        in_use_[static_cast<size_t>(obj - pool_.data())] = 1;
+        storage.in_use_[static_cast<size_t>(obj - storage.pool_.data())] = 1;
         return obj;
     }
     
     void deallocate(T* obj) noexcept {
-        if (!obj || pool_.empty()) return;
+        if (!obj || !storage_ || storage_->pool_.empty()) return;
+        auto& storage = *storage_;
         // Supported targets use a flat uintptr_t address representation. Never
         // subtract unrelated pointers or dereference an unchecked candidate.
-        const uintptr_t base = reinterpret_cast<uintptr_t>(pool_.data());
+        const uintptr_t base = reinterpret_cast<uintptr_t>(storage.pool_.data());
         const uintptr_t address = reinterpret_cast<uintptr_t>(obj);
         if (address < base) return;
         const uintptr_t offset = address - base;
         if (offset % sizeof(T) != 0) return;
         const uintptr_t index = offset / sizeof(T);
-        if (index >= pool_.size() || &pool_[index] != obj || !in_use_[index]) return;
-        in_use_[index] = 0;
-        free_list_.push_back(obj); // At most capacity entries; never grows here.
+        if (index >= storage.pool_.size() || &storage.pool_[index] != obj || !storage.in_use_[index]) return;
+        storage.in_use_[index] = 0;
+        storage.free_list_.push_back(obj); // At most capacity entries; never grows here.
     }
     
     size_t available() const noexcept {
-        return free_list_.size();
+        return storage_ ? storage_->free_list_.size() : 0;
     }
 
     size_t capacity() const noexcept {
-        return pool_.size();
+        return storage_ ? storage_->pool_.size() : 0;
     }
 
 };

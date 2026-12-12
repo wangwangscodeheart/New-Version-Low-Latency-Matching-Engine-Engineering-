@@ -1,0 +1,20 @@
+allocation_suite_probe.cpp
+ladder validation allocations=0; construction OOM caught; restore OOM unpublished; FIFO/trades valid
+new_level side=BUY record=1 indexed=0 free_levels=4
+new_level side=BUY record=0 indexed=0 free_levels=4
+new_level side=SELL record=1 indexed=0 free_levels=4
+new_level side=SELL record=0 indexed=0 free_levels=4
+partial_match side=BUY indexed=0 retained_trades=2 delivered=0
+partial_match side=SELL indexed=0 retained_trades=2 delivered=0
+Pool construction capacity=0 failpoints=4 allocations=4 releases=4
+Pool construction capacity=1 failpoints=7 allocations=7 releases=7
+Pool construction capacity=2 failpoints=7 allocations=7 releases=7
+Pool construction capacity=8 failpoints=7 allocations=7 releases=7
+Pool construction failures checked=25, old pool unchanged
+Repeated pool move: attempts=0/0, source-first destruction, resources=7/7
+consumer_add side=BUY existing_level=0 failure_hits=2
+consumer_add side=BUY existing_level=1 failure_hits=1
+consumer_add side=SELL existing_level=0 failure_hits=2
+consumer_add side=SELL existing_level=1 failure_hits=1
+consumer_gateway observed_before=0 failure_hits=3
+consumer_gateway observed_before=1 failure_hits=2

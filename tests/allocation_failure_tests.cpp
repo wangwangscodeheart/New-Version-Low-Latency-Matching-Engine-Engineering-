@@ -5,11 +5,16 @@
 #include "market_data_gateway.hpp"
 #include "event_sink.hpp"
 #include "price_level_store.hpp"
+#include "snapshot_recovery.hpp"
 #include "trading_engine.hpp"
 #include <cstdlib>
+#include <array>
+#include <cstdio>
+#include <exception>
 #include <iostream>
 #include <limits>
 #include <new>
+#include <optional>
 #include <sstream>
 #ifdef _WIN32
 #include <malloc.h>
@@ -20,6 +25,22 @@ thread_local size_t remaining = 0;
 thread_local bool armed = false;
 thread_local bool triggered = false;
 thread_local size_t attempts = 0;
+struct ResourceCounts { size_t allocated = 0, released = 0; };
+thread_local ResourceCounts* resources = nullptr;
+struct ResourceScope {
+    ResourceCounts counts;
+    ResourceCounts* previous = resources;
+    ResourceScope() noexcept { resources = &counts; }
+    ~ResourceScope() noexcept { resources = previous; }
+    ResourceScope(const ResourceScope&) = delete;
+    ResourceScope& operator=(const ResourceScope&) = delete;
+};
+
+void record_allocation() noexcept { if (resources) ++resources->allocated; }
+void release(void* value) noexcept {
+    if (value && resources) ++resources->released;
+    std::free(value);
+}
 
 void checkpoint() {
     if (!armed) return;
@@ -33,22 +54,23 @@ void checkpoint() {
 }
 void* allocate(size_t size) {
     checkpoint();
-    if (void* result = std::malloc(size == 0 ? 1 : size)) return result;
+    if (void* result = std::malloc(size == 0 ? 1 : size)) { record_allocation(); return result; }
     throw std::bad_alloc();
 }
 void* allocate_aligned(size_t size, size_t alignment) {
     checkpoint();
     size = size == 0 ? 1 : size;
 #ifdef _WIN32
-    if (void* result = _aligned_malloc(size, alignment)) return result;
+    if (void* result = _aligned_malloc(size, alignment)) { record_allocation(); return result; }
 #else
     if (size > std::numeric_limits<size_t>::max() - (alignment - 1)) throw std::bad_alloc();
     const size_t rounded = (size + alignment - 1) / alignment * alignment;
-    if (void* result = std::aligned_alloc(alignment, rounded)) return result;
+    if (void* result = std::aligned_alloc(alignment, rounded)) { record_allocation(); return result; }
 #endif
     throw std::bad_alloc();
 }
 void free_aligned(void* value) noexcept {
+    if (value && resources) ++resources->released;
 #ifdef _WIN32
     _aligned_free(value);
 #else
@@ -73,18 +95,18 @@ Observation inject(size_t successful_allocations, Function&& function) {
 
 void* operator new(size_t size) { return allocation_fault::allocate(size); }
 void* operator new[](size_t size) { return allocation_fault::allocate(size); }
-void operator delete(void* value) noexcept { std::free(value); }
-void operator delete[](void* value) noexcept { std::free(value); }
-void operator delete(void* value, size_t) noexcept { std::free(value); }
-void operator delete[](void* value, size_t) noexcept { std::free(value); }
+void operator delete(void* value) noexcept { allocation_fault::release(value); }
+void operator delete[](void* value) noexcept { allocation_fault::release(value); }
+void operator delete(void* value, size_t) noexcept { allocation_fault::release(value); }
+void operator delete[](void* value, size_t) noexcept { allocation_fault::release(value); }
 void* operator new(size_t size, const std::nothrow_t&) noexcept {
     try { return allocation_fault::allocate(size); } catch (...) { return nullptr; }
 }
 void* operator new[](size_t size, const std::nothrow_t&) noexcept {
     try { return allocation_fault::allocate(size); } catch (...) { return nullptr; }
 }
-void operator delete(void* value, const std::nothrow_t&) noexcept { std::free(value); }
-void operator delete[](void* value, const std::nothrow_t&) noexcept { std::free(value); }
+void operator delete(void* value, const std::nothrow_t&) noexcept { allocation_fault::release(value); }
+void operator delete[](void* value, const std::nothrow_t&) noexcept { allocation_fault::release(value); }
 void* operator new(size_t size, std::align_val_t alignment) {
     return allocation_fault::allocate_aligned(size, static_cast<size_t>(alignment));
 }
@@ -144,6 +166,67 @@ void test_store_returns_acquired_level_when_map_allocation_fails() {
     TEST_ASSERT(second.threw && second.hit && store.size() == 1);
     TEST_ASSERT(store.find(1'000'000) == first && pool.available() == 1);
     TEST_ASSERT(store.erase(1'000'000) == 1 && pool.available() == 2);
+}
+
+void test_price_ladder_validation_and_recoverable_oom() {
+    MarketManager manager(EmptyMarketManagerTag{});
+    InstrumentRuntimeConfig config;
+    config.order_capacity = 4;
+    const Symbol target("AAPL"), other("TSLA");
+    TEST_ASSERT(manager.register_symbol(target, config) && manager.register_symbol(other, config));
+    OrderBook* original = manager.find_book(target);
+    OrderBook* untouched = manager.find_book(other);
+    TEST_ASSERT(original->process(order(1, Side::SELL, 1'000'000, 2)).applied());
+    TEST_ASSERT(original->process(order(2, Side::SELL, 1'000'000, 3)).applied());
+    const auto before = original->capture_state();
+    const auto events = original->engine_events();
+    const auto other_before = untouched->capture_state();
+    const auto snapshot = original->create_snapshot();
+    const auto target_id = manager.resolve(target), other_id = manager.resolve(other);
+    const auto minimum = std::numeric_limits<int64_t>::min();
+    const auto maximum = std::numeric_limits<int64_t>::max();
+    // Query the STL oracle before arming; do not allocate a giant ladder.
+    const size_t limit = std::vector<LimitLevel*>{}.max_size();
+    TEST_ASSERT(limit > 0 && limit <= static_cast<uint64_t>(maximum));
+    const std::array<PriceLadderConfig, 10> cases{{
+        {}, {minimum, minimum, 1}, {maximum, maximum, 1}, {minimum, -1, maximum},
+        {0, static_cast<int64_t>(limit - 1), 1},
+        {0, static_cast<int64_t>(limit), 1},
+        {minimum, maximum - 1, 2}, {0, 2, 0}, {0, 2, minimum}, {0, 3, 2}
+    }};
+    unsigned accepted_mask = 0;
+    const auto validation = allocation_fault::inject(0, [&] {
+        for (size_t i = 0; i < cases.size(); ++i) {
+            if (PriceLadder::valid_config(cases[i])) accepted_mask |= 1u << i;
+        }
+    });
+    TEST_ASSERT(!validation.hit && !validation.threw && validation.allocations == 0);
+    TEST_ASSERT(accepted_mask == 31);
+    const auto construction = allocation_fault::inject(0, [&] { PriceLadder candidate(config.price_ladder); });
+    TEST_ASSERT(construction.hit && construction.threw && construction.allocations == 1);
+    SnapshotRestoreResult restored;
+    const auto recovery = allocation_fault::inject(0, [&] {
+        restored = SnapshotRecovery::restore(snapshot, config.order_capacity);
+        if (restored.success()) manager.install_restored_book(target, std::move(restored.book));
+    });
+    TEST_ASSERT(recovery.hit && !recovery.threw && recovery.allocations == 1);
+    TEST_ASSERT(restored.error == SnapshotRestoreError::ALLOCATION_FAILURE && !restored.book);
+    TEST_ASSERT(manager.symbol_count() == 2 && manager.resolve(target) == target_id && manager.resolve(other) == other_id);
+    TEST_ASSERT(manager.find_book(target) == original && manager.find_book(other) == untouched);
+    TEST_ASSERT(original->capture_state() == before && original->engine_events() == events);
+    TEST_ASSERT(untouched->capture_state() == other_before);
+    TEST_ASSERT(original->ready_for_commands() && original->check_invariants() && untouched->check_invariants());
+    // Continue the original book: same-price FIFO and exact trade payloads survive.
+    TEST_ASSERT(original->process(order(3, Side::BUY, 1'000'000, 3)).applied());
+    TEST_ASSERT(original->engine_events().size() == events.size() + 2);
+    const auto& first = std::get<TradeEvent>(original->engine_events()[events.size()]);
+    const auto& second = std::get<TradeEvent>(original->engine_events()[events.size() + 1]);
+    TEST_ASSERT(first.passive_order_id == OrderId(1) && first.aggressive_order_id == OrderId(3));
+    TEST_ASSERT(first.price == Price(1'000'000) && first.quantity == Quantity(2) && first.event_index == EventIndex(0));
+    TEST_ASSERT(second.passive_order_id == OrderId(2) && second.aggressive_order_id == OrderId(3));
+    TEST_ASSERT(second.price == Price(1'000'000) && second.quantity == Quantity(1) && second.event_index == EventIndex(1));
+    TEST_ASSERT(original->active_order_count() == 1 && original->check_invariants());
+    std::cout << "ladder validation allocations=0; construction OOM caught; restore OOM unpublished; FIFO/trades valid\n";
 }
 
 void test_new_level_failure_cleans_unlinked_order_and_fails_closed() {
@@ -302,6 +385,99 @@ void test_order_pool_operations_and_move_do_not_allocate() {
     });
     TEST_ASSERT(!execution.hit && !execution.threw && execution.allocations == 0);
     TEST_ASSERT(reused_same && exhausted && final_available == 2 && source_capacity == 0);
+}
+
+void test_order_pool_construction_oom_releases_resources() {
+    ObjectPool<Order> old(2);
+    Order* retained = old.allocate();
+    retained->activate(OrderId(123), PrioritySequence(7), Side::SELL, Price(100), Quantity(3));
+    size_t failures = 0;
+    for (size_t capacity : {size_t{0}, size_t{1}, size_t{2}, size_t{8}}) {
+        bool completed = false;
+        for (size_t budget = 0; budget < 64; ++budget) {
+            allocation_fault::Observation observed{};
+            allocation_fault::ResourceCounts totals;
+            bool valid = false;
+            {
+                allocation_fault::ResourceScope resources;
+                observed = allocation_fault::inject(budget, [&] {
+                    ObjectPool<Order> candidate(capacity);
+                    std::array<Order*, 8> addresses{};
+                    valid = candidate.capacity() == capacity && candidate.available() == capacity;
+                    for (size_t i = 0; i < capacity; ++i) addresses[i] = candidate.allocate();
+                    valid = valid && !candidate.allocate();
+                    for (size_t i = 0; i < capacity; ++i) {
+                        valid = valid && addresses[i] != nullptr;
+                        candidate.deallocate(addresses[i]);
+                    }
+                    valid = valid && candidate.available() == capacity;
+                });
+                totals = resources.counts;
+            }
+            TEST_ASSERT(totals.allocated == totals.released);
+            TEST_ASSERT(old.capacity() == 2 && old.available() == 1);
+            TEST_ASSERT(retained->id == OrderId(123) && retained->remaining_qty == Quantity(3));
+            old.deallocate(retained);
+            TEST_ASSERT(old.allocate() == retained);
+            if (observed.hit) {
+                TEST_ASSERT(observed.threw && observed.allocations == budget + 1);
+                TEST_ASSERT(totals.allocated == budget);
+                ++failures;
+            } else {
+                TEST_ASSERT(!observed.threw && valid && observed.allocations == budget);
+                std::cout << "Pool construction capacity=" << capacity << " failpoints=" << budget
+                          << " allocations=" << totals.allocated << " releases=" << totals.released << '\n';
+                completed = true;
+                break;
+            }
+        }
+        TEST_ASSERT(completed);
+    }
+    std::cout << "Pool construction failures checked=" << failures << ", old pool unchanged\n";
+}
+
+void test_order_pool_repeated_move_lifetime_does_not_allocate() {
+    allocation_fault::Observation first{}, second{};
+    allocation_fault::ResourceCounts totals;
+    bool valid = true;
+    {
+        allocation_fault::ResourceScope resources;
+        {
+            std::optional<ObjectPool<Order>> survivor;
+            std::array<Order*, 4> addresses{};
+            {
+                ObjectPool<Order> source(4);
+                for (auto& address : addresses) address = source.allocate();
+                addresses[0]->activate(OrderId(456), PrioritySequence(9), Side::BUY, Price(101), Quantity(2));
+                source.deallocate(addresses[1]);
+                source.deallocate(addresses[3]);
+                first = allocation_fault::inject(0, [&] {
+                    survivor.emplace(std::move(source));
+                    ObjectPool<Order> empty(std::move(source));
+                    ObjectPool<Order> empty_again(std::move(empty));
+                    source.deallocate(addresses[0]);
+                    valid = source.capacity() == 0 && source.available() == 0 && !source.allocate()
+                        && empty.capacity() == 0 && !empty_again.allocate();
+                });
+            }
+            valid = valid && survivor->capacity() == 4 && survivor->available() == 2
+                && addresses[0]->id == OrderId(456) && addresses[0]->remaining_qty == Quantity(2);
+            second = allocation_fault::inject(0, [&] {
+                ObjectPool<Order> target(std::move(*survivor));
+                valid = valid && survivor->capacity() == 0 && survivor->available() == 0
+                    && target.allocate() == addresses[3] && target.allocate() == addresses[1]
+                    && !target.allocate();
+                for (auto* address : addresses) target.deallocate(address);
+                valid = valid && target.available() == 4;
+            }); // Final owner's destruction is also within the zero-allocation region.
+        }
+        totals = resources.counts;
+    }
+    TEST_ASSERT(valid && !first.hit && !first.threw && first.allocations == 0);
+    TEST_ASSERT(!second.hit && !second.threw && second.allocations == 0);
+    TEST_ASSERT(totals.allocated != 0 && totals.allocated == totals.released);
+    std::cout << "Repeated pool move: attempts=0/0, source-first destruction, resources="
+              << totals.allocated << '/' << totals.released << '\n';
 }
 
 void test_logger_enqueue_allocation_failure_is_reported_without_throwing() {
@@ -507,6 +683,141 @@ void test_consumer_checkpoint_allocation_failures_are_transactional() {
     std::cout << "consumer_checkpoint failure_hits=" << hits << '\n';
 }
 
+void test_manager_new_symbol_failures_are_transactional(bool restoring) {
+    InstrumentRuntimeConfig config;
+    config.order_capacity = 4;
+    config.price_ladder = {999'900, 1'000'200, 100};
+    const Symbol existing("EXISTING"), target(std::string(512, 'T'));
+    size_t construction_allocations = 0;
+    if (!restoring) {
+        // Scope this scan to registry publication. PriceLevelStore's existing
+        // noexcept construction can terminate on MSVC map-sentinel OOM.
+        std::unique_ptr<OrderBook> probe;
+        const auto measured = allocation_fault::inject(std::numeric_limits<size_t>::max(), [&] {
+            probe = std::make_unique<OrderBook>(config.order_capacity, config.record_events,
+                config.price_ladder, config.event_reserve_multiplier, config.trading_rules);
+        });
+        TEST_ASSERT(!measured.hit && !measured.threw && probe && probe->ready_for_commands());
+        construction_allocations = measured.allocations;
+        std::cout << "manager_register constructor_prefix=" << construction_allocations
+                  << " (successful construction; not constructor OOM coverage)\n";
+    }
+    const auto replacement = [&] {
+        auto book = std::make_unique<OrderBook>(4, true, config.price_ladder);
+        TEST_ASSERT(book->process(order(7, Side::SELL, 1'000'100, 2)).applied());
+        return book;
+    };
+    for (bool seeded : {true, false}) {
+        size_t hits = 0;
+        bool completed = false;
+        for (size_t registry_allocation = 0; registry_allocation < 128; ++registry_allocation) {
+            const size_t fail_after = construction_allocations + registry_allocation;
+            MarketManager manager(EmptyMarketManagerTag{});
+            if (seeded) {
+                TEST_ASSERT(manager.register_symbol(existing, config));
+                TEST_ASSERT(manager.process(existing, order(1, Side::BUY, 1'000'000, 3)).process_result.applied());
+            }
+            const auto before_symbols = manager.symbols();
+            const auto existing_id = manager.resolve(existing);
+            const Symbol* old_symbol = manager.symbol(existing_id);
+            OrderBook* old_book = manager.find_book(existing_id);
+            const auto old_state = old_book ? old_book->capture_state() : OrderBookState{};
+            const auto old_events = old_book ? old_book->engine_events() : std::vector<EngineEvent>{};
+            const InstrumentId next_id(static_cast<uint32_t>(manager.symbol_count()));
+            auto candidate = restoring ? replacement() : nullptr;
+            OrderBook* expected_book = candidate.get();
+            const auto candidate_state = candidate ? candidate->capture_state() : OrderBookState{};
+            bool accepted = false;
+            const auto observation = allocation_fault::inject(fail_after, [&] {
+                if (restoring) { manager.install_restored_book(target, std::move(candidate)); accepted = true; }
+                else accepted = manager.register_symbol(target, config);
+            });
+            if (restoring) TEST_ASSERT(!candidate); // By-value API consumes ownership even on failure.
+            if (observation.hit) {
+                ++hits;
+                TEST_ASSERT(observation.threw && !accepted && observation.allocations == fail_after + 1);
+                if (manager.symbol_count() != before_symbols.size()) {
+                    std::cout << "manager_" << (restoring ? "install" : "register")
+                              << " orphan slot at fail_after=" << fail_after
+                              << " before=" << before_symbols.size() << " after=" << manager.symbol_count() << '\n';
+                }
+                TEST_ASSERT(manager.symbol_count() == before_symbols.size());
+                TEST_ASSERT(manager.symbols() == before_symbols);
+                TEST_ASSERT(manager.resolve(existing) == existing_id && manager.find_book(existing_id) == old_book);
+                TEST_ASSERT(manager.symbol(existing_id) == old_symbol);
+                if (seeded) {
+                    TEST_ASSERT(*manager.symbol(existing_id) == existing);
+                    TEST_ASSERT(old_book->capture_state() == old_state && old_book->engine_events() == old_events);
+                    TEST_ASSERT(old_book->ready_for_commands() && old_book->check_invariants());
+                }
+                TEST_ASSERT(!manager.resolve(target).valid() && !manager.contains(target) && !manager.find_book(target));
+                TEST_ASSERT(!manager.symbol(next_id) && !manager.find_book(next_id));
+                TEST_ASSERT(manager.process(target, order(8, Side::BUY, 999'900, 1)).routing_status == RoutingStatus::UNKNOWN_SYMBOL);
+                if (restoring) {
+                    candidate = replacement(); // Failed install destroyed the previous candidate.
+                    expected_book = candidate.get();
+                    manager.install_restored_book(target, std::move(candidate));
+                } else TEST_ASSERT(manager.register_symbol(target, config));
+            } else {
+                TEST_ASSERT(!observation.threw && accepted && observation.allocations == fail_after);
+                completed = true;
+            }
+            TEST_ASSERT(manager.symbol_count() == before_symbols.size() + 1 && manager.resolve(target) == next_id);
+            TEST_ASSERT(manager.symbol(next_id) && *manager.symbol(next_id) == target);
+            OrderBook* installed = manager.find_book(next_id);
+            TEST_ASSERT(installed && manager.contains(target) && manager.find_book(target) == installed);
+            TEST_ASSERT(installed->ready_for_commands() && installed->check_invariants());
+            if (restoring) {
+                TEST_ASSERT(!candidate && manager.find_book(next_id) == expected_book);
+                TEST_ASSERT(manager.find_book(next_id)->capture_state() == candidate_state);
+            } else TEST_ASSERT(manager.find_book(next_id)->active_order_count() == 0);
+            if (seeded) {
+                // Successful growth can relocate Symbols, but not the owned OrderBook.
+                TEST_ASSERT(manager.resolve(existing) == existing_id && *manager.symbol(existing_id) == existing);
+                TEST_ASSERT(manager.find_book(existing_id) == old_book && old_book->capture_state() == old_state);
+            }
+            bool duplicate = true;
+            const auto retry_duplicate = allocation_fault::inject(0, [&] { duplicate = manager.register_symbol(target, config); });
+            TEST_ASSERT(!duplicate && !retry_duplicate.hit && !retry_duplicate.threw && retry_duplicate.allocations == 0);
+            NullEventSink sink;
+            const auto routed = manager.process(next_id, order(8, Side::BUY, 999'900, 1), sink);
+            TEST_ASSERT(routed.routed() && routed.process_result.applied());
+            if (completed) break;
+        }
+        TEST_ASSERT(completed && hits != 0);
+        std::cout << "manager_" << (restoring ? "install" : "register")
+                  << " seeded=" << seeded << " failure_hits=" << hits << '\n';
+    }
+}
+
+void test_manager_replacement_does_not_allocate() {
+    MarketManager manager(EmptyMarketManagerTag{});
+    InstrumentRuntimeConfig config;
+    config.order_capacity = 4;
+    const Symbol target(std::string(512, 'T')), other("OTHER");
+    TEST_ASSERT(manager.register_symbol(target, config) && manager.register_symbol(other, config));
+    TEST_ASSERT(manager.process(other, order(1, Side::BUY, 1'000'000, 2)).process_result.applied());
+    const auto target_id = manager.resolve(target);
+    const auto other_id = manager.resolve(other);
+    const Symbol* old_symbol = manager.symbol(target_id);
+    const auto before_symbols = manager.symbols();
+    OrderBook* other_book = manager.find_book(other_id);
+    const auto other_state = other_book->capture_state();
+    auto candidate = std::make_unique<OrderBook>(4);
+    TEST_ASSERT(candidate->process(order(7, Side::SELL, 1'000'100, 2)).applied());
+    OrderBook* expected_book = candidate.get();
+    const auto expected_state = candidate->capture_state();
+    const auto observation = allocation_fault::inject(0, [&] { manager.install_restored_book(target, std::move(candidate)); });
+    TEST_ASSERT(!observation.hit && !observation.threw && observation.allocations == 0 && !candidate);
+    TEST_ASSERT(manager.symbol_count() == 2 && manager.symbols() == before_symbols);
+    TEST_ASSERT(manager.resolve(target) == target_id && manager.symbol(target_id) == old_symbol);
+    TEST_ASSERT(manager.find_book(target_id) == expected_book && expected_book->capture_state() == expected_state);
+    TEST_ASSERT(expected_book->ready_for_commands() && expected_book->check_invariants());
+    TEST_ASSERT(manager.resolve(other) == other_id && manager.find_book(other_id) == other_book);
+    TEST_ASSERT(other_book->capture_state() == other_state && other_book->check_invariants());
+    std::cout << "manager_replace allocations=" << observation.allocations << '\n';
+}
+
 void test_engine_aborts_uncommitted_journal_after_internal_allocation_failure() {
     MarketManager markets(4);
     EventDispatcher dispatcher;
@@ -541,7 +852,39 @@ void test_engine_aborts_uncommitted_journal_after_internal_allocation_failure() 
 } // namespace
 
 int main(int argc, char** argv) {
+    std::set_terminate([] {
+        std::fputs("TERMINATE: allocation failure crossed a noexcept boundary\n", stderr);
+        std::_Exit(86); // Child-process evidence, never a passing recovery result.
+    });
     try {
+        if (argc == 2 && std::string(argv[1]) == "--object-pool-move-only") {
+            test_order_pool_operations_and_move_do_not_allocate();
+            test_order_pool_repeated_move_lifetime_does_not_allocate();
+            std::cout << "Object pool move: zero allocation passed\n";
+            return 0;
+        }
+        if (argc == 2 && std::string(argv[1]) == "--object-pool-construction-only") {
+            test_order_pool_construction_oom_releases_resources(); return 0;
+        }
+        if (argc == 2 && std::string(argv[1]) == "--price-ladder-validation-only") {
+            test_price_ladder_validation_and_recoverable_oom(); return 0;
+        }
+        if (argc == 2 && std::string(argv[1]) == "--store-constructor-fault") {
+            LimitLevelPool pool(2);
+            const auto failure = allocation_fault::inject(0, [&] {
+                PriceLevelStore<std::less<int64_t>> candidate(pool);
+            });
+            return failure.hit && failure.threw ? 87 : 88;
+        }
+        if (argc == 2 && std::string(argv[1]) == "--manager-register-only") {
+            test_manager_new_symbol_failures_are_transactional(false); return 0;
+        }
+        if (argc == 2 && std::string(argv[1]) == "--manager-install-only") {
+            test_manager_new_symbol_failures_are_transactional(true); return 0;
+        }
+        if (argc == 2 && std::string(argv[1]) == "--manager-replace-only") {
+            test_manager_replacement_does_not_allocate(); return 0;
+        }
         if (argc == 2 && std::string(argv[1]) == "--new-level-only") {
             test_new_level_failure_cleans_unlinked_order_and_fails_closed();
             return 0;
@@ -558,6 +901,7 @@ int main(int argc, char** argv) {
             return 0;
         }
         if (argc != 1) throw std::runtime_error("Unknown allocation failure test option");
+        test_price_ladder_validation_and_recoverable_oom();
         test_store_returns_acquired_level_when_map_allocation_fails();
         test_new_level_failure_cleans_unlinked_order_and_fails_closed();
         test_partial_match_failure_keeps_trades_but_not_orphaned_aggressive_order();
@@ -565,12 +909,17 @@ int main(int argc, char** argv) {
         test_partial_failure_preserves_unrelated_resting_orders();
         test_maximum_ioc_batch_and_backpressure_use_reserved_storage();
         test_order_pool_operations_and_move_do_not_allocate();
+        test_order_pool_construction_oom_releases_resources();
+        test_order_pool_repeated_move_lifetime_does_not_allocate();
         test_logger_enqueue_allocation_failure_is_reported_without_throwing();
         test_feed_encoder_success_uses_only_fixed_storage();
         test_consumer_add_allocation_failures_roll_back();
         test_consumer_gateway_allocation_exceptions_fail_closed();
         test_consumer_checkpoint_allocation_failures_are_transactional();
         test_engine_aborts_uncommitted_journal_after_internal_allocation_failure();
+        test_manager_new_symbol_failures_are_transactional(false);
+        test_manager_new_symbol_failures_are_transactional(true);
+        test_manager_replacement_does_not_allocate();
         std::cout << "Allocation failure tests passed\n";
         return 0;
     } catch (const std::exception& error) {

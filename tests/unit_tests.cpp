@@ -8,6 +8,8 @@
 #include <vector>
 #include <filesystem>
 #include <fstream>
+#include <array>
+#include <limits>
 
 // ============================================================================
 // CUSTOM ASSERTION MACRO (Works in Release Mode)
@@ -47,6 +49,8 @@ public:
             test_command_sequence_rules();
             test_pool_exhaustion_is_deterministic();
             test_price_ladder_fallback();
+            test_price_ladder_extreme_mapping();
+            test_price_ladder_invalid_extremes();
             test_high_frequency_cancel_reuse();
             test_event_reserve_configuration();
             test_limit_level_pool_lifecycle();
@@ -495,6 +499,69 @@ private:
         book.process_new_order(OrderId(3), Side::BUY, from_double(100.50), Quantity(10));
         TEST_ASSERT(book.best_ask().has_value());
         TEST_ASSERT(eq_price(*book.best_ask(), 200.00));
+        std::cout << "Passed\n";
+    }
+
+    static void test_price_ladder_extreme_mapping() {
+        std::cout << "Price Ladder Extreme Mapping... ";
+        const auto minimum = std::numeric_limits<int64_t>::min();
+        const auto maximum = std::numeric_limits<int64_t>::max();
+        const std::array<PriceLadderConfig, 8> configs{{
+            {minimum, minimum + 8, 2}, {maximum - 8, maximum, 2}, {-4, 4, 2},
+            {minimum, -1, maximum}, {-1, maximum - 1, maximum}, {0, maximum, maximum},
+            {minimum, minimum, 1}, {maximum, maximum, 1}
+        }};
+        const std::array<size_t, 8> counts{{5, 5, 5, 2, 2, 2, 1, 1}};
+        for (size_t case_index = 0; case_index < configs.size(); ++case_index) {
+            const auto& config = configs[case_index];
+            PriceLadder ladder(config);
+            std::array<LimitLevel, 5> levels;
+            TEST_ASSERT(ladder.size() == counts[case_index] && ladder.config() == config);
+            for (size_t i = 0; i < counts[case_index]; ++i) {
+                const int64_t price = config.min_price + static_cast<int64_t>(i) * config.tick;
+                TEST_ASSERT(ladder.contains_price(price) && ladder.find(price) == nullptr);
+                ladder.set(price, &levels[i]);
+                TEST_ASSERT(ladder.find(price) == &levels[i]);
+            }
+            TEST_ASSERT(ladder.active_count() == counts[case_index]);
+            if (config.tick > 1 && config.min_price != config.max_price) {
+                const int64_t off_tick = config.min_price + 1;
+                TEST_ASSERT(!ladder.contains_price(off_tick) && ladder.find(off_tick) == nullptr);
+                ladder.set(off_tick, &levels[0]);
+                TEST_ASSERT(ladder.active_count() == counts[case_index]);
+            }
+            if (config.min_price != minimum) TEST_ASSERT(!ladder.contains_price(config.min_price - 1));
+            if (config.max_price != maximum) TEST_ASSERT(ladder.find(config.max_price + 1) == nullptr);
+            for (size_t i = 0; i < counts[case_index]; ++i) {
+                const int64_t price = config.min_price + static_cast<int64_t>(i) * config.tick;
+                ladder.clear(price);
+                TEST_ASSERT(ladder.find(price) == nullptr);
+            }
+            TEST_ASSERT(ladder.active_count() == 0);
+        }
+        std::cout << "Passed\n";
+    }
+
+    static void test_price_ladder_invalid_extremes() {
+        std::cout << "Price Ladder Invalid Extremes... ";
+        const auto minimum = std::numeric_limits<int64_t>::min();
+        const auto maximum = std::numeric_limits<int64_t>::max();
+        const std::array<PriceLadderConfig, 8> invalid{{
+            {minimum, maximum - 1, 2}, {0, maximum - 1, 1},
+            {0, maximum, 1}, {minimum, -1, 1},
+            {1, 0, 1}, {0, 2, 0}, {0, 2, -1}, {0, 3, 2}
+        }};
+        const auto rejects = [](auto&& action) {
+            bool rejected = false;
+            try { action(); } catch (const std::invalid_argument&) { rejected = true; }
+            TEST_ASSERT(rejected);
+        };
+        for (const auto& config : invalid) {
+            // Do not index a malformed old ladder: the regression only checks construction.
+            rejects([&] { PriceLadder ladder(config); });
+            rejects([&] { OrderBook book(2, true, config); });
+            rejects([&] { (void)ReplayEngine::replay_commands({}, {}, config, 2); });
+        }
         std::cout << "Passed\n";
     }
 

@@ -1,0 +1,129 @@
+PROJECT 01 / Stage 1 / Batch B -- 2026-12-05 (Asia/Tokyo)
+
+Correct repository: D:/Low-Latency-Matching-Engine-Engineering
+Origin: git@github.com:wangwangscodeheart/New-Version-Low-Latency-Matching-Engine-Engineering-.git
+HEAD remains 8b9551f38bf38715e0f0cf7d6cab80d11d936c3e.
+Batch A's three source/test file hashes are unchanged. No commit/staging/push.
+No matching algorithm, data-structure design, batch C/D, M4 or real-data work.
+
+Batch B only: six tracked files, 270 insertions / 22 deletions.
+  src/price_ladder.hpp
+  src/snapshot_recovery.hpp
+  src/market_manager.hpp
+  tests/unit_tests.cpp
+  tests/snapshot_tests.cpp
+  tests/allocation_failure_tests.cpp
+The three already-pending Batch A files are not part of that delta.
+
+PART 1 -- PriceLadder (completed before manager edits)
+
+Caller audit: OrderBook directly constructs the ladder; Replay and normal
+registration converge there. SnapshotFile only transports configuration;
+SnapshotRecovery validates it and constructs OrderBook. Its validation is now
+shared with construction through PriceLadder::valid_config.
+
+RED: ladder-red/ctest.xml records 2 tests / 2 failures, CTest exit 8.
+Only unit/snapshot tests were changed at this point. Old constructor accepted
+the cross-zero extreme {INT64_MIN, INT64_MAX-1, 2}; old recovery validation also
+accepted the structurally unrepresentable {0, INT64_MAX-1, 1}.
+This is observed MSVC behavior, not a new UBSan execution or a portable promise
+about old code containing undefined signed arithmetic.
+
+FIX: require positive tick and ordered bounds, reject spans above INT64_MAX
+before subtracting, check divisibility and require steps < pointer-vector
+max_size before converting and adding size_t{1}. Thus every in-range lookup
+offset is between zero and a representable signed span. find/set/clear and
+contains_price retain their original range checks and relative-min alignment.
+No hot-path index rewrite or new data structure was introduced.
+
+Invalid structure throws invalid_argument directly and maps to
+INVALID_PRICE_LADDER_CONFIG in recovery. Allocation failure for a representable
+configuration remains distinct (the existing restore allocation-error path).
+The existing recovery policy rejecting spans above INT64_MAX is retained, not
+expanded to unsupported whole-int64 sparse ranges.
+
+GREEN: ladder-green has 2/2 pass. New unit coverage has eight valid small
+extreme mappings, eight invalid configurations via direct/OrderBook/Replay
+construction, and snapshot validation/restore parity plus four valid extremes.
+No huge ladder allocation is needed for the regression.
+
+PART 2 -- MarketManager
+
+Original full-constructor scan: manager-red/status.json is FAILED, with
+register exit -1073740791. It is not counted as successful registry red proof.
+Source inspection found the existing PriceLevelStore constructor noexcept
+boundary around MSVC std::map sentinel allocation. An isolated diagnostic
+compiled from diagnose_noexcept.cpp confirmed that construction invokes the
+terminate handler under bad_alloc (diagnose_noexcept.json, controlled exit 3).
+The diagnostic is not a passing production test or a fix. price_level_store.hpp
+and OrderBook are unchanged, so arbitrary whole-book-construction OOM recovery
+is explicitly NOT established by this batch.
+
+Scoped test design: measure the exact successful make_unique<OrderBook>
+constructor prefix using the existing injection observer, then fail every
+allocation AFTER that prefix for register_symbol. No hardcoded STL count or
+new production hook is used. This MSVC build observed prefix 12. Installation
+gets a prebuilt populated book and scans from zero. State setup, snapshots,
+assertions and retries occur outside the armed failure interval.
+
+Independent RED proof with unchanged manager source:
+  manager-red-attempt2/register-faults: exit 1; at total fail_after 14, an
+    existing one-slot manager became two slots despite registration failure.
+  manager-red-attempt2/install-faults: exit 1; fail_after 2 left the same orphan.
+  replacement control: exit 0, zero allocations.
+  relevant CTest: 4/5 pass, allocation_failure fails, expected CTest exit 8.
+
+FIX: register retains duplicate/capacity checks and book construction, then
+reuses install_restored_book. New installation inserts the map entry first,
+then tries vector insertion; on any exception it erases that exact iterator
+and rethrows. InstrumentSlot nothrow-move is enforced by static_assert.
+Existing-symbol replacement and normal routing are unchanged.
+
+GUARANTEE: strong observable registry exception guarantee once book construction
+has succeeded and an exception propagates. Map insertion failure publishes no
+slot; Symbol-copy/vector-allocation failure removes the provisional map entry.
+No throwing operation remains after successful vector publication. Existing
+count, sorted symbols, IDs, symbol addresses, book pointers/state/events,
+ready/invariants and lookup results remain unchanged on failure. Retry uses
+the next contiguous ID. Private map bucket capacity is not promised to roll
+back, and successful growth may still relocate Symbol objects as before.
+
+OWNERSHIP: install accepts unique_ptr by value. The caller's moved candidate
+is consumed/destroyed even on failure; the guarantee is for manager state, not
+restoration of caller ownership. Tests never dereference the destroyed raw
+candidate; retry creates a new candidate. Successful existing replacement
+retains ID/slot/symbol address and unrelated book state, using zero allocations.
+
+GREEN: manager-green relevant CTest 5/5. Registry scans reached success after
+four injected failure positions for each of register-empty/register-seeded/
+install-empty/install-seeded: 16 observed failure positions in total. Duplicate
+registration and existing replacement were also verified with a zero budget.
+These counts are this compiler/build's observations, not cross-STL constants.
+
+FINAL RELEASE VERIFICATION
+  release-off: full 43/43, zero failures; verbose targeted 12/12, exit 0.
+  release-on:  full 43/43, zero failures; verbose targeted 12/12, exit 0.
+  Toolchain: MSVC19.44.35228.0 / C++17 / CMake4.4.2 / Ninja / Release.
+  ENABLE_ALLOCATION_PROBE=OFF. ON uses existing local uninstrumented zlib1.4;
+  no package or market-data download. No new ASan/UBSan/TSan/performance result.
+  Existing D9025 warning output is retained; zero-warning build is not claimed.
+
+COMMANDS (run from the correct repository root)
+  powershell.exe -NoProfile -ExecutionPolicy Bypass -File
+    build/m3-batch-b-20261205-evidence/run-stage.ps1 -Stage ladder-red
+  ... same script ... -Stage ladder-green
+  ... same script ... -Stage manager-red
+    (retained full-constructor termination; not expected red proof)
+  ... same script ... -Stage manager-red -Attempt 2
+  ... same script ... -Stage manager-green
+  ... same script ... -Stage release-off
+  ... same script ... -Stage release-on
+Each status.json contains exact CMake/build/CTest commands, timestamps and real
+expected/actual exits. Each stage preserves ten source/test/config snapshots
+and hashes; final CMakeCache.txt/build.ninja preserve flags and dependency paths.
+Red and green tests were byte-identical for each actual fix pair. The first
+crashed scan is retained separately and was not relabeled as passed.
+
+Delivery: BATCH_B_ONLY.patch, closure.json, checksums.sha256 and stage logs.
+All generated evidence stays under ignored build/. No project docs rewritten.
+Paused after Batch B. Do not proceed to C/D/M4 or push without user direction.

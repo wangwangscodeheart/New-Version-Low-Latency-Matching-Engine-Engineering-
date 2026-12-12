@@ -1,0 +1,436 @@
+diff --git a/src/order.hpp b/src/order.hpp
+index a556191..6022765 100644
+--- a/src/order.hpp
++++ b/src/order.hpp
+@@ -5,6 +5,8 @@
+ #include <vector>
+ #include <cstddef>
+ #include <cstdint>
++#include <iterator>
++#include <memory>
+ #include <utility>
+ 
+ // ============================================================================
+@@ -71,67 +73,72 @@ struct Order {
+ template<typename T>
+ class ObjectPool {
+ private:
+-    std::vector<T> pool_;
+-    std::vector<T*> free_list_;
+-    std::vector<uint8_t> in_use_;
++    struct Storage {
++        std::vector<T> pool_;
++        std::vector<T*> free_list_;
++        std::vector<uint8_t> in_use_;
++
++        explicit Storage(size_t capacity)
++            // Range/count constructors can propagate Debug iterator-proxy OOM.
++            // Default vector construction/move can allocate inside noexcept.
++            : pool_(std::make_move_iterator(typename std::vector<T>::iterator{}),
++                    std::make_move_iterator(typename std::vector<T>::iterator{})),
++              free_list_(size_t{0}), in_use_(capacity, 0) {
++            pool_.reserve(capacity);
++            free_list_.reserve(capacity);
++            for (size_t i = 0; i < capacity; ++i) {
++                pool_.emplace_back(OrderId(0), PrioritySequence(0), Side::BUY,
++                                  Price(0), Quantity(0));
++                free_list_.push_back(&pool_[i]);
++            }
++        }
++    };
++    std::unique_ptr<Storage> storage_;
+ 
+ public:
+-    explicit ObjectPool(size_t capacity) : in_use_(capacity, 0) {
+-        pool_.reserve(capacity);
+-        free_list_.reserve(capacity);
+-
+-        // Pre-allocate all objects
+-        for (size_t i = 0; i < capacity; ++i) {
+-            pool_.emplace_back(OrderId(0), PrioritySequence(0), Side::BUY,
+-                              Price(0), Quantity(0));
+-            free_list_.push_back(&pool_[i]);
+-        }
+-    }
++    explicit ObjectPool(size_t capacity) : storage_(std::make_unique<Storage>(capacity)) {}
+ 
+     // A copied free list would still point into the source pool's storage.
+     ObjectPool(const ObjectPool&) = delete;
+     ObjectPool& operator=(const ObjectPool&) = delete;
+-    ObjectPool(ObjectPool&& other) noexcept
+-        : pool_(std::move(other.pool_)), free_list_(std::move(other.free_list_)),
+-          in_use_(std::move(other.in_use_)) {
+-        other.pool_.clear();
+-        other.free_list_.clear();
+-        other.in_use_.clear();
+-    }
++    // Transfer the owner, never the vectors or their intrusive slot addresses.
++    ObjectPool(ObjectPool&&) noexcept = default;
+     ObjectPool& operator=(ObjectPool&&) = delete;
+ 
+     T* allocate() noexcept {
+-        if (free_list_.empty()) {
++        if (!storage_ || storage_->free_list_.empty()) {
+             return nullptr;  // Pool exhausted
+         }
+-        T* obj = free_list_.back();
+-        free_list_.pop_back();
++        auto& storage = *storage_;
++        T* obj = storage.free_list_.back();
++        storage.free_list_.pop_back();
+         // The free list contains only canonical pointers owned by this pool.
+-        in_use_[static_cast<size_t>(obj - pool_.data())] = 1;
++        storage.in_use_[static_cast<size_t>(obj - storage.pool_.data())] = 1;
+         return obj;
+     }
+     
+     void deallocate(T* obj) noexcept {
+-        if (!obj || pool_.empty()) return;
++        if (!obj || !storage_ || storage_->pool_.empty()) return;
++        auto& storage = *storage_;
+         // Supported targets use a flat uintptr_t address representation. Never
+         // subtract unrelated pointers or dereference an unchecked candidate.
+-        const uintptr_t base = reinterpret_cast<uintptr_t>(pool_.data());
++        const uintptr_t base = reinterpret_cast<uintptr_t>(storage.pool_.data());
+         const uintptr_t address = reinterpret_cast<uintptr_t>(obj);
+         if (address < base) return;
+         const uintptr_t offset = address - base;
+         if (offset % sizeof(T) != 0) return;
+         const uintptr_t index = offset / sizeof(T);
+-        if (index >= pool_.size() || &pool_[index] != obj || !in_use_[index]) return;
+-        in_use_[index] = 0;
+-        free_list_.push_back(obj); // At most capacity entries; never grows here.
++        if (index >= storage.pool_.size() || &storage.pool_[index] != obj || !storage.in_use_[index]) return;
++        storage.in_use_[index] = 0;
++        storage.free_list_.push_back(obj); // At most capacity entries; never grows here.
+     }
+     
+     size_t available() const noexcept {
+-        return free_list_.size();
++        return storage_ ? storage_->free_list_.size() : 0;
+     }
+ 
+     size_t capacity() const noexcept {
+-        return pool_.size();
++        return storage_ ? storage_->pool_.size() : 0;
+     }
+ 
+ };
+diff --git a/tests/order_pool_tests.cpp b/tests/order_pool_tests.cpp
+index 06a31f1..2e34361 100644
+--- a/tests/order_pool_tests.cpp
++++ b/tests/order_pool_tests.cpp
+@@ -3,6 +3,7 @@
+ #include <stdexcept>
+ #include <string>
+ #include <array>
++#include <optional>
+ #include <type_traits>
+ #include <utility>
+ 
+@@ -15,6 +16,84 @@ static_assert(std::is_nothrow_move_constructible_v<ObjectPool<Order>>);
+ static_assert(!std::is_move_assignable_v<ObjectPool<Order>>);
+ static_assert(noexcept(std::declval<ObjectPool<Order>&>().allocate()));
+ static_assert(noexcept(std::declval<ObjectPool<Order>&>().deallocate(nullptr)));
++static_assert(std::is_nothrow_destructible_v<ObjectPool<Order>>);
++
++struct ElementConstructionFailure {};
++struct TrackedOrder {
++    inline static int live = 0, constructed = 0, destroyed = 0, moves = 0;
++    inline static int remaining = -1;
++    TrackedOrder() = delete;
++    TrackedOrder(OrderId, PrioritySequence, Side, Price, Quantity) {
++        if (remaining == 0) throw ElementConstructionFailure{};
++        if (remaining > 0) --remaining;
++        ++live; ++constructed;
++    }
++    TrackedOrder(const TrackedOrder&) = delete;
++    TrackedOrder& operator=(const TrackedOrder&) = delete;
++    TrackedOrder(TrackedOrder&&) noexcept { ++live; ++constructed; ++moves; }
++    ~TrackedOrder() noexcept { --live; ++destroyed; }
++};
++static_assert(!std::is_default_constructible_v<TrackedOrder>);
++static_assert(!std::is_copy_constructible_v<TrackedOrder>);
++static_assert(std::is_nothrow_move_constructible_v<ObjectPool<TrackedOrder>>);
++static_assert(!std::is_move_assignable_v<ObjectPool<TrackedOrder>>);
++
++void test_partial_element_construction_releases_only_completed_elements() {
++    TEST_ASSERT(TrackedOrder::live == 0);
++    {
++        ObjectPool<TrackedOrder> old(2);
++        auto* retained = old.allocate();
++        for (int failure = 0; failure < 8; ++failure) {
++            const int before_constructed = TrackedOrder::constructed;
++            const int before_destroyed = TrackedOrder::destroyed;
++            TrackedOrder::remaining = failure;
++            bool threw = false;
++            try { ObjectPool<TrackedOrder> candidate(8); }
++            catch (const ElementConstructionFailure&) { threw = true; }
++            TrackedOrder::remaining = -1;
++            TEST_ASSERT(threw && TrackedOrder::live == 2);
++            TEST_ASSERT(TrackedOrder::constructed - before_constructed == failure);
++            TEST_ASSERT(TrackedOrder::destroyed - before_destroyed == failure);
++            TEST_ASSERT(old.capacity() == 2 && old.available() == 1);
++            old.deallocate(retained);
++            TEST_ASSERT(old.allocate() == retained);
++        }
++    }
++    TEST_ASSERT(TrackedOrder::live == 0 && TrackedOrder::constructed == TrackedOrder::destroyed);
++    std::cout << "Partial construction: 8 element failures, no live objects lost\n";
++}
++
++void test_unique_lifetime_when_source_dies_before_target() {
++    TEST_ASSERT(TrackedOrder::live == 0);
++    for (size_t capacity : {size_t{0}, size_t{1}, size_t{2}, size_t{8}}) {
++        const int before_constructed = TrackedOrder::constructed;
++        const int before_moves = TrackedOrder::moves;
++        {
++            std::optional<ObjectPool<TrackedOrder>> survivor;
++            std::array<TrackedOrder*, 8> addresses{};
++            {
++                ObjectPool<TrackedOrder> source(capacity);
++                TEST_ASSERT(TrackedOrder::constructed - before_constructed == static_cast<int>(capacity));
++                for (size_t i = 0; i < capacity; ++i) addresses[i] = source.allocate();
++                survivor.emplace(std::move(source));
++                ObjectPool<TrackedOrder> empty(std::move(source));
++                ObjectPool<TrackedOrder> empty_again(std::move(empty));
++                TEST_ASSERT(source.capacity() == 0 && source.available() == 0 && !source.allocate());
++                TEST_ASSERT(empty.capacity() == 0 && !empty_again.allocate());
++                source.deallocate(capacity ? addresses[0] : nullptr);
++            }
++            TEST_ASSERT(TrackedOrder::live == static_cast<int>(capacity));
++            TEST_ASSERT(survivor->capacity() == capacity && survivor->available() == 0);
++            for (size_t i = 0; i < capacity; ++i) survivor->deallocate(addresses[i]);
++            ObjectPool<TrackedOrder> twice(std::move(*survivor));
++            TEST_ASSERT(survivor->capacity() == 0 && survivor->available() == 0);
++            for (size_t i = capacity; i != 0; --i) TEST_ASSERT(twice.allocate() == addresses[i - 1]);
++            TEST_ASSERT(!twice.allocate() && TrackedOrder::moves == before_moves);
++        }
++        TEST_ASSERT(TrackedOrder::live == 0 && TrackedOrder::constructed == TrackedOrder::destroyed);
++    }
++    std::cout << "Unique lifetime: source-first destruction, empty/live repeated moves, zero T moves\n";
++}
+ 
+ void test_duplicate_return_does_not_duplicate_a_slot() {
+     ObjectPool<Order> pool(2);
+@@ -180,6 +259,8 @@ int main(int argc, char** argv) {
+         test_empty_pool_and_lifo_order();
+         test_null_stack_interior_and_one_past_returns();
+         test_pool_move_transfers_live_slots_and_empties_source();
++        test_partial_element_construction_releases_only_completed_elements();
++        test_unique_lifetime_when_source_dies_before_target();
+         test_repeated_slot_reuse_and_activation();
+         test_book_move_then_match_cancel_and_refill();
+         std::cout << "Order pool tests passed\n";
+diff --git a/tests/allocation_failure_tests.cpp b/tests/allocation_failure_tests.cpp
+index fc833bb..6cd53bd 100644
+--- a/tests/allocation_failure_tests.cpp
++++ b/tests/allocation_failure_tests.cpp
+@@ -14,6 +14,7 @@
+ #include <iostream>
+ #include <limits>
+ #include <new>
++#include <optional>
+ #include <sstream>
+ #ifdef _WIN32
+ #include <malloc.h>
+@@ -24,6 +25,22 @@ thread_local size_t remaining = 0;
+ thread_local bool armed = false;
+ thread_local bool triggered = false;
+ thread_local size_t attempts = 0;
++struct ResourceCounts { size_t allocated = 0, released = 0; };
++thread_local ResourceCounts* resources = nullptr;
++struct ResourceScope {
++    ResourceCounts counts;
++    ResourceCounts* previous = resources;
++    ResourceScope() noexcept { resources = &counts; }
++    ~ResourceScope() noexcept { resources = previous; }
++    ResourceScope(const ResourceScope&) = delete;
++    ResourceScope& operator=(const ResourceScope&) = delete;
++};
++
++void record_allocation() noexcept { if (resources) ++resources->allocated; }
++void release(void* value) noexcept {
++    if (value && resources) ++resources->released;
++    std::free(value);
++}
+ 
+ void checkpoint() {
+     if (!armed) return;
+@@ -37,22 +54,23 @@ void checkpoint() {
+ }
+ void* allocate(size_t size) {
+     checkpoint();
+-    if (void* result = std::malloc(size == 0 ? 1 : size)) return result;
++    if (void* result = std::malloc(size == 0 ? 1 : size)) { record_allocation(); return result; }
+     throw std::bad_alloc();
+ }
+ void* allocate_aligned(size_t size, size_t alignment) {
+     checkpoint();
+     size = size == 0 ? 1 : size;
+ #ifdef _WIN32
+-    if (void* result = _aligned_malloc(size, alignment)) return result;
++    if (void* result = _aligned_malloc(size, alignment)) { record_allocation(); return result; }
+ #else
+     if (size > std::numeric_limits<size_t>::max() - (alignment - 1)) throw std::bad_alloc();
+     const size_t rounded = (size + alignment - 1) / alignment * alignment;
+-    if (void* result = std::aligned_alloc(alignment, rounded)) return result;
++    if (void* result = std::aligned_alloc(alignment, rounded)) { record_allocation(); return result; }
+ #endif
+     throw std::bad_alloc();
+ }
+ void free_aligned(void* value) noexcept {
++    if (value && resources) ++resources->released;
+ #ifdef _WIN32
+     _aligned_free(value);
+ #else
+@@ -77,18 +95,18 @@ Observation inject(size_t successful_allocations, Function&& function) {
+ 
+ void* operator new(size_t size) { return allocation_fault::allocate(size); }
+ void* operator new[](size_t size) { return allocation_fault::allocate(size); }
+-void operator delete(void* value) noexcept { std::free(value); }
+-void operator delete[](void* value) noexcept { std::free(value); }
+-void operator delete(void* value, size_t) noexcept { std::free(value); }
+-void operator delete[](void* value, size_t) noexcept { std::free(value); }
++void operator delete(void* value) noexcept { allocation_fault::release(value); }
++void operator delete[](void* value) noexcept { allocation_fault::release(value); }
++void operator delete(void* value, size_t) noexcept { allocation_fault::release(value); }
++void operator delete[](void* value, size_t) noexcept { allocation_fault::release(value); }
+ void* operator new(size_t size, const std::nothrow_t&) noexcept {
+     try { return allocation_fault::allocate(size); } catch (...) { return nullptr; }
+ }
+ void* operator new[](size_t size, const std::nothrow_t&) noexcept {
+     try { return allocation_fault::allocate(size); } catch (...) { return nullptr; }
+ }
+-void operator delete(void* value, const std::nothrow_t&) noexcept { std::free(value); }
+-void operator delete[](void* value, const std::nothrow_t&) noexcept { std::free(value); }
++void operator delete(void* value, const std::nothrow_t&) noexcept { allocation_fault::release(value); }
++void operator delete[](void* value, const std::nothrow_t&) noexcept { allocation_fault::release(value); }
+ void* operator new(size_t size, std::align_val_t alignment) {
+     return allocation_fault::allocate_aligned(size, static_cast<size_t>(alignment));
+ }
+@@ -369,6 +387,99 @@ void test_order_pool_operations_and_move_do_not_allocate() {
+     TEST_ASSERT(reused_same && exhausted && final_available == 2 && source_capacity == 0);
+ }
+ 
++void test_order_pool_construction_oom_releases_resources() {
++    ObjectPool<Order> old(2);
++    Order* retained = old.allocate();
++    retained->activate(OrderId(123), PrioritySequence(7), Side::SELL, Price(100), Quantity(3));
++    size_t failures = 0;
++    for (size_t capacity : {size_t{0}, size_t{1}, size_t{2}, size_t{8}}) {
++        bool completed = false;
++        for (size_t budget = 0; budget < 64; ++budget) {
++            allocation_fault::Observation observed{};
++            allocation_fault::ResourceCounts totals;
++            bool valid = false;
++            {
++                allocation_fault::ResourceScope resources;
++                observed = allocation_fault::inject(budget, [&] {
++                    ObjectPool<Order> candidate(capacity);
++                    std::array<Order*, 8> addresses{};
++                    valid = candidate.capacity() == capacity && candidate.available() == capacity;
++                    for (size_t i = 0; i < capacity; ++i) addresses[i] = candidate.allocate();
++                    valid = valid && !candidate.allocate();
++                    for (size_t i = 0; i < capacity; ++i) {
++                        valid = valid && addresses[i] != nullptr;
++                        candidate.deallocate(addresses[i]);
++                    }
++                    valid = valid && candidate.available() == capacity;
++                });
++                totals = resources.counts;
++            }
++            TEST_ASSERT(totals.allocated == totals.released);
++            TEST_ASSERT(old.capacity() == 2 && old.available() == 1);
++            TEST_ASSERT(retained->id == OrderId(123) && retained->remaining_qty == Quantity(3));
++            old.deallocate(retained);
++            TEST_ASSERT(old.allocate() == retained);
++            if (observed.hit) {
++                TEST_ASSERT(observed.threw && observed.allocations == budget + 1);
++                TEST_ASSERT(totals.allocated == budget);
++                ++failures;
++            } else {
++                TEST_ASSERT(!observed.threw && valid && observed.allocations == budget);
++                std::cout << "Pool construction capacity=" << capacity << " failpoints=" << budget
++                          << " allocations=" << totals.allocated << " releases=" << totals.released << '\n';
++                completed = true;
++                break;
++            }
++        }
++        TEST_ASSERT(completed);
++    }
++    std::cout << "Pool construction failures checked=" << failures << ", old pool unchanged\n";
++}
++
++void test_order_pool_repeated_move_lifetime_does_not_allocate() {
++    allocation_fault::Observation first{}, second{};
++    allocation_fault::ResourceCounts totals;
++    bool valid = true;
++    {
++        allocation_fault::ResourceScope resources;
++        {
++            std::optional<ObjectPool<Order>> survivor;
++            std::array<Order*, 4> addresses{};
++            {
++                ObjectPool<Order> source(4);
++                for (auto& address : addresses) address = source.allocate();
++                addresses[0]->activate(OrderId(456), PrioritySequence(9), Side::BUY, Price(101), Quantity(2));
++                source.deallocate(addresses[1]);
++                source.deallocate(addresses[3]);
++                first = allocation_fault::inject(0, [&] {
++                    survivor.emplace(std::move(source));
++                    ObjectPool<Order> empty(std::move(source));
++                    ObjectPool<Order> empty_again(std::move(empty));
++                    source.deallocate(addresses[0]);
++                    valid = source.capacity() == 0 && source.available() == 0 && !source.allocate()
++                        && empty.capacity() == 0 && !empty_again.allocate();
++                });
++            }
++            valid = valid && survivor->capacity() == 4 && survivor->available() == 2
++                && addresses[0]->id == OrderId(456) && addresses[0]->remaining_qty == Quantity(2);
++            second = allocation_fault::inject(0, [&] {
++                ObjectPool<Order> target(std::move(*survivor));
++                valid = valid && survivor->capacity() == 0 && survivor->available() == 0
++                    && target.allocate() == addresses[3] && target.allocate() == addresses[1]
++                    && !target.allocate();
++                for (auto* address : addresses) target.deallocate(address);
++                valid = valid && target.available() == 4;
++            }); // Final owner's destruction is also within the zero-allocation region.
++        }
++        totals = resources.counts;
++    }
++    TEST_ASSERT(valid && !first.hit && !first.threw && first.allocations == 0);
++    TEST_ASSERT(!second.hit && !second.threw && second.allocations == 0);
++    TEST_ASSERT(totals.allocated != 0 && totals.allocated == totals.released);
++    std::cout << "Repeated pool move: attempts=0/0, source-first destruction, resources="
++              << totals.allocated << '/' << totals.released << '\n';
++}
++
+ void test_logger_enqueue_allocation_failure_is_reported_without_throwing() {
+     std::ostringstream output;
+     AsyncLogger logger(output, 4);
+@@ -746,6 +857,15 @@ int main(int argc, char** argv) {
+         std::_Exit(86); // Child-process evidence, never a passing recovery result.
+     });
+     try {
++        if (argc == 2 && std::string(argv[1]) == "--object-pool-move-only") {
++            test_order_pool_operations_and_move_do_not_allocate();
++            test_order_pool_repeated_move_lifetime_does_not_allocate();
++            std::cout << "Object pool move: zero allocation passed\n";
++            return 0;
++        }
++        if (argc == 2 && std::string(argv[1]) == "--object-pool-construction-only") {
++            test_order_pool_construction_oom_releases_resources(); return 0;
++        }
+         if (argc == 2 && std::string(argv[1]) == "--price-ladder-validation-only") {
+             test_price_ladder_validation_and_recoverable_oom(); return 0;
+         }
+@@ -789,6 +909,8 @@ int main(int argc, char** argv) {
+         test_partial_failure_preserves_unrelated_resting_orders();
+         test_maximum_ioc_batch_and_backpressure_use_reserved_storage();
+         test_order_pool_operations_and_move_do_not_allocate();
++        test_order_pool_construction_oom_releases_resources();
++        test_order_pool_repeated_move_lifetime_does_not_allocate();
+         test_logger_enqueue_allocation_failure_is_reported_without_throwing();
+         test_feed_encoder_success_uses_only_fixed_storage();
+         test_consumer_add_allocation_failures_roll_back();

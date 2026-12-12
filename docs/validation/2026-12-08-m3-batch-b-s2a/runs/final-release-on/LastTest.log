@@ -1,0 +1,890 @@
+Start testing: Dec 07 21:07 ¶«¾©±ê×¼Ê±¼ä
+----------------------------------------------------------
+1/44 Testing: matching_engine_unit
+1/44 Test: matching_engine_unit
+Command: "D:/Low-Latency-Matching-Engine-Engineering/build/s2a-20261207-release-on/matching_engine_unit_tests.exe"
+Directory: D:/Low-Latency-Matching-Engine-Engineering/build/s2a-20261207-release-on
+"matching_engine_unit" start time: Dec 07 21:07 ¶«¾©±ê×¼Ê±¼ä
+Output:
+----------------------------------------------------------
+â•”â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•—
+â•‘              UNIT TEST SUITE                               â•‘
+â•šâ•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+
+Running Matching Engine Test Suite...
+
+Test 1: Simple Fill... Passed
+Test 2: Partial Fill... Passed
+Test 3: Multi-Level Sweep... Passed
+Test 4: Cancel Order... Passed
+Test 5: Price-Time Priority... Passed
+Test 6: Invariants... Passed
+Test 7: Replay Determinism... Passed
+Test 8: Empty Book Edge Case... Passed
+Test 9: Crossed Order Prevention... Passed
+Test 10: Input Validation... Passed
+Test 11: Duplicate Order ID... Passed
+Test 12: Command/EngineEvent Sequences... Passed
+Test: Deterministic Command Sequence... Passed
+Test 12: Pool Exhaustion... Passed
+Test 13: Price Ladder Fallback... Passed
+Price Ladder Extreme Mapping... Passed
+Price Ladder Invalid Extremes... Passed
+Test 14: High-Frequency Cancel/Reuse... Passed
+Test 15: Event Reserve Configuration... Passed
+Test 16: Limit-Level Pool Lifecycle... Passed
+Test 17: Instrument Rules... Passed
+Test 18: Disk Log Roundtrip... Passed
+Test 19: Corrupt Log Rejection... Passed
+
+âœ… All tests passed!
+<end of output>
+Test time =   1.73 sec
+----------------------------------------------------------
+Test Passed.
+"matching_engine_unit" end time: Dec 07 21:07 ¶«¾©±ê×¼Ê±¼ä
+"matching_engine_unit" time elapsed: 00:00:01
+----------------------------------------------------------
+
+2/44 Testing: matching_engine_properties
+2/44 Test: matching_engine_properties
+Command: "D:/Low-Latency-Matching-Engine-Engineering/build/s2a-20261207-release-on/matching_engine_property_tests.exe"
+Directory: D:/Low-Latency-Matching-Engine-Engineering/build/s2a-20261207-release-on
+"matching_engine_properties" start time: Dec 07 21:07 ¶«¾©±ê×¼Ê±¼ä
+Output:
+----------------------------------------------------------
+â•”â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•—
+â•‘           PROPERTY-BASED TEST SUITE                        â•‘
+â•‘   (QuickCheck-style randomized testing)                    â•‘
+â•šâ•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+
+============================================================
+PROPERTY-BASED TEST SUITE
+============================================================
+
+ğŸ”¬ Property Test 1: Book Never Crosses
+   âœ“ Passed randomized crossing checks
+
+ğŸ”¬ Property Test 2: Replay Idempotence
+   âœ“ Passed 50 replay trials
+
+ğŸ”¬ Property Test 3: Volume Conservation
+   âœ“ Volume conservation verified
+
+ğŸ”¬ Property Test 4: FIFO Priority
+   âœ“ FIFO order maintained
+
+ğŸ”¬ Property Test 5: Price Reasonableness
+   âœ“ Price spread remains non-negative
+
+âœ… All property tests passed!
+<end of output>
+Test time =   0.42 sec
+----------------------------------------------------------
+Test Passed.
+"matching_engine_properties" end time: Dec 07 21:07 ¶«¾©±ê×¼Ê±¼ä
+"matching_engine_properties" time elapsed: 00:00:00
+----------------------------------------------------------
+
+3/44 Testing: matching_engine_differential
+3/44 Test: matching_engine_differential
+Command: "D:/Low-Latency-Matching-Engine-Engineering/build/s2a-20261207-release-on/matching_engine_differential_tests.exe"
+Directory: D:/Low-Latency-Matching-Engine-Engineering/build/s2a-20261207-release-on
+"matching_engine_differential" start time: Dec 07 21:07 ¶«¾©±ê×¼Ê±¼ä
+Output:
+----------------------------------------------------------
+Differential tests passed: 25 seeds x 4000 commands, seed_base=3523149824, generator=enum_boundary_v2
+<end of output>
+Test time =   1.81 sec
+----------------------------------------------------------
+Test Passed.
+"matching_engine_differential" end time: Dec 07 21:07 ¶«¾©±ê×¼Ê±¼ä
+"matching_engine_differential" time elapsed: 00:00:01
+----------------------------------------------------------
+
+4/44 Testing: matching_engine_snapshot
+4/44 Test: matching_engine_snapshot
+Command: "D:/Low-Latency-Matching-Engine-Engineering/build/s2a-20261207-release-on/matching_engine_snapshot_tests.exe"
+Directory: D:/Low-Latency-Matching-Engine-Engineering/build/s2a-20261207-release-on
+"matching_engine_snapshot" start time: Dec 07 21:07 ¶«¾©±ê×¼Ê±¼ä
+Output:
+----------------------------------------------------------
+All snapshot tests passed
+<end of output>
+Test time =   0.11 sec
+----------------------------------------------------------
+Test Passed.
+"matching_engine_snapshot" end time: Dec 07 21:07 ¶«¾©±ê×¼Ê±¼ä
+"matching_engine_snapshot" time elapsed: 00:00:00
+----------------------------------------------------------
+
+5/44 Testing: matching_engine_market_snapshot
+5/44 Test: matching_engine_market_snapshot
+Command: "D:/Low-Latency-Matching-Engine-Engineering/build/s2a-20261207-release-on/matching_engine_market_snapshot_tests.exe"
+Directory: D:/Low-Latency-Matching-Engine-Engineering/build/s2a-20261207-release-on
+"matching_engine_market_snapshot" start time: Dec 07 21:07 ¶«¾©±ê×¼Ê±¼ä
+Output:
+----------------------------------------------------------
+reuse generation: save_threw=1 manifest_unchanged=1 books_unchanged=1 recovered_old_state=1
+Generation reuse refused; next generation restores updated state
+Legacy collision preflight passed: last final and temporary files preserved
+Reservation-only collisions refused without book writes
+New-generation late failure: old snapshot intact; attempt 61 consumed; 62 committed
+Invalid shapes rejected without consuming generation; zero cut still supported
+Market snapshot tests passed
+<end of output>
+Test time =   0.77 sec
+----------------------------------------------------------
+Test Passed.
+"matching_engine_market_snapshot" end time: Dec 07 21:07 ¶«¾©±ê×¼Ê±¼ä
+"matching_engine_market_snapshot" time elapsed: 00:00:00
+----------------------------------------------------------
+
+6/44 Testing: matching_engine_market_manager
+6/44 Test: matching_engine_market_manager
+Command: "D:/Low-Latency-Matching-Engine-Engineering/build/s2a-20261207-release-on/matching_engine_market_manager_tests.exe"
+Directory: D:/Low-Latency-Matching-Engine-Engineering/build/s2a-20261207-release-on
+"matching_engine_market_manager" start time: Dec 07 21:07 ¶«¾©±ê×¼Ê±¼ä
+Output:
+----------------------------------------------------------
+MarketManager tests passed
+<end of output>
+Test time =   0.08 sec
+----------------------------------------------------------
+Test Passed.
+"matching_engine_market_manager" end time: Dec 07 21:07 ¶«¾©±ê×¼Ê±¼ä
+"matching_engine_market_manager" time elapsed: 00:00:00
+----------------------------------------------------------
+
+7/44 Testing: matching_engine_event_system
+7/44 Test: matching_engine_event_system
+Command: "D:/Low-Latency-Matching-Engine-Engineering/build/s2a-20261207-release-on/matching_engine_event_system_tests.exe"
+Directory: D:/Low-Latency-Matching-Engine-Engineering/build/s2a-20261207-release-on
+"matching_engine_event_system" start time: Dec 07 21:07 ¶«¾©±ê×¼Ê±¼ä
+Output:
+----------------------------------------------------------
+Event system tests passed
+<end of output>
+Test time =   0.05 sec
+----------------------------------------------------------
+Test Passed.
+"matching_engine_event_system" end time: Dec 07 21:07 ¶«¾©±ê×¼Ê±¼ä
+"matching_engine_event_system" time elapsed: 00:00:00
+----------------------------------------------------------
+
+8/44 Testing: matching_engine_event_delivery
+8/44 Test: matching_engine_event_delivery
+Command: "D:/Low-Latency-Matching-Engine-Engineering/build/s2a-20261207-release-on/matching_engine_event_delivery_integration_tests.exe"
+Directory: D:/Low-Latency-Matching-Engine-Engineering/build/s2a-20261207-release-on
+"matching_engine_event_delivery" start time: Dec 07 21:07 ¶«¾©±ê×¼Ê±¼ä
+Output:
+----------------------------------------------------------
+Event delivery integration tests passed
+<end of output>
+Test time =   0.14 sec
+----------------------------------------------------------
+Test Passed.
+"matching_engine_event_delivery" end time: Dec 07 21:07 ¶«¾©±ê×¼Ê±¼ä
+"matching_engine_event_delivery" time elapsed: 00:00:00
+----------------------------------------------------------
+
+9/44 Testing: matching_engine_journal_replay
+9/44 Test: matching_engine_journal_replay
+Command: "D:/Low-Latency-Matching-Engine-Engineering/build/s2a-20261207-release-on/matching_engine_journal_replay_tests.exe"
+Directory: D:/Low-Latency-Matching-Engine-Engineering/build/s2a-20261207-release-on
+"matching_engine_journal_replay" start time: Dec 07 21:07 ¶«¾©±ê×¼Ê±¼ä
+Output:
+----------------------------------------------------------
+audit export: stream_failed=1 error_reported=1
+Audit CSV golden passed: 9 lifecycle records, owned/borrowed, empty header
+Audit write failures passed: 12 cases; failed sink retained; healthy re-export/continued lifecycle
+Audit flush failures passed: 4 cases; complete bytes do not imply successful export
+Audit filename failures passed: directory/missing parent, subsequent export succeeds
+Journal, audit and replay tests passed
+<end of output>
+Test time =   0.16 sec
+----------------------------------------------------------
+Test Passed.
+"matching_engine_journal_replay" end time: Dec 07 21:07 ¶«¾©±ê×¼Ê±¼ä
+"matching_engine_journal_replay" time elapsed: 00:00:00
+----------------------------------------------------------
+
+10/44 Testing: matching_engine_async_logger
+10/44 Test: matching_engine_async_logger
+Command: "D:/Low-Latency-Matching-Engine-Engineering/build/s2a-20261207-release-on/matching_engine_async_logger_tests.exe"
+Directory: D:/Low-Latency-Matching-Engine-Engineering/build/s2a-20261207-release-on
+"matching_engine_async_logger" start time: Dec 07 21:07 ¶«¾©±ê×¼Ê±¼ä
+Output:
+----------------------------------------------------------
+failed stream: accepted=1 written=0
+Short/thrown write failures: successful prefix=1, failed tail=2
+Bounded queue saturation: dropped=1, admitted FIFO retained, producer no sink I/O
+Flush return/exception failures: written=accepted=1 but health failed
+Header write/flush failures and zero queue rejected before worker start
+Diagnostic logger failure isolated from canonical Journal and Audit lifecycle
+Async logger tests passed
+<end of output>
+Test time =   0.13 sec
+----------------------------------------------------------
+Test Passed.
+"matching_engine_async_logger" end time: Dec 07 21:07 ¶«¾©±ê×¼Ê±¼ä
+"matching_engine_async_logger" time elapsed: 00:00:00
+----------------------------------------------------------
+
+11/44 Testing: matching_engine_monitor
+11/44 Test: matching_engine_monitor
+Command: "D:/Low-Latency-Matching-Engine-Engineering/build/s2a-20261207-release-on/matching_engine_monitor_tests.exe"
+Directory: D:/Low-Latency-Matching-Engine-Engineering/build/s2a-20261207-release-on
+"matching_engine_monitor" start time: Dec 07 21:07 ¶«¾©±ê×¼Ê±¼ä
+Output:
+----------------------------------------------------------
+Monitor tests passed
+<end of output>
+Test time =   0.09 sec
+----------------------------------------------------------
+Test Passed.
+"matching_engine_monitor" end time: Dec 07 21:07 ¶«¾©±ê×¼Ê±¼ä
+"matching_engine_monitor" time elapsed: 00:00:00
+----------------------------------------------------------
+
+12/44 Testing: matching_engine_market_data
+12/44 Test: matching_engine_market_data
+Command: "D:/Low-Latency-Matching-Engine-Engineering/build/s2a-20261207-release-on/matching_engine_market_data_tests.exe"
+Directory: D:/Low-Latency-Matching-Engine-Engineering/build/s2a-20261207-release-on
+"matching_engine_market_data" start time: Dec 07 21:07 ¶«¾©±ê×¼Ê±¼ä
+Output:
+----------------------------------------------------------
+Market data tests passed
+<end of output>
+Test time =   0.07 sec
+----------------------------------------------------------
+Test Passed.
+"matching_engine_market_data" end time: Dec 07 21:07 ¶«¾©±ê×¼Ê±¼ä
+"matching_engine_market_data" time elapsed: 00:00:00
+----------------------------------------------------------
+
+13/44 Testing: matching_engine_strategy
+13/44 Test: matching_engine_strategy
+Command: "D:/Low-Latency-Matching-Engine-Engineering/build/s2a-20261207-release-on/matching_engine_strategy_tests.exe"
+Directory: D:/Low-Latency-Matching-Engine-Engineering/build/s2a-20261207-release-on
+"matching_engine_strategy" start time: Dec 07 21:07 ¶«¾©±ê×¼Ê±¼ä
+Output:
+----------------------------------------------------------
+Strategy tests passed
+<end of output>
+Test time =   0.06 sec
+----------------------------------------------------------
+Test Passed.
+"matching_engine_strategy" end time: Dec 07 21:07 ¶«¾©±ê×¼Ê±¼ä
+"matching_engine_strategy" time elapsed: 00:00:00
+----------------------------------------------------------
+
+14/44 Testing: matching_engine_async_journal
+14/44 Test: matching_engine_async_journal
+Command: "D:/Low-Latency-Matching-Engine-Engineering/build/s2a-20261207-release-on/matching_engine_async_journal_tests.exe"
+Directory: D:/Low-Latency-Matching-Engine-Engineering/build/s2a-20261207-release-on
+"matching_engine_async_journal" start time: Dec 07 21:07 ¶«¾©±ê×¼Ê±¼ä
+Output:
+----------------------------------------------------------
+Async journal tests passed
+<end of output>
+Test time =   0.12 sec
+----------------------------------------------------------
+Test Passed.
+"matching_engine_async_journal" end time: Dec 07 21:07 ¶«¾©±ê×¼Ê±¼ä
+"matching_engine_async_journal" time elapsed: 00:00:00
+----------------------------------------------------------
+
+15/44 Testing: matching_engine_command_journal
+15/44 Test: matching_engine_command_journal
+Command: "D:/Low-Latency-Matching-Engine-Engineering/build/s2a-20261207-release-on/matching_engine_command_journal_tests.exe"
+Directory: D:/Low-Latency-Matching-Engine-Engineering/build/s2a-20261207-release-on
+"matching_engine_command_journal" start time: Dec 07 21:07 ¶«¾©±ê×¼Ê±¼ä
+Output:
+----------------------------------------------------------
+Command journal tests passed
+<end of output>
+Test time =   0.21 sec
+----------------------------------------------------------
+Test Passed.
+"matching_engine_command_journal" end time: Dec 07 21:07 ¶«¾©±ê×¼Ê±¼ä
+"matching_engine_command_journal" time elapsed: 00:00:00
+----------------------------------------------------------
+
+16/44 Testing: matching_engine_allocation_failure
+16/44 Test: matching_engine_allocation_failure
+Command: "D:/Low-Latency-Matching-Engine-Engineering/build/s2a-20261207-release-on/matching_engine_allocation_failure_tests.exe"
+Directory: D:/Low-Latency-Matching-Engine-Engineering/build/s2a-20261207-release-on
+"matching_engine_allocation_failure" start time: Dec 07 21:07 ¶«¾©±ê×¼Ê±¼ä
+Output:
+----------------------------------------------------------
+ladder validation allocations=0; construction OOM caught; restore OOM unpublished; FIFO/trades valid
+new_level side=BUY record=1 indexed=0 free_levels=4
+new_level side=BUY record=0 indexed=0 free_levels=4
+new_level side=SELL record=1 indexed=0 free_levels=4
+new_level side=SELL record=0 indexed=0 free_levels=4
+partial_match side=BUY indexed=0 retained_trades=2 delivered=0
+partial_match side=SELL indexed=0 retained_trades=2 delivered=0
+Pool construction capacity=0 failpoints=1 allocations=1 releases=1
+Pool construction capacity=1 failpoints=4 allocations=4 releases=4
+Pool construction capacity=2 failpoints=4 allocations=4 releases=4
+Pool construction capacity=8 failpoints=4 allocations=4 releases=4
+Pool construction failures checked=13, old pool unchanged
+Repeated pool move: attempts=0/0, source-first destruction, resources=4/4
+consumer_add side=BUY existing_level=0 failure_hits=2
+consumer_add side=BUY existing_level=1 failure_hits=1
+consumer_add side=SELL existing_level=0 failure_hits=2
+consumer_add side=SELL existing_level=1 failure_hits=1
+consumer_gateway observed_before=0 failure_hits=3
+consumer_gateway observed_before=1 failure_hits=2
+consumer_checkpoint failure_hits=39
+manager_register constructor_prefix=13 (successful construction; not constructor OOM coverage)
+manager_register seeded=1 failure_hits=4
+manager_register seeded=0 failure_hits=4
+manager_install seeded=1 failure_hits=4
+manager_install seeded=0 failure_hits=4
+manager_replace allocations=0
+Allocation failure tests passed
+<end of output>
+Test time =   0.09 sec
+----------------------------------------------------------
+Test Passed.
+"matching_engine_allocation_failure" end time: Dec 07 21:07 ¶«¾©±ê×¼Ê±¼ä
+"matching_engine_allocation_failure" time elapsed: 00:00:00
+----------------------------------------------------------
+
+17/44 Testing: matching_engine_price_ladder_oom
+17/44 Test: matching_engine_price_ladder_oom
+Command: "D:/Low-Latency-Matching-Engine-Engineering/build/s2a-20261207-release-on/matching_engine_allocation_failure_tests.exe" "--price-ladder-validation-only"
+Directory: D:/Low-Latency-Matching-Engine-Engineering/build/s2a-20261207-release-on
+"matching_engine_price_ladder_oom" start time: Dec 07 21:07 ¶«¾©±ê×¼Ê±¼ä
+Output:
+----------------------------------------------------------
+ladder validation allocations=0; construction OOM caught; restore OOM unpublished; FIFO/trades valid
+<end of output>
+Test time =   0.05 sec
+----------------------------------------------------------
+Test Passed.
+"matching_engine_price_ladder_oom" end time: Dec 07 21:07 ¶«¾©±ê×¼Ê±¼ä
+"matching_engine_price_ladder_oom" time elapsed: 00:00:00
+----------------------------------------------------------
+
+18/44 Testing: matching_engine_order_pool
+18/44 Test: matching_engine_order_pool
+Command: "D:/Low-Latency-Matching-Engine-Engineering/build/s2a-20261207-release-on/matching_engine_order_pool_tests.exe"
+Directory: D:/Low-Latency-Matching-Engine-Engineering/build/s2a-20261207-release-on
+"matching_engine_order_pool" start time: Dec 07 21:07 ¶«¾©±ê×¼Ê±¼ä
+Output:
+----------------------------------------------------------
+duplicate return: free=1 capacity=2
+foreign return: free=0 capacity=1
+Empty/capacity/LIFO passed: capacities 0..8
+Invalid returns ignored: null/stack/interior/one-past
+Pool move passed: live pointers preserved, sources empty
+Partial construction: 8 element failures, no live objects lost
+Unique lifetime: source-first destruction, empty/live repeated moves, zero T moves
+Slot reuse passed: 500 rounds, 3500 activations
+Book move passed: match/cancel/refill/snapshot
+Order pool tests passed
+<end of output>
+Test time =   0.08 sec
+----------------------------------------------------------
+Test Passed.
+"matching_engine_order_pool" end time: Dec 07 21:07 ¶«¾©±ê×¼Ê±¼ä
+"matching_engine_order_pool" time elapsed: 00:00:00
+----------------------------------------------------------
+
+19/44 Testing: matching_engine_market_data_generator
+19/44 Test: matching_engine_market_data_generator
+Command: "D:/Low-Latency-Matching-Engine-Engineering/build/s2a-20261207-release-on/matching_engine_market_data_generator_tests.exe"
+Directory: D:/Low-Latency-Matching-Engine-Engineering/build/s2a-20261207-release-on
+"matching_engine_market_data_generator" start time: Dec 07 21:07 ¶«¾©±ê×¼Ê±¼ä
+Output:
+----------------------------------------------------------
+<end of output>
+Test time =   0.14 sec
+----------------------------------------------------------
+Test Passed.
+"matching_engine_market_data_generator" end time: Dec 07 21:07 ¶«¾©±ê×¼Ê±¼ä
+"matching_engine_market_data_generator" time elapsed: 00:00:00
+----------------------------------------------------------
+
+20/44 Testing: matching_engine_feed_gateway
+20/44 Test: matching_engine_feed_gateway
+Command: "D:/Low-Latency-Matching-Engine-Engineering/build/s2a-20261207-release-on/matching_engine_feed_gateway_tests.exe"
+Directory: D:/Low-Latency-Matching-Engine-Engineering/build/s2a-20261207-release-on
+"matching_engine_feed_gateway" start time: Dec 07 21:07 ¶«¾©±ê×¼Ê±¼ä
+Output:
+----------------------------------------------------------
+Feed gateway tests passed
+<end of output>
+Test time =   0.08 sec
+----------------------------------------------------------
+Test Passed.
+"matching_engine_feed_gateway" end time: Dec 07 21:07 ¶«¾©±ê×¼Ê±¼ä
+"matching_engine_feed_gateway" time elapsed: 00:00:00
+----------------------------------------------------------
+
+21/44 Testing: matching_engine_feed_encoder
+21/44 Test: matching_engine_feed_encoder
+Command: "D:/Low-Latency-Matching-Engine-Engineering/build/s2a-20261207-release-on/matching_engine_feed_encoder_tests.exe"
+Directory: D:/Low-Latency-Matching-Engine-Engineering/build/s2a-20261207-release-on
+"matching_engine_feed_encoder" start time: Dec 07 21:07 ¶«¾©±ê×¼Ê±¼ä
+Output:
+----------------------------------------------------------
+Wire goldens passed: Add BUY/SELL 49, Cancel 32, Trade 56 bytes
+Invalid profile rejected without changing input: 37 cases
+Framing passed: 138 split points, bytewise, concatenated, truncated tail
+Matching-event codec integration passed: explicit test-only public references
+Feed encoder tests passed
+<end of output>
+Test time =   0.11 sec
+----------------------------------------------------------
+Test Passed.
+"matching_engine_feed_encoder" end time: Dec 07 21:07 ¶«¾©±ê×¼Ê±¼ä
+"matching_engine_feed_encoder" time elapsed: 00:00:00
+----------------------------------------------------------
+
+22/44 Testing: matching_engine_itch_binary_reader
+22/44 Test: matching_engine_itch_binary_reader
+Command: "D:/Low-Latency-Matching-Engine-Engineering/build/s2a-20261207-release-on/matching_engine_itch_binary_reader_tests.exe"
+Directory: D:/Low-Latency-Matching-Engine-Engineering/build/s2a-20261207-release-on
+"matching_engine_itch_binary_reader" start time: Dec 07 21:07 ¶«¾©±ê×¼Ê±¼ä
+Output:
+----------------------------------------------------------
+Nasdaq BinaryFILE framing tests passed (synthetic bytes only).
+<end of output>
+Test time =   0.11 sec
+----------------------------------------------------------
+Test Passed.
+"matching_engine_itch_binary_reader" end time: Dec 07 21:07 ¶«¾©±ê×¼Ê±¼ä
+"matching_engine_itch_binary_reader" time elapsed: 00:00:00
+----------------------------------------------------------
+
+23/44 Testing: matching_engine_itch50_decoder
+23/44 Test: matching_engine_itch50_decoder
+Command: "D:/Low-Latency-Matching-Engine-Engineering/build/s2a-20261207-release-on/matching_engine_itch50_decoder_tests.exe"
+Directory: D:/Low-Latency-Matching-Engine-Engineering/build/s2a-20261207-release-on
+"matching_engine_itch50_decoder" start time: Dec 07 21:07 ¶«¾©±ê×¼Ê±¼ä
+Output:
+----------------------------------------------------------
+ITCH 5.0 core decoder tests passed (synthetic only; 22 typed historical wire kinds)
+<end of output>
+Test time =   0.12 sec
+----------------------------------------------------------
+Test Passed.
+"matching_engine_itch50_decoder" end time: Dec 07 21:07 ¶«¾©±ê×¼Ê±¼ä
+"matching_engine_itch50_decoder" time elapsed: 00:00:00
+----------------------------------------------------------
+
+24/44 Testing: matching_engine_market_data_book_native
+24/44 Test: matching_engine_market_data_book_native
+Command: "D:/Low-Latency-Matching-Engine-Engineering/build/s2a-20261207-release-on/matching_engine_market_data_book_native_tests.exe"
+Directory: D:/Low-Latency-Matching-Engine-Engineering/build/s2a-20261207-release-on
+"matching_engine_market_data_book_native" start time: Dec 07 21:07 ¶«¾©±ê×¼Ê±¼ä
+Output:
+----------------------------------------------------------
+MarketDataBook native lifecycle tests passed
+<end of output>
+Test time =   0.06 sec
+----------------------------------------------------------
+Test Passed.
+"matching_engine_market_data_book_native" end time: Dec 07 21:07 ¶«¾©±ê×¼Ê±¼ä
+"matching_engine_market_data_book_native" time elapsed: 00:00:00
+----------------------------------------------------------
+
+25/44 Testing: matching_engine_itch_book_rebuilder
+25/44 Test: matching_engine_itch_book_rebuilder
+Command: "D:/Low-Latency-Matching-Engine-Engineering/build/s2a-20261207-release-on/matching_engine_itch_book_rebuilder_tests.exe"
+Directory: D:/Low-Latency-Matching-Engine-Engineering/build/s2a-20261207-release-on
+"matching_engine_itch_book_rebuilder" start time: Dec 07 21:07 ¶«¾©±ê×¼Ê±¼ä
+Output:
+----------------------------------------------------------
+Native ITCH book reconstruction tests passed (synthetic bytes only).
+<end of output>
+Test time =   0.14 sec
+----------------------------------------------------------
+Test Passed.
+"matching_engine_itch_book_rebuilder" end time: Dec 07 21:07 ¶«¾©±ê×¼Ê±¼ä
+"matching_engine_itch_book_rebuilder" time elapsed: 00:00:00
+----------------------------------------------------------
+
+26/44 Testing: matching_engine_itch50_metadata_decoder
+26/44 Test: matching_engine_itch50_metadata_decoder
+Command: "D:/Low-Latency-Matching-Engine-Engineering/build/s2a-20261207-release-on/matching_engine_itch50_metadata_decoder_tests.exe"
+Directory: D:/Low-Latency-Matching-Engine-Engineering/build/s2a-20261207-release-on
+"matching_engine_itch50_metadata_decoder" start time: Dec 07 21:07 ¶«¾©±ê×¼Ê±¼ä
+Output:
+----------------------------------------------------------
+ITCH 5.0 historical metadata decoder tests passed (synthetic bytes only; nine metadata kinds)
+<end of output>
+Test time =   0.13 sec
+----------------------------------------------------------
+Test Passed.
+"matching_engine_itch50_metadata_decoder" end time: Dec 07 21:07 ¶«¾©±ê×¼Ê±¼ä
+"matching_engine_itch50_metadata_decoder" time elapsed: 00:00:00
+----------------------------------------------------------
+
+27/44 Testing: matching_engine_itch_metadata_session
+27/44 Test: matching_engine_itch_metadata_session
+Command: "D:/Low-Latency-Matching-Engine-Engineering/build/s2a-20261207-release-on/matching_engine_itch_metadata_session_tests.exe"
+Directory: D:/Low-Latency-Matching-Engine-Engineering/build/s2a-20261207-release-on
+"matching_engine_itch_metadata_session" start time: Dec 07 21:07 ¶«¾©±ê×¼Ê±¼ä
+Output:
+----------------------------------------------------------
+ITCH metadata session tests passed (synthetic only; all 22 historical wire kinds).
+<end of output>
+Test time =   0.24 sec
+----------------------------------------------------------
+Test Passed.
+"matching_engine_itch_metadata_session" end time: Dec 07 21:07 ¶«¾©±ê×¼Ê±¼ä
+"matching_engine_itch_metadata_session" time elapsed: 00:00:00
+----------------------------------------------------------
+
+28/44 Testing: matching_engine_itch_trade_ledger
+28/44 Test: matching_engine_itch_trade_ledger
+Command: "D:/Low-Latency-Matching-Engine-Engineering/build/s2a-20261207-release-on/matching_engine_itch_trade_ledger_tests.exe"
+Directory: D:/Low-Latency-Matching-Engine-Engineering/build/s2a-20261207-release-on
+"matching_engine_itch_trade_ledger" start time: Dec 07 21:07 ¶«¾©±ê×¼Ê±¼ä
+Output:
+----------------------------------------------------------
+ITCH trade ledger tests passed (synthetic reports only; E/C/P breaks, Q report-only).
+<end of output>
+Test time =   0.07 sec
+----------------------------------------------------------
+Test Passed.
+"matching_engine_itch_trade_ledger" end time: Dec 07 21:07 ¶«¾©±ê×¼Ê±¼ä
+"matching_engine_itch_trade_ledger" time elapsed: 00:00:00
+----------------------------------------------------------
+
+29/44 Testing: matching_engine_itch_session_validation
+29/44 Test: matching_engine_itch_session_validation
+Command: "D:/Low-Latency-Matching-Engine-Engineering/build/s2a-20261207-release-on/matching_engine_itch_session_validation_tests.exe"
+Directory: D:/Low-Latency-Matching-Engine-Engineering/build/s2a-20261207-release-on
+"matching_engine_itch_session_validation" start time: Dec 07 21:07 ¶«¾©±ê×¼Ê±¼ä
+Output:
+----------------------------------------------------------
+ITCH session date and intraday timestamp validation tests passed (synthetic only).
+<end of output>
+Test time =   0.08 sec
+----------------------------------------------------------
+Test Passed.
+"matching_engine_itch_session_validation" end time: Dec 07 21:07 ¶«¾©±ê×¼Ê±¼ä
+"matching_engine_itch_session_validation" time elapsed: 00:00:00
+----------------------------------------------------------
+
+30/44 Testing: matching_engine_itch_report_session
+30/44 Test: matching_engine_itch_report_session
+Command: "D:/Low-Latency-Matching-Engine-Engineering/build/s2a-20261207-release-on/matching_engine_itch_report_session_tests.exe"
+Directory: D:/Low-Latency-Matching-Engine-Engineering/build/s2a-20261207-release-on
+"matching_engine_itch_report_session" start time: Dec 07 21:07 ¶«¾©±ê×¼Ê±¼ä
+Output:
+----------------------------------------------------------
+ITCH report/session validation tests passed (synthetic bytes only; seven groups).
+<end of output>
+Test time =   0.10 sec
+----------------------------------------------------------
+Test Passed.
+"matching_engine_itch_report_session" end time: Dec 07 21:07 ¶«¾©±ê×¼Ê±¼ä
+"matching_engine_itch_report_session" time elapsed: 00:00:00
+----------------------------------------------------------
+
+31/44 Testing: matching_engine_itch_inspect
+31/44 Test: matching_engine_itch_inspect
+Command: "D:/Low-Latency-Matching-Engine-Engineering/build/s2a-20261207-release-on/matching_engine_itch_inspect_tests.exe"
+Directory: D:/Low-Latency-Matching-Engine-Engineering/build/s2a-20261207-release-on
+"matching_engine_itch_inspect" start time: Dec 07 21:07 ¶«¾©±ê×¼Ê±¼ä
+Output:
+----------------------------------------------------------
+Offline ITCH inspector tests passed (gzip enabled; synthetic temporary files only).
+<end of output>
+Test time =   0.32 sec
+----------------------------------------------------------
+Test Passed.
+"matching_engine_itch_inspect" end time: Dec 07 21:07 ¶«¾©±ê×¼Ê±¼ä
+"matching_engine_itch_inspect" time elapsed: 00:00:00
+----------------------------------------------------------
+
+32/44 Testing: matching_engine_itch_inspect_help
+32/44 Test: matching_engine_itch_inspect_help
+Command: "D:/Low-Latency-Matching-Engine-Engineering/build/s2a-20261207-release-on/matching_engine_itch_inspect.exe" "--help"
+Directory: D:/Low-Latency-Matching-Engine-Engineering/build/s2a-20261207-release-on
+"matching_engine_itch_inspect_help" start time: Dec 07 21:07 ¶«¾©±ê×¼Ê±¼ä
+Output:
+----------------------------------------------------------
+Usage: matching_engine_itch_inspect --input FILE --date YYYY-MM-DD
+       --authorized-local-use [--max-reports N]
+       [--reject-time-regressions] [--allow-missing-system-phases]
+       [--compression auto|none|gzip] [--expected-sha256 HEX]
+       [--max-input-bytes N] [--max-decoded-bytes N] [--max-gzip-members N]
+Single-pass source SHA-256; no downloads or extracted output files.
+gzip_support=enabled
+Date is caller-supplied; authorization flag does not grant rights.
+<end of output>
+Test time =   0.10 sec
+----------------------------------------------------------
+Test Passed.
+"matching_engine_itch_inspect_help" end time: Dec 07 21:07 ¶«¾©±ê×¼Ê±¼ä
+"matching_engine_itch_inspect_help" time elapsed: 00:00:00
+----------------------------------------------------------
+
+33/44 Testing: matching_engine_sha256
+33/44 Test: matching_engine_sha256
+Command: "D:/Low-Latency-Matching-Engine-Engineering/build/s2a-20261207-release-on/matching_engine_sha256_tests.exe"
+Directory: D:/Low-Latency-Matching-Engine-Engineering/build/s2a-20261207-release-on
+"matching_engine_sha256" start time: Dec 07 21:07 ¶«¾©±ê×¼Ê±¼ä
+Output:
+----------------------------------------------------------
+Streaming SHA-256 tests passed (RFC6234 KATs and synthetic byte boundaries only).
+<end of output>
+Test time =   0.14 sec
+----------------------------------------------------------
+Test Passed.
+"matching_engine_sha256" end time: Dec 07 21:07 ¶«¾©±ê×¼Ê±¼ä
+"matching_engine_sha256" time elapsed: 00:00:00
+----------------------------------------------------------
+
+34/44 Testing: matching_engine_streaming_gzip
+34/44 Test: matching_engine_streaming_gzip
+Command: "D:/Low-Latency-Matching-Engine-Engineering/build/s2a-20261207-release-on/matching_engine_streaming_gzip_tests.exe"
+Directory: D:/Low-Latency-Matching-Engine-Engineering/build/s2a-20261207-release-on
+"matching_engine_streaming_gzip" start time: Dec 07 21:07 ¶«¾©±ê×¼Ê±¼ä
+Output:
+----------------------------------------------------------
+Streaming gzip tests passed (zlib enabled; synthetic/literal gzip only; seven groups).
+<end of output>
+Test time =   0.38 sec
+----------------------------------------------------------
+Test Passed.
+"matching_engine_streaming_gzip" end time: Dec 07 21:07 ¶«¾©±ê×¼Ê±¼ä
+"matching_engine_streaming_gzip" time elapsed: 00:00:00
+----------------------------------------------------------
+
+35/44 Testing: matching_engine_itch_verified_input
+35/44 Test: matching_engine_itch_verified_input
+Command: "D:/Low-Latency-Matching-Engine-Engineering/build/s2a-20261207-release-on/matching_engine_itch_verified_input_tests.exe"
+Directory: D:/Low-Latency-Matching-Engine-Engineering/build/s2a-20261207-release-on
+"matching_engine_itch_verified_input" start time: Dec 07 21:07 ¶«¾©±ê×¼Ê±¼ä
+Output:
+----------------------------------------------------------
+Verified ITCH source input tests passed (synthetic only; raw SHA and gzip enabled).
+<end of output>
+Test time =   0.10 sec
+----------------------------------------------------------
+Test Passed.
+"matching_engine_itch_verified_input" end time: Dec 07 21:07 ¶«¾©±ê×¼Ê±¼ä
+"matching_engine_itch_verified_input" time elapsed: 00:00:00
+----------------------------------------------------------
+
+36/44 Testing: matching_engine_native_allocation
+36/44 Test: matching_engine_native_allocation
+Command: "D:/Low-Latency-Matching-Engine-Engineering/build/s2a-20261207-release-on/matching_engine_native_allocation_tests.exe"
+Directory: D:/Low-Latency-Matching-Engine-Engineering/build/s2a-20261207-release-on
+"matching_engine_native_allocation" start time: Dec 07 21:07 ¶«¾©±ê×¼Ê±¼ä
+Output:
+----------------------------------------------------------
+MarketDataBook native allocation tests passed: scans=20 injected_failures=38 growth_order_count=8 ordinary_replace_allocations=1 growth_replace_allocations=2
+Native ITCH session allocation tests passed: scans=3 injected_failures=16
+Participant metadata allocation tests passed: scans=1 injected_failures=1 existing_update_allocations=0
+Correlated execution allocation tests passed: scans=1 injected_failures=1 valid_break_allocations=0
+Allocator replacements are executable-local; this is not a global ASan/allocation-coverage claim.
+<end of output>
+Test time =   0.09 sec
+----------------------------------------------------------
+Test Passed.
+"matching_engine_native_allocation" end time: Dec 07 21:07 ¶«¾©±ê×¼Ê±¼ä
+"matching_engine_native_allocation" time elapsed: 00:00:00
+----------------------------------------------------------
+
+37/44 Testing: matching_engine_public_feed
+37/44 Test: matching_engine_public_feed
+Command: "D:/Low-Latency-Matching-Engine-Engineering/build/s2a-20261207-release-on/matching_engine_public_feed_tests.exe"
+Directory: D:/Low-Latency-Matching-Engine-Engineering/build/s2a-20261207-release-on
+"matching_engine_public_feed" start time: Dec 07 21:07 ¶«¾©±ê×¼Ê±¼ä
+Output:
+----------------------------------------------------------
+Public feed publisher tests passed
+<end of output>
+Test time =   0.13 sec
+----------------------------------------------------------
+Test Passed.
+"matching_engine_public_feed" end time: Dec 07 21:07 ¶«¾©±ê×¼Ê±¼ä
+"matching_engine_public_feed" time elapsed: 00:00:00
+----------------------------------------------------------
+
+38/44 Testing: matching_engine_committed_handoff
+38/44 Test: matching_engine_committed_handoff
+Command: "D:/Low-Latency-Matching-Engine-Engineering/build/s2a-20261207-release-on/matching_engine_committed_handoff_tests.exe"
+Directory: D:/Low-Latency-Matching-Engine-Engineering/build/s2a-20261207-release-on
+"matching_engine_committed_handoff" start time: Dec 07 21:07 ¶«¾©±ê×¼Ê±¼ä
+Output:
+----------------------------------------------------------
+Committed handoff tests passed
+<end of output>
+Test time =   0.08 sec
+----------------------------------------------------------
+Test Passed.
+"matching_engine_committed_handoff" end time: Dec 07 21:07 ¶«¾©±ê×¼Ê±¼ä
+"matching_engine_committed_handoff" time elapsed: 00:00:00
+----------------------------------------------------------
+
+39/44 Testing: matching_engine_public_feed_benchmark
+39/44 Test: matching_engine_public_feed_benchmark
+Command: "D:/Low-Latency-Matching-Engine-Engineering/build/s2a-20261207-release-on/matching_engine_public_feed_benchmark_tests.exe"
+Directory: D:/Low-Latency-Matching-Engine-Engineering/build/s2a-20261207-release-on
+"matching_engine_public_feed_benchmark" start time: Dec 07 21:07 ¶«¾©±ê×¼Ê±¼ä
+Output:
+----------------------------------------------------------
+Public feed benchmark fixture tests passed
+<end of output>
+Test time =   1.87 sec
+----------------------------------------------------------
+Test Passed.
+"matching_engine_public_feed_benchmark" end time: Dec 07 21:07 ¶«¾©±ê×¼Ê±¼ä
+"matching_engine_public_feed_benchmark" time elapsed: 00:00:01
+----------------------------------------------------------
+
+40/44 Testing: matching_engine_capacity_metrics
+40/44 Test: matching_engine_capacity_metrics
+Command: "D:/Low-Latency-Matching-Engine-Engineering/build/s2a-20261207-release-on/matching_engine_capacity_metrics_tests.exe"
+Directory: D:/Low-Latency-Matching-Engine-Engineering/build/s2a-20261207-release-on
+"matching_engine_capacity_metrics" start time: Dec 07 21:07 ¶«¾©±ê×¼Ê±¼ä
+Output:
+----------------------------------------------------------
+Capacity metrics tests passed
+<end of output>
+Test time =   0.12 sec
+----------------------------------------------------------
+Test Passed.
+"matching_engine_capacity_metrics" end time: Dec 07 21:07 ¶«¾©±ê×¼Ê±¼ä
+"matching_engine_capacity_metrics" time elapsed: 00:00:00
+----------------------------------------------------------
+
+41/44 Testing: matching_engine_risk_engine
+41/44 Test: matching_engine_risk_engine
+Command: "D:/Low-Latency-Matching-Engine-Engineering/build/s2a-20261207-release-on/matching_engine_risk_engine_tests.exe"
+Directory: D:/Low-Latency-Matching-Engine-Engineering/build/s2a-20261207-release-on
+"matching_engine_risk_engine" start time: Dec 07 21:07 ¶«¾©±ê×¼Ê±¼ä
+Output:
+----------------------------------------------------------
+position MAX-1 plus BUY 2: accepted=0
+Full-width position boundaries passed: 24 cases
+Exact price deviation passed: 15 extremes + 9150 small oracle cases
+MIN position exposure passed: pre/post bind
+Pending position passed: 24786 small oracle + 4 full-width cases
+Aggregate import passed: BUY/SELL overflow + exact maximum + rebind
+Aggregate callback failure passed: observer unavailable + engine FAILED
+Risk engine tests passed
+<end of output>
+Test time =   0.09 sec
+----------------------------------------------------------
+Test Passed.
+"matching_engine_risk_engine" end time: Dec 07 21:07 ¶«¾©±ê×¼Ê±¼ä
+"matching_engine_risk_engine" time elapsed: 00:00:00
+----------------------------------------------------------
+
+42/44 Testing: matching_engine_order_types
+42/44 Test: matching_engine_order_types
+Command: "D:/Low-Latency-Matching-Engine-Engineering/build/s2a-20261207-release-on/matching_engine_order_type_tests.exe"
+Directory: D:/Low-Latency-Matching-Engine-Engineering/build/s2a-20261207-release-on
+"matching_engine_order_types" start time: Dec 07 21:07 ¶«¾©±ê×¼Ê±¼ä
+Output:
+----------------------------------------------------------
+Order type tests passed
+<end of output>
+Test time =   0.13 sec
+----------------------------------------------------------
+Test Passed.
+"matching_engine_order_types" end time: Dec 07 21:07 ¶«¾©±ê×¼Ê±¼ä
+"matching_engine_order_types" time elapsed: 00:00:00
+----------------------------------------------------------
+
+43/44 Testing: matching_engine_demo_integration
+43/44 Test: matching_engine_demo_integration
+Command: "D:/Low-Latency-Matching-Engine-Engineering/build/s2a-20261207-release-on/matching_engine_demo.exe"
+Directory: D:/Low-Latency-Matching-Engine-Engineering/build/s2a-20261207-release-on
+"matching_engine_demo_integration" start time: Dec 07 21:07 ¶«¾©±ê×¼Ê±¼ä
+Output:
+----------------------------------------------------------
+â•”â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•—
+â•‘   DETERMINISTIC MATCHING ENGINE  â•‘
+â•šâ•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+
+========== SCENARIO 1: Building Order Book ==========
+
+ğŸ“ Adding sell orders...
+   [Book State] Bid: -  |  Ask: 100.00
+
+ğŸ“ Adding buy orders...
+   [Book State] Bid: 99.50  |  Ask: 100.00
+
+========== SCENARIO 2: Aggressive Order ==========
+
+ğŸ’¥ Aggressive buy order (sweeps multiple levels)...
+   [Book State] Bid: 99.50  |  Ask: 101.00
+
+========== SCENARIO 3: Order Cancellation ==========
+
+ğŸ—‘ï¸  Cancelling order ID 4 (Buy @ 99.00)...
+   [Book State] Bid: 99.50  |  Ask: 101.00
+
+========== EVENT LOG ==========
+Total events: 9
+
+Recent events:
+  ORDER_RESTED,5,0,5,BUY,995000,35,35,5
+  TRADE,6,0,3,6,1000000,20
+  TRADE,6,1,2,6,1005000,30
+  TRADE,6,2,1,6,1010000,30
+  ORDER_CANCELLED,7,0,4,BUY,990000,40,4
+
+========== DETERMINISTIC REPLAY ==========
+
+ğŸ’¾ Saving event log...
+âœ“ Saved to matching_engine.log
+
+ğŸ”„ Replaying from log...
+
+âœ… Replay verification: PASSED
+
+âœ¨ Demonstration complete!
+
+Key Features Demonstrated:
+  âœ“ Price-time priority (FIFO)
+  âœ“ Multi-level order sweeping
+  âœ“ Fast order cancellation (O(1) unlink)
+  âœ“ Pre-allocated order objects with event logging
+  âœ“ Deterministic command replay
+<end of output>
+Test time =   0.06 sec
+----------------------------------------------------------
+Test Passed.
+"matching_engine_demo_integration" end time: Dec 07 21:07 ¶«¾©±ê×¼Ê±¼ä
+"matching_engine_demo_integration" time elapsed: 00:00:00
+----------------------------------------------------------
+
+44/44 Testing: matching_engine_v2_demo_integration
+44/44 Test: matching_engine_v2_demo_integration
+Command: "D:/Low-Latency-Matching-Engine-Engineering/build/s2a-20261207-release-on/matching_engine_v2_demo.exe"
+Directory: D:/Low-Latency-Matching-Engine-Engineering/build/s2a-20261207-release-on
+"matching_engine_v2_demo_integration" start time: Dec 07 21:07 ¶«¾©±ê×¼Ê±¼ä
+Output:
+----------------------------------------------------------
+Public feed: instruments=3 applied=5 pending_bytes=0 result=PASS
+=== Trading System Monitor ===
+Global: orders=4 trades=1 cancels=1 rejects=0 volume=40 avg_latency_ns=7340.00 max_latency_ns=13000 data_warnings=0 data_errors=0 dropped_logs=0 accepted_logs=75 written_logs=75 failed_logs=0 logger_health=STOPPED
+AAPL: orders=2 trades=1 cancels=1 rejects=0 volume=40 avg_latency_ns=10133.33 max_latency_ns=13000
+TSLA: orders=1 trades=0 cancels=0 rejects=0 volume=0 avg_latency_ns=3400.00 max_latency_ns=3400
+NVDA: orders=1 trades=0 cancels=0 rejects=0 volume=0 avg_latency_ns=2900.00 max_latency_ns=2900
+Replay: commands=5 expected_trades=1 actual_trades=1 result=PASS
+Market data: generated=60 published=60 rejected=0
+Files: synthetic_market_data.csv, trading_v2.journal.csv, trading_v2.audit.csv, trading_v2_async.log
+<end of output>
+Test time =   0.09 sec
+----------------------------------------------------------
+Test Passed.
+"matching_engine_v2_demo_integration" end time: Dec 07 21:07 ¶«¾©±ê×¼Ê±¼ä
+"matching_engine_v2_demo_integration" time elapsed: 00:00:00
+----------------------------------------------------------
+
+End testing: Dec 07 21:07 ¶«¾©±ê×¼Ê±¼ä

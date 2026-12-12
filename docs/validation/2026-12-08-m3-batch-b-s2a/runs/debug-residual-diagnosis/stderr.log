@@ -1,0 +1,51 @@
+iterator_debug=2
+RUN test_price_ladder_validation_and_recoverable_oom()
+RUN test_store_returns_acquired_level_when_map_allocation_fails()
+RUN test_new_level_failure_cleans_unlinked_order_and_fails_closed()
+RUN test_partial_match_failure_keeps_trades_but_not_orphaned_aggressive_order()
+RUN test_cached_level_insert_and_cancel_do_not_allocate()
+RUN test_partial_failure_preserves_unrelated_resting_orders()
+RUN test_maximum_ioc_batch_and_backpressure_use_reserved_storage()
+RUN test_order_pool_operations_and_move_do_not_allocate()
+RUN test_order_pool_construction_oom_releases_resources()
+RUN test_order_pool_repeated_move_lifetime_does_not_allocate()
+RUN test_logger_enqueue_allocation_failure_is_reported_without_throwing()
+RUN test_feed_encoder_success_uses_only_fixed_storage()
+RUN test_consumer_add_allocation_failures_roll_back()
+RUN test_consumer_gateway_allocation_exceptions_fail_closed()
+RUN test_consumer_checkpoint_allocation_failures_are_transactional()
+ALLOCATION_TERMINATE hit=1 attempts=3 remaining=0
+exception=std::bad_alloc (class std::bad_alloc)
+stage=test_consumer_checkpoint_allocation_failures_are_transactional() frames=32
+00 p01_stack [D:\Low-Latency-Matching-Engine-Engineering\build\m3-batch-b-exception-contract-evidence\stack_diagnostic.hpp:24]
+01 <lambda_e798c4e45fa9322170e9ef676484e6cf>::operator() [D:\Low-Latency-Matching-Engine-Engineering\build\m3-batch-b-exception-contract-evidence\s2a-20261207\allocation_suite_probe.cpp:13]
+02 <lambda_e798c4e45fa9322170e9ef676484e6cf>::<lambda_invoker_cdecl> [D:\Low-Latency-Matching-Engine-Engineering\build\m3-batch-b-exception-contract-evidence\s2a-20261207\allocation_suite_probe.cpp:14]
+03 terminate
+04 unresolved=00007FFCF6D6200D
+05 unresolved=00007FFCF6D62CBA
+06 unresolved=00007FFCF6D62D4A
+07 _CxxFrameHandler4
+08 _chkstk
+09 RtlWow64GetCurrentMachine
+10 RtlRaiseException
+11 RaiseException
+12 CxxThrowException
+13 allocation_fault::checkpoint [D:\Low-Latency-Matching-Engine-Engineering\tests\allocation_failure_tests.cpp:50]
+14 allocation_fault::allocate [D:\Low-Latency-Matching-Engine-Engineering\tests\allocation_failure_tests.cpp:55]
+15 operator new [D:\Low-Latency-Matching-Engine-Engineering\tests\allocation_failure_tests.cpp:95]
+16 std::_Default_allocate_traits::_Allocate [D:\���Ե�vs2022\VC\Tools\MSVC\14.44.35207\include\xmem:137]
+17 std::_Allocate<16,std::_Default_allocate_traits> [D:\���Ե�vs2022\VC\Tools\MSVC\14.44.35207\include\xmem:258]
+18 std::allocator<std::_Container_proxy>::allocate [D:\���Ե�vs2022\VC\Tools\MSVC\14.44.35207\include\xmem:991]
+19 std::_Container_base12::_Alloc_proxy<std::allocator<std::_Container_proxy> > [D:\���Ե�vs2022\VC\Tools\MSVC\14.44.35207\include\xmem:1220]
+20 std::vector<MarketDataBook,std::allocator<MarketDataBook> >::vector<MarketDataBook,std::allocator<MarketDataBook> > [D:\���Ե�vs2022\VC\Tools\MSVC\14.44.35207\include\vec:671]
+21 MarketDataGateway::restore_checkpoint [D:\Low-Latency-Matching-Engine-Engineering\src\market_data_gateway.hpp:109]
+22 <lambda_fc28b5aef0ca5fc2e5173484858eb2dc>::operator() [D:\Low-Latency-Matching-Engine-Engineering\tests\allocation_failure_tests.cpp:668]
+23 allocation_fault::inject<<lambda_fc28b5aef0ca5fc2e5173484858eb2dc> > [D:\Low-Latency-Matching-Engine-Engineering\tests\allocation_failure_tests.cpp:87]
+24 `anonymous namespace'::test_consumer_checkpoint_allocation_failures_are_transactional [D:\Low-Latency-Matching-Engine-Engineering\tests\allocation_failure_tests.cpp:667]
+25 main [D:\Low-Latency-Matching-Engine-Engineering\build\m3-batch-b-exception-contract-evidence\s2a-20261207\allocation_suite_probe.cpp:30]
+26 invoke_main [D:\a\_work\1\s\src\vctools\crt\vcstartup\src\startup\exe_common.inl:79]
+27 __scrt_common_main_seh [D:\a\_work\1\s\src\vctools\crt\vcstartup\src\startup\exe_common.inl:288]
+28 __scrt_common_main [D:\a\_work\1\s\src\vctools\crt\vcstartup\src\startup\exe_common.inl:331]
+29 mainCRTStartup [D:\a\_work\1\s\src\vctools\crt\vcstartup\src\startup\exe_main.cpp:17]
+30 BaseThreadInitThunk
+31 RtlUserThreadStart
