@@ -1,0 +1,126 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="Win32-ninja"
+	tests="11"
+	failures="0"
+	disabled="0"
+	skipped="0"
+	hostname="oink"
+	time="8"
+	timestamp="2026-12-16T13:41:46"
+	>
+	<testcase name="matching_engine_unit" classname="matching_engine_unit" time="5.72811" status="run">
+		<properties/>
+		<system-out>╔════════════════════════════════════════════════════════════╗
+║              UNIT TEST SUITE                               ║
+╚════════════════════════════════════════════════════════════╝
+
+Running Matching Engine Test Suite...
+
+Test 1: Simple Fill... Passed
+Test 2: Partial Fill... Passed
+Test 3: Multi-Level Sweep... Passed
+Test 4: Cancel Order... Passed
+Test 5: Price-Time Priority... Passed
+Test 6: Invariants... Passed
+Test 7: Replay Determinism... Passed
+Test 8: Empty Book Edge Case... Passed
+Test 9: Crossed Order Prevention... Passed
+Test 10: Input Validation... Passed
+Test 11: Duplicate Order ID... Passed
+Test 12: Command/EngineEvent Sequences... Passed
+Test: Deterministic Command Sequence... Passed
+Test 12: Pool Exhaustion... Passed
+Test 13: Price Ladder Fa...
+[This part of the test output was removed since it exceeds the threshold of 1024 bytes.]
+</system-out>
+	</testcase>
+	<testcase name="matching_engine_snapshot" classname="matching_engine_snapshot" time="0.178538" status="run">
+		<properties/>
+		<system-out>All snapshot tests passed
+</system-out>
+	</testcase>
+	<testcase name="matching_engine_market_manager" classname="matching_engine_market_manager" time="0.124663" status="run">
+		<properties/>
+		<system-out>MarketManager tests passed
+</system-out>
+	</testcase>
+	<testcase name="matching_engine_journal_replay" classname="matching_engine_journal_replay" time="0.268829" status="run">
+		<properties/>
+		<system-out>audit export: stream_failed=1 error_reported=1
+Audit CSV golden passed: 9 lifecycle records, owned/borrowed, empty header
+Audit write failures passed: 12 cases; failed sink retained; healthy re-export/continued lifecycle
+Audit flush failures passed: 4 cases; complete bytes do not imply successful export
+Audit filename failures passed: directory/missing parent, subsequent export succeeds
+Journal, audit and replay tests passed
+</system-out>
+	</testcase>
+	<testcase name="matching_engine_allocation_failure" classname="matching_engine_allocation_failure" time="0.0980612" status="run">
+		<properties/>
+		<system-out>ladder validation allocations=0; construction OOM caught; restore OOM unpublished; FIFO/trades valid
+ordinary_store less capacity=0 failpoints=1 resources=1/1
+ordinary_store less capacity=2 failpoints=1 resources=1/1
+ordinary_store less capacity=8 failpoints=1 resources=1/1
+ordinary_store greater capacity=0 failpoints=1 resources=1/1
+ordinary_store greater capacity=2 failpoints=1 resources=1/1
+ordinary_store greater capacity=8 failpoints=1 resources=1/1
+ordinary_level_pool failpoints=0 resources=0/0
+ordinary_level_pool failpoints=3 resources=3/3
+ordinary_level_pool failpoints=3 resources=3/3
+ordinary_book failpoints=5 resources=5/5
+ordinary_book failpoints=6 resources=6/6
+ordinary_book failpoints=11 resources=11/11
+ordinary_book failpoints=12 resources=12/12
+ordinary_callers constructor_points=13 snapshot_preconstructor_prefix=9, no publication; retry valid
+new_level side=BUY record=1 indexed=0 free_levels=4
+new_level side=BUY record=0 indexed=0 free_levels=4
+new_level side=SELL record=1 indexed=0 free_levels...
+[This part of the test output was removed since it exceeds the threshold of 1024 bytes.]
+</system-out>
+	</testcase>
+	<testcase name="matching_engine_order_pool" classname="matching_engine_order_pool" time="0.0939453" status="run">
+		<properties/>
+		<system-out>duplicate return: free=1 capacity=2
+foreign return: free=0 capacity=1
+Empty/capacity/LIFO passed: capacities 0..8
+Invalid returns ignored: null/stack/interior/one-past
+Pool move passed: live pointers preserved, sources empty
+Partial construction: 8 element failures, no live objects lost
+Unique lifetime: source-first destruction, empty/live repeated moves, zero T moves
+Slot reuse passed: 500 rounds, 3500 activations
+Book move passed: match/cancel/refill/snapshot
+Order pool tests passed
+</system-out>
+	</testcase>
+	<testcase name="matching_engine_feed_gateway" classname="matching_engine_feed_gateway" time="0.118663" status="run">
+		<properties/>
+		<system-out>Feed gateway tests passed
+</system-out>
+	</testcase>
+	<testcase name="matching_engine_market_data_book_native" classname="matching_engine_market_data_book_native" time="0.148338" status="run">
+		<properties/>
+		<system-out>MarketDataBook native lifecycle tests passed
+</system-out>
+	</testcase>
+	<testcase name="matching_engine_itch_book_rebuilder" classname="matching_engine_itch_book_rebuilder" time="0.798872" status="run">
+		<properties/>
+		<system-out>Native ITCH book reconstruction tests passed (synthetic bytes only).
+</system-out>
+	</testcase>
+	<testcase name="matching_engine_native_allocation" classname="matching_engine_native_allocation" time="0.140872" status="run">
+		<properties/>
+		<system-out>first directory raw=8 proxy=0 rollback=8
+second directory raw=8 proxy=0 rollback=8
+Second directory: failures=8 original book and indexes intact
+MarketDataBook native allocation tests passed: scans=20 injected_failures=38 growth_order_count=8 ordinary_replace_allocations=1 growth_replace_allocations=2
+Native ITCH session allocation tests passed: scans=3 injected_failures=16
+Participant metadata allocation tests passed: scans=1 injected_failures=1 existing_update_allocations=0
+Correlated execution allocation tests passed: scans=1 injected_failures=1 valid_break_allocations=0
+Allocator replacements are executable-local; this is not a global ASan/allocation-coverage claim.
+</system-out>
+	</testcase>
+	<testcase name="matching_engine_public_feed" classname="matching_engine_public_feed" time="0.159143" status="run">
+		<properties/>
+		<system-out>Public feed publisher tests passed
+</system-out>
+	</testcase>
+</testsuite>

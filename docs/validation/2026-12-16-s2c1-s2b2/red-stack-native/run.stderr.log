@@ -1,0 +1,51 @@
+iterator_debug=2
+NATIVE_TERMINATE hit=1 attempts=6 remaining=0 book_scans=20 session_scans=0
+exception=std::bad_alloc (class std::bad_alloc)
+stage=p01_original_native_main (unchanged test body) frames=47
+00 p01_stack [D:\Low-Latency-Matching-Engine-Engineering\build\m3-batch-b-exception-contract-evidence\stack_diagnostic.hpp:24]
+01 <lambda_d32e09701771d34b0f23fba17355c982>::operator() [D:\Low-Latency-Matching-Engine-Engineering\build\m3-batch-b-exception-contract-evidence\native_suite_probe.cpp:14]
+02 <lambda_d32e09701771d34b0f23fba17355c982>::<lambda_invoker_cdecl> [D:\Low-Latency-Matching-Engine-Engineering\build\m3-batch-b-exception-contract-evidence\native_suite_probe.cpp:15]
+03 terminate
+04 unresolved=00007FFCBC6D200D
+05 unresolved=00007FFCBC6D2CBA
+06 unresolved=00007FFCBC6D2D4A
+07 _CxxFrameHandler4
+08 _chkstk
+09 RtlWow64GetCurrentMachine
+10 RtlRaiseException
+11 RaiseException
+12 CxxThrowException
+13 native_book_fault::checkpoint [D:\Low-Latency-Matching-Engine-Engineering\tests\market_data_book_native_allocation_tests.cpp:31]
+14 native_book_fault::allocate [D:\Low-Latency-Matching-Engine-Engineering\tests\market_data_book_native_allocation_tests.cpp:36]
+15 operator new [D:\Low-Latency-Matching-Engine-Engineering\tests\market_data_book_native_allocation_tests.cpp:75]
+16 std::_Default_allocate_traits::_Allocate [D:\新言的vs2022\VC\Tools\MSVC\14.44.35207\include\xmem:137]
+17 std::_Allocate<16,std::_Default_allocate_traits> [D:\新言的vs2022\VC\Tools\MSVC\14.44.35207\include\xmem:258]
+18 std::allocator<std::_Container_proxy>::allocate [D:\新言的vs2022\VC\Tools\MSVC\14.44.35207\include\xmem:991]
+19 std::_Container_base12::_Alloc_proxy<std::allocator<std::_Container_proxy> > [D:\新言的vs2022\VC\Tools\MSVC\14.44.35207\include\xmem:1220]
+20 std::_Hash_vec<std::allocator<std::_List_unchecked_iterator<std::_List_val<std::_List_simple_types<std::pair<unsigned __int64 const ,MarketDataOrder> > > > > >::_Hash_vec<std::allocator<std::_List_unchecked_iterator<std::_List_val<std::_List_simple_types<std::pair<unsigned __int64 const ,MarketDataOrder> > > > > ><std::allocator<std::pair<unsigned __int64 const ,MarketDataOrder> > const &,0> [D:\新言的vs2022\VC\Tools\MSVC\14.44.35207\include\xh:261]
+21 std::_Hash<std::_Umap_traits<unsigned __int64,MarketDataOrder,std::_Uhash_compare<unsigned __int64,std::hash<unsigned __int64>,std::equal_to<unsigned __int64> >,std::allocator<std::pair<unsigned __int64 const ,MarketDataOrder> >,0> >::_Hash<std::_Umap_traits<unsigned __int64,MarketDataOrder,std::_Uhash_compare<unsigned __int64,std::hash<unsigned __int64>,std::equal_to<unsigned __int64> >,std::allocator<std::pair<unsigned __int64 const ,MarketDataOrder> >,0> > [D:\新言的vs2022\VC\Tools\MSVC\14.44.35207\include\xh:371]
+22 std::unordered_map<unsigned __int64,MarketDataOrder,std::hash<unsigned __int64>,std::equal_to<unsigned __int64>,std::allocator<std::pair<unsigned __int64 const ,MarketDataOrder> > >::unordered_map<unsigned __int64,MarketDataOrder,std::hash<unsigned __int64>,std::equal_to<unsigned __int64>,std::allocator<std::pair<unsigned __int64 const ,MarketDataOrder> > > [D:\新言的vs2022\VC\Tools\MSVC\14.44.35207\include\unordered_:101]
+23 MarketDataBook::MarketDataBook
+24 nasdaq_itch::ItchBookRebuilder::Instrument::Instrument [D:\Low-Latency-Matching-Engine-Engineering\src\itch_book_rebuilder.hpp:100]
+25 std::make_unique<nasdaq_itch::ItchBookRebuilder::Instrument,nasdaq_itch::StockDirectory const &,std::basic_string<char,std::char_traits<char>,std::allocator<char> > &,0> [D:\新言的vs2022\VC\Tools\MSVC\14.44.35207\include\mem:3630]
+26 nasdaq_itch::ItchBookRebuilder::directory [D:\Low-Latency-Matching-Engine-Engineering\src\itch_book_rebuilder.hpp:283]
+27 nasdaq_itch::ItchBookRebuilder::on_record [D:\Low-Latency-Matching-Engine-Engineering\src\itch_book_rebuilder.hpp:400]
+28 <lambda_6b57b978657a14dba7cc9983d5eb9140>::operator() [D:\Low-Latency-Matching-Engine-Engineering\src\itch_book_rebuilder.hpp:596]
+29 std::invoke<<lambda_6b57b978657a14dba7cc9983d5eb9140> &,nasdaq_itch::BinaryRecordView const &> [D:\新言的vs2022\VC\Tools\MSVC\14.44.35207\include\type_tra:1680]
+30 nasdaq_itch::BinaryFileReader::consume_impl<<lambda_6b57b978657a14dba7cc9983d5eb9140> > [D:\Low-Latency-Matching-Engine-Engineering\src\itch_binary_reader.hpp:158]
+31 nasdaq_itch::BinaryFileReader::consume<<lambda_6b57b978657a14dba7cc9983d5eb9140> > [D:\Low-Latency-Matching-Engine-Engineering\src\itch_binary_reader.hpp:103]
+32 <lambda_0d39f28db42a7fcb962238f32a0835f9>::operator() [D:\Low-Latency-Matching-Engine-Engineering\src\itch_book_rebuilder.hpp:596]
+33 nasdaq_itch::ItchBookRebuilder::operation<<lambda_0d39f28db42a7fcb962238f32a0835f9> > [D:\Low-Latency-Matching-Engine-Engineering\src\itch_book_rebuilder.hpp:154]
+34 nasdaq_itch::ItchBookRebuilder::consume [D:\Low-Latency-Matching-Engine-Engineering\src\itch_book_rebuilder.hpp:596]
+35 `anonymous namespace'::ingest [D:\Low-Latency-Matching-Engine-Engineering\tests\market_data_book_native_allocation_tests.cpp:318]
+36 <lambda_5e0f62f9ccb4b82fdd2fad465409a1bd>::operator() [D:\Low-Latency-Matching-Engine-Engineering\tests\market_data_book_native_allocation_tests.cpp:343]
+37 native_book_fault::inject<<lambda_5e0f62f9ccb4b82fdd2fad465409a1bd> > [D:\Low-Latency-Matching-Engine-Engineering\tests\market_data_book_native_allocation_tests.cpp:67]
+38 `anonymous namespace'::scan_session_operation [D:\Low-Latency-Matching-Engine-Engineering\tests\market_data_book_native_allocation_tests.cpp:343]
+39 p01_original_native_main [D:\Low-Latency-Matching-Engine-Engineering\tests\market_data_book_native_allocation_tests.cpp:572]
+40 main [D:\Low-Latency-Matching-Engine-Engineering\build\m3-batch-b-exception-contract-evidence\native_suite_probe.cpp:17]
+41 invoke_main [D:\a\_work\1\s\src\vctools\crt\vcstartup\src\startup\exe_common.inl:79]
+42 __scrt_common_main_seh [D:\a\_work\1\s\src\vctools\crt\vcstartup\src\startup\exe_common.inl:288]
+43 __scrt_common_main [D:\a\_work\1\s\src\vctools\crt\vcstartup\src\startup\exe_common.inl:331]
+44 mainCRTStartup [D:\a\_work\1\s\src\vctools\crt\vcstartup\src\startup\exe_main.cpp:17]
+45 BaseThreadInitThunk
+46 RtlUserThreadStart

@@ -1,0 +1,148 @@
+PROJECT 01 | S2-C1-ORDINARY-CONSTRUCTION-EXCEPTION-SAFETY
+实施/首轮验证：2026-12-12；最终复跑/收尾：2026-12-14（Asia/Tokyo）。
+结论：PASS（仅S2-C1实施候选；不是Batch B封板或后续阶段授权）。
+
+1. 实际基线与授权
+唯一仓库D:/Low-Latency-Matching-Engine-Engineering；main。
+HEAD、origin/main、gitee/main均6e878ab4782fcd8857026f0954cac1d850667706，不是任务摘要8b9551f。
+开始时工作区/暂存区干净，无非忽略untracked；baseline-valid/status.json记录488个
+tracked文件原始SHA256。本轮不commit/push/reset/clean，不操作PROJECT03。
+完整读取正式S2_EXCEPTION_CONTRACT_PROPOSAL.txt第六至八节：F3/F6/F7/F8/F9明确允许
+Store普通构造条件异常规格、档位池free_slots零计数初始化、Book事件缓存可抛初始化。
+本次用户授权使C1进入实施；不包括Store/Book移动、hash代理或ITCH。
+S2-A最终报告已读。此前只读独立验收PASS及本轮前专项复跑在对话中，没有找到另行
+落盘的S2-A独立验收报告，不虚构文件。原S2-A报告/119项本地封存和已入库56项归档
+保留，S2-A源码及原断言不变。
+修改仅4文件：src/price_level_store.hpp:18-19普通构造及type_traits include；
+src/limit_level_pool.hpp:25的free_slots初始化；src/orderbook.hpp:114-115事件缓存
+初始化及iterator include；tests/allocation_failure_tests.cpp:174-388专项/静态
+traits/CLI/全套入口，以及两行过时注释的纠正。未改CMake或Snapshot生产源码。
+
+2. 原问题与最小修改
+PriceLevelStore的levels_先于pool_初始化；MSVC map先构造代理/sentinel，可抛bad_alloc。
+旧外层无条件noexcept将该错误转为terminate，pool_甚至尚未赋值；不是热路径失败。
+改为noexcept(is_nothrow_default_constructible<Map>::value)，直接包含type_traits，
+使异常属性随实际Map普通构造（含Compare/allocator）变化；不机械放开所有函数。
+普通构造只建立空Map和pool指针，不申请价格层、不注册自己到外部池。
+保证针对当前less/greater业务实例；自定义Compare的外部副作用不由Store回滚。
+LimitLevelPool的slots_完成后，free_slots_默认vector在MSVC Debug代理OOM下自身
+noexcept终止；仅改为零计数构造，代理错误可传播并清理已构造slots_。
+Book前序池、bids/asks、索引和ladder完成后，event_log_默认vector仍存在相同风险；
+只改为直接空move-iterator范围构造，不创建临时vector，不依赖可选NRVO。
+未增加EngineEvent默认构造/可复制约束，未改Book普通构造参数或校验顺序。
+
+3. 异常保证、调用者与移动隔离
+普通构造成功状态、空簿/池容量/价位索引/预留策略不变，没有新增数据成员、锁、
+复制、引用计数或线程；布局和存储类型不变，热路径函数不变，无新热路径分配。
+失败对象未完成构造，已完成成员逆序析构；new-expression/make_unique释放对象存储。
+Store内部Map管理自身代理/节点，外部池、旧Store/Book不变；不能调用失败对象方法。
+Manager::register_symbol先完成make_unique<Book>，随后才install发布；构造异常传播，
+尚无symbol/ID/slot发布。Snapshot::restore已有bad_alloc/length_error ->
+ALLOCATION_FAILURE/空book边界，本轮只验证到达的普通构造窗口，不改其策略。
+Store copy/move声明、Book整段移动、LimitLevelPool归还算法、S2-A所有权均不变；
+新增静态检查保留Store move/moveassign及Book move原有nothrow属性。不把这些traits
+等同于整簿OOM可恢复。需要重编头文件调用者，不宣称新旧异常属性可混编。
+未进行新性能测量；功能和资源证据不代表延迟/吞吐无回归。
+
+4. 红绿过程与证据
+原始记录位于本目录s2c1-20261212，各run目录含命令/status.json、真实退出码、
+stdout/stderr、执行时488个源文件指纹和必要源码快照。结束时检查执行期间源未变。
+首次基线采集的PowerShell Split重载选择产生空路径，工具命令退出1，尚未运行
+生产测试；修正采集脚本后baseline-valid退出0。失败目录保留，不算生产代码红灯。
+red-debug/red-release：仅先增加Store扫描/CLI，生产未改；本轮新构建，原错误均
+terminate，退出86；不是预期death test通过。
+red-level-pool-debug：生产仍未改；扫描在中途代理处terminate，退出86。
+green-store-pool-red-book-debug：只改Store/LevelPool后，两组扫描通过，Book扫描
+随后terminate，退出86，证明仅更改Store签名不足。
+red-book-stack：33帧，bad_alloc、hit=1、attempts=16，vector<EngineEvent>默认构造
+代理 -> OrderBook普通构造；辅助程序退出86，未从终止进程继续运行。
+最后补Book事件缓存可抛初始化，green-debug-targeted退出0：Store、池、Book、
+Manager/Snapshot调用者、原对象池移动/生命周期、原Snapshot测试全部通过。
+
+5. 测试设计与覆盖边界
+Store less/greater × pool容量0/2/8，逐分配预算到成功端点；每点捕获、资源净额
+平衡、旧Store指针/池状态保持、正常重试；另测INT64_MIN/MAX及容量耗尽行为。
+Store无独立非法配置策略，不擅加负价拒绝；非法tick/lot仍在Book原有层拒绝，
+验证部分成员已完成后的清理与旧簿不变。
+LevelPool容量0/1/4逐点扫描，分配/归还和已有池指针有效性检查。
+Book容量0/4 × record_events false/true逐点扫描，空簿不变量及旧非空簿不变。
+Manager扫描止于测得的make_unique<Book>分配数，不进入未批准的注册发布注入；
+验证旧symbol地址/ID/Book地址/内容、无新symbol和正常重试ID1。
+Snapshot先成功测量validate+active_orders复制的分配前缀，再仅在后续Book构造
+窗口注入；每点必须hit、错误分类ALLOCATION_FAILURE、空book和资源平衡，随后
+正常恢复与原状态一致。未过滤分配、未改注入器，但刻意没有覆盖此前hash代理
+OOM，也没有宣称整个Snapshot路径可恢复。该前缀仅属本fixture，不是协议语义。
+原ResourceScope/new-delete设施复用，未改实现；旧对象在统计区间外，候选完整
+生命周期在内。原断言不删除/放宽，不将统计平衡推广为全进程泄漏检测。
+
+6. 四配置/ASan、最终文件指纹与遗留风险
+MSVC 19.44.35228.0（目录14.44.35207）、C++17、CMake 4.4.2/Ninja。Debug /MDd，
+Release /MD；gzip ON分别链接已有Debug libzsd.lib/Release libzs.lib，无下载。
+全部使用本轮新建s2c1-20261212-*目录完整构建，未复用S2-A对象文件或测试输出。
+首轮final-*实际Release两套44/44（exit0）、Debug两套42/44（CTest exit8）；
+native为60秒Timeout。随后仅纠正原注册扫描两行过时注释，断言/预算不变，
+verified-*再次编译并全量执行，最后一轮如下（不是前轮或历史结果）：
+
+配置                 C1各专项  S2-A/替换CLI  全量CTest  实际命令退出
+Debug gzip OFF        0         0            42/44       8
+Debug gzip ON         0         0            42/44       8
+Release gzip OFF      0         0            44/44       0
+Release gzip ON       0         0            44/44       0
+
+verified-*的完整命令含cmake --build --parallel 2，随后以&&串联：
+ --ordinary-store-construction-only / --ordinary-level-pool-only
+ --ordinary-book-only / --ordinary-callers-only
+ --object-pool-move-only / --object-pool-construction-only / --manager-replace-only
+最后ctest --test-dir build/s2c1-20261212-<配置> --output-on-failure --timeout 30
+ --output-junit <对应run目录>/ctest.xml。任一专项不为0便不会进入CTest。
+确切命令、UTC时间、退出码和488文件执行时SHA见各status.json。全套仍44个CTest
+条目，新增函数并入原异常测试，不把每个注入位置单独冒充一个CTest条目。
+
+观测覆盖（顺序与fixture一致，不宣称穷尽所有输入/工具链）：
+ Store 2比较器×容量0/2/8：Debug每例2个失败点，共12；Release每例1，共6。
+ LevelPool容量0/1/4：Debug 3/6/6；Release 0/3/3。Release零容量无分配，不虚称
+  对它注入了OOM。成功和各失败资源计数均平衡。
+ Book容量0/4×record false/true：Debug 16/17/22/23；Release 5/6/11/12。
+ Manager候选构造窗口：Debug24、Release13点；Snapshot选择的Book构造窗口同数，
+  之前跳过的成功校验/复制前缀分别15/9。所有目标点强制hit并验证原状态或分类。
+ 原注册发布16点在Release全套仍通过；Debug在另一既有错误提前终止，不宣称
+  其后注册发布全点通过。四配置已有品种替换均独立验证allocations=0。
+ S2-A两个移动区域attempts均0，资源Debug7/7、Release4/4；原容量/非法归还、
+ 8个元素构造失败点、源先析构、重复移动、500轮复用及Book正常移动业务验证通过。
+ 原Snapshot、撮合/行情/事件/Journal/Replay等相关CTest均执行，其结果由完整
+ LastTest.log与JUnit记载，不将微基准或CLI冒充端到端性能证据。
+
+ASan：本轮独立RelWithDebInfo、ENABLE_ASAN=ON、gzip OFF构建3个目标，依次运行
+4项C1 CLI、S2-A移动/构造CLI、原order_pool和snapshot测试，实际exit0，stderr为空。
+不是全量ASan；未执行Debug ASan、ASan gzip ON、UBSan、TSan、Linux或LeakSanitizer。
+不把受控TLS资源计数当作整个进程的零分配/无泄漏证明。
+
+剩余风险：未发现本轮新增P0/P1/P2。存量P2仍须独立审批：
+ - market_data_gateway.hpp:109 checkpoint临时vector的Debug代理OOM；完整异常
+   测试在新C1函数和S2-A检查之后仍terminate（原handler86）。Gateway源码未变；
+   当前失败输出/顺序与此前独立栈一致，未假装此处已恢复。
+ - 原native异常套件仍Failed（最终非Timeout）；ITCH string/hash固有noexcept
+   代理风险未动。最后CTest exit8是套件码，native子进程自然码未单独采集，不
+   以8、辅助栈86或首轮Timeout倒填。相关源文件未变，不捏造新的native调用栈。
+ - 整簿移动、Store非空移动赋值、Manager自身构造/发布和Snapshot早期hash
+   代理边界均未扩大保证；普通构造修复不能让所有OOM全路径可恢复。
+P3：没有新的可靠性能数据，未验证延迟/吞吐无回归。过时注释已修正，无待处理的
+本轮源码P3；不由此关闭后续设计/验证任务。
+
+最终SHA256（本轮测试的工作区字节，不混作历史基线）：
+src/price_level_store.hpp af884f6df3c96c2e3440a223dd2c1f51a6ac8edb2e82f8cfb36cbc1a7c41a287
+src/limit_level_pool.hpp d0f54d52af45f9423358ae06074c219f0940aff0932ad1c9f0dc3bfabed4e09a
+src/orderbook.hpp f5fc2e07fbb0cf9ae281e5c16114bd5ee0bae4cae25d81d149509a11a521163b
+tests/allocation_failure_tests.cpp 30cfd04bd080ebc4c45fb5885a08f62f3ef4133b3a50edf22a345e2777d5a16d
+closure.json逐项核对仅这4个tracked文件变化，其余484个原样；Store移动之后的
+整个后缀、Book复制/移动之后整个后缀和LevelPool热路径后缀字节归一化核对不变。
+旧证据六组71/175/604/379/119/56项保持原清单，不重算覆盖；新的checksums.sha256
+仅封存本轮资料及本报告。必要源码快照、二进制哈希、原始日志和S2C1_ONLY.patch保留。
+
+7. 停止与结论
+PASS
+普通构造异常声明、可传播分配失败、候选资源清理和调用者错误边界一致；既有
+对象池保证与尚未批准的整簿移动声明/行为未改，具备S2-C1独立验收条件。
+Ponytail Full将生产改动限制为三处普通初始化，不引入通用框架。
+该PASS只表示S2-C1实施候选完成。Batch B仍未封板，保留独立Debug错误；没有
+commit/push/reset/clean，没有进入任何其他S2阶段。交付后立即暂停。

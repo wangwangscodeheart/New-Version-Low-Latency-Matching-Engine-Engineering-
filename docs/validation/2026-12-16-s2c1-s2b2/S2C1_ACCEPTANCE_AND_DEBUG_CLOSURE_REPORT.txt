@@ -1,0 +1,108 @@
+PROJECT 01 | S2-C1-ACCEPTANCE-AND-DEBUG-FAILURE-CLOSURE
+2026-12-14 至 12-15 (Asia/Tokyo) | CONDITIONAL PASS
+S2-C1 独立验收 PASS。Gateway 临时 vector、ITCH 私有 string 两处原始故障已局部修复。
+Debug 两套全量仍失败，均实测到更深的 MSVC STL 哈希代理边界；不是通过或已批准的死亡测试。
+本轮不封板，不进入 S2-B2/C2。原始证据相对本报告目录：closure-20261214/（下称 E）。
+
+1. 基线与独立验收
+D:/Low-Latency-Matching-Engine-Engineering，main，HEAD/本地 origin/main：
+6e878ab4782fcd8857026f0954cac1d850667706
+origin git@github.com:wangwangscodeheart/New-Version-Low-Latency-Matching-Engine-Engineering-.git
+开始时 4 个 C1 tracked 修改，无暂存、无非忽略 untracked。核对正式 proposal、S2-A/C1
+报告、四文件 diff、故障注入及 s2c1-20261212/verified-debug-{off,on} 的 LastTest.log、
+ctest.xml、status.json，原 42/44、exit 8，均为 Failed。488/488 文件、25/25 构建产物
+匹配 C1 closure；C1 197、S2-A 119、归档 56 条校验通过，结束时旧证据复核也一致。
+S2-A 依据已有实施报告、归档、原断言及当前复跑，不虚构单独的历史验收文件。
+
+C1：price_level_store.hpp:18-19 仅普通构造随真实 Map 默认构造 trait；limit_level_pool.hpp:25
+空闲表走零计数构造；orderbook.hpp:114-115 事件表走空范围。已完成成员逆序析构，候选未
+借出价格层或注册外部所有权。Manager 构造先于 install，旧 ID/簿地址与内容保持；Snapshot
+仅核验 validate/复制后的普通 Book 窗口，失败 ALLOCATION_FAILURE/null，不推广至早期 hash。
+E/acceptance 复跑 4 个 ordinary CLI、池移动/构造、替换及 order_pool，8/8 进程 exit 0。
+C1 构造/移动和热路径不变，S2-A 唯一所有权、noexcept、移动赋值 deleted 及旧断言保留。
+未在此重复全量。测试基线 1154 行逐行保持原顺序；native 仅增加测试，旧扫描不跳点。
+
+2. 真实红灯与本轮最小修改（预算从 0 开始）
+原 Debug OFF 单独进程 E/red-allocation_failure 退出 86（测试自带 terminate handler），
+E/red-native_allocation 自然退出 3；均无超时。另以同一测试源码 /MDd /Od /Zi 和 DbgHelp
+重编诊断副本，E/before-stack-{gateway,native}/run.stderr.log，本轮新栈，辅助退出 86。
+以下所有 terminate 都算失败。原进程、诊断副本和 CTest 的退出码不可互换。
+
+Gateway：原 allocation_failure_tests.cpp:874 -> market_data_gateway.hpp:109 -> vector:671
+默认构造 noexcept -> _Alloc_proxy；预算 2 第 3 次 bad_alloc，32 帧。新增 :855 测试用非空
+旧簿、真实序号缺口和独立来源快照，先测 states 复制成本。--checkpoint-vector-only 在旧
+生产代码 E/red-vector 退出 86。按本轮 Gateway 授权及 C1 同类冷初始化规则，现 :110 用
+restored_books(size_t{0})，不改变 reserve、序列校验或提交顺序，无新 catch、热路径改动。
+E/checkpoint-* 均 exit 0：Debug 预算 2 命中代理，Release/ASan 预算 1 命中 reserve；
+bad_alloc 传播、净资源平衡、原簿地址/不变量、簿内容、序号、STALE、gap 及全部指标不变，
+无注入重试成功。Release 完整 checkpoint 扫描捕获 39 点。未更改 checkpoint() 导出。
+
+ITCH：原 native 测试 :526/:343 DIRECTORY -> itch_book_rebuilder.hpp:283/:100 -> xstring:1029
+移动构造 noexcept 代理；预算 3 第 4 次 bad_alloc，44 帧，已完成 20 个原生簿扫描。
+按 proposal 第五节 F4/F5，:99-100 私有参数改 const std::string&，symbol 复制持有，不借用
+参数；未发布 unique_ptr、:284-286 两索引 rollback、协议/时间戳/STALE 规则不变。无新移动
+API。新测试 market_data_book_native_allocation_tests.cpp:404/438/575 使用合成 AAPL 活单
+与 TSLA 新目录。原生产代码 E/pre-stack-second 预算 3 同样终止，修后原预算可正常捕获，
+但分配位置已改变，不能仅以同一预算推断 string 覆盖。
+
+E/second-0..16 是额外的逐预算独立子进程，不取代原 scanner。Debug hit 16 点中 15 点
+捕获并通过旧簿/聚合/BBO、active/seen、计数、索引与 STALE 隔离检查；5 退出 86；
+16 为无注入成功端点。2 在 xstring:718 复制成功传播；3 已到 Book 内部；13/14 在
+symbols_:284 节点/键复制，15 在 instruments_:285，均无孤儿键。Release 及 ASan 原套件
+均执行第二目录扫描，捕获 8 点至成功。原 Debug 扫描在第一目录已停，不声称到达新用例。
+辅助取证异常：E/post-stack-second 首次异常回调在重抛时重入，退出 -1073741571
+(0xC00000FD)，非业务成功或故障结论。仅诊断副本 trace.cpp 改为只记录首个 throw，
+guard-stack-second 及逐进程结果有效，原测试未装此回调。首次工具环境启动失败的
+red-build-* 空目录非测试红灯；改用显式 MSVC/SDK 进程环境后 before-build-* 编译成功。
+
+3. 为什么 Debug 仍失败
+E/full-faults-debug-off 原套件 exit 86；E/native-debug-off 原 native 自然 exit 3。新诊断：
+- E/post-stack-gateway，35 帧，预算 6 第 7 次 bad_alloc，测试 :905 -> Gateway:112 ->
+  SequenceTracker::last_ (sequence_tracker.hpp:11) -> _Hash_vec；早于 :118 首次 swap。
+- E/post-stack-native，47 帧，预算 5 第 6 次 bad_alloc，测试 :343 -> directory:283 ->
+  Instrument:100 -> MarketDataBook::orders_ (market_data_book.hpp:32) -> _Hash_vec，
+  早于任一目录发布，非 map 节点回滚失败。
+二者均在 MSVC 14.44.35207 xhash:259-261 的内部 noexcept 构造分配 Debug 代理，
+xmemory:1220 抛出后直接 terminate，外层 catch 无效。尚未提交不代表终止后可恢复。
+按 proposal 第五节 B2 闸门停在此处：不换容器/allocator，不过滤代理、不移出注入区，
+不关闭 Debug 检查、不重定义 death test。以上两条栈是 Debug OFF，ON 的失败名称和
+输出相符，未重复抓取 ON 栈。不能外推所有后续分配点均可恢复。
+
+4. 最终验收数据
+C++17 / MSVC 19.44.35228.0 / SDK 10.0.26100.0 / Ninja；独立 build/dbgclose-1215-<模式>。
+Debug /MDd，Release /MD；gzip ON 使用原 Debug libzsd.lib / Release libzs.lib。
+E/config-*、targets-*、integrated-build-* 保存配置/构建原始输出；编译告警为既有
+D9025 (/W3 被 /W4 覆盖)，含红灯和专项构建共 216 条，无更改告警设置。
+E/每次运行/*.status.json 为实际 exe、参数、时间、进程退出码和 12 文件 SHA256，
+同名 stdout/stderr；matrix-* 保存 JUnit ctest.xml 和 LastTest.log。主要命令：
+cmake -S . -B <dir> -G Ninja -DCMAKE_BUILD_TYPE=<type> -DENABLE_ZLIB_INPUT=<ON/OFF>
+cmake --build <dir> --parallel <n>；ctest --test-dir <dir> --output-on-failure --timeout 60 --output-junit <xml>
+完整参数含 zlib 路径、ASan 目标及 -R 见对应原始记录。Debug/Release OFF 先跑
+focused-* 各 8/8（撮合、Snapshot、Journal/Replay、池、Gateway、native book、ITCH、PublicFeed）。
+然后各配置一次集成全量，不把 CLI 和注入点计入 CTest 数量。
+
+E/matrix-*               CTest       exit     实际失败
+debug-off                42/44         8      allocation_failure、native_allocation
+debug-on                 42/44         8      同上，均 Failed
+release-off              44/44         0      无
+release-on               44/44         0      无
+asan                     10/10         0      无，RelWithDebInfo gzip OFF，以上 8 项加两个异常套件
+均无 Timeout/跳过/禁用。非全量 ASan，不含 Debug ASan、UBSan、TSan 或泄漏专项。
+E/cli-* 四配置与 ASan 的 8 个专项及 checkpoint-* 另跑全部 exit 0。池移动 attempts=0/0，
+资源 Debug 7/7、Release/ASan 4/4；已有品种替换 allocations=0。Release/ASan 原注册和
+恢复发布 4×4=16 点均通过；Debug 原套件提前停止，不计入其后覆盖。未测延迟/吞吐。
+
+5. 范围及风险
+对 C1 最终工作区 488 文件重新核对，484 未变，仅以下四个本轮增量（最终原始 SHA256）：
+src/market_data_gateway.hpp 208f8462c4842179aff0a1d4ca1d3850e49efdaf38a89f4fc78546cbaf220acb
+src/itch_book_rebuilder.hpp e00d6094efe003fe477130859a35fe458953ebb3af6d343a5aecb5d763da53b4
+tests/allocation_failure_tests.cpp 3594d043619e6a97cf68c4408a9ec70889712c019ab89403f67cb6a1fdbb05ef
+tests/market_data_book_native_allocation_tests.cpp 9fa4c674b39c3ccf7f112dbb7a47978600c697fa2d311175c41dd0644acb1cf5
+与 HEAD 合计 7 个 tracked 修改（共用一个测试文件），无暂存、无非忽略 untracked。
+不改 CMake、对象池、整簿移动、撮合、行情规则、Journal/Replay。无 commit/push/reset/clean。
+P0/P1：本次范围未发现。P2：上述 B2 固有代理 OOM 仍阻断两项 Debug；Manager 自身构造/
+发布、Snapshot 早期 hash、其他 hash 及后续构造点没有扩大保证。Store 非空移动赋值与
+整簿移动所有权另属 C2，未修复。P3：测试分配计数仅局部证据，无性能无回归结论。
+建议优先单独审批 B2：若坚持逐点可捕获，需评审存储及分配边界；若考虑受限 fail-stop，
+须明确批准适用平台和故障位置，终止仍不是恢复。C1 不再阻塞独立 C2 方案评审，本轮
+不具备直接进入整簿移动实施或 Batch B 集中验收/封板条件。暂停。

@@ -4,6 +4,7 @@
 #include "order.hpp"
 #include "limit_level_pool.hpp"
 #include <map>
+#include <type_traits>
 #include <utility>
 
 template <typename Compare>
@@ -14,7 +15,8 @@ class PriceLevelStore {
 public:
     using iterator = typename Map::iterator;
     using const_iterator = typename Map::const_iterator;
-    explicit PriceLevelStore(LimitLevelPool& pool) noexcept : pool_(&pool) {}
+    explicit PriceLevelStore(LimitLevelPool& pool)
+        noexcept(std::is_nothrow_default_constructible<Map>::value) : pool_(&pool) {}
     PriceLevelStore(const PriceLevelStore&) = delete;
     PriceLevelStore& operator=(const PriceLevelStore&) = delete;
     PriceLevelStore(PriceLevelStore&&) noexcept = default;

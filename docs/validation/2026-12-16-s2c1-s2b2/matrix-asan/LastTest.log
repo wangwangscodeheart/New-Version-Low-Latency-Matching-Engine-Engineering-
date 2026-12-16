@@ -1,0 +1,277 @@
+Start testing: Dec 16 13:41 ¶«¾©±ê×¼Ê±¼ä
+----------------------------------------------------------
+1/44 Testing: matching_engine_unit
+1/44 Test: matching_engine_unit
+Command: "D:/Low-Latency-Matching-Engine-Engineering/build/s2b2-1215-asan/matching_engine_unit_tests.exe"
+Directory: D:/Low-Latency-Matching-Engine-Engineering/build/s2b2-1215-asan
+"matching_engine_unit" start time: Dec 16 13:41 ¶«¾©±ê×¼Ê±¼ä
+Output:
+----------------------------------------------------------
+â•”â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•—
+â•‘              UNIT TEST SUITE                               â•‘
+â•šâ•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+
+Running Matching Engine Test Suite...
+
+Test 1: Simple Fill... Passed
+Test 2: Partial Fill... Passed
+Test 3: Multi-Level Sweep... Passed
+Test 4: Cancel Order... Passed
+Test 5: Price-Time Priority... Passed
+Test 6: Invariants... Passed
+Test 7: Replay Determinism... Passed
+Test 8: Empty Book Edge Case... Passed
+Test 9: Crossed Order Prevention... Passed
+Test 10: Input Validation... Passed
+Test 11: Duplicate Order ID... Passed
+Test 12: Command/EngineEvent Sequences... Passed
+Test: Deterministic Command Sequence... Passed
+Test 12: Pool Exhaustion... Passed
+Test 13: Price Ladder Fallback... Passed
+Price Ladder Extreme Mapping... Passed
+Price Ladder Invalid Extremes... Passed
+Test 14: High-Frequency Cancel/Reuse... Passed
+Test 15: Event Reserve Configuration... Passed
+Test 16: Limit-Level Pool Lifecycle... Passed
+Test 17: Instrument Rules... Passed
+Test 18: Disk Log Roundtrip... Passed
+Test 19: Corrupt Log Rejection... Passed
+
+âœ… All tests passed!
+<end of output>
+Test time =   5.73 sec
+----------------------------------------------------------
+Test Passed.
+"matching_engine_unit" end time: Dec 16 13:41 ¶«¾©±ê×¼Ê±¼ä
+"matching_engine_unit" time elapsed: 00:00:05
+----------------------------------------------------------
+
+4/44 Testing: matching_engine_snapshot
+4/44 Test: matching_engine_snapshot
+Command: "D:/Low-Latency-Matching-Engine-Engineering/build/s2b2-1215-asan/matching_engine_snapshot_tests.exe"
+Directory: D:/Low-Latency-Matching-Engine-Engineering/build/s2b2-1215-asan
+"matching_engine_snapshot" start time: Dec 16 13:41 ¶«¾©±ê×¼Ê±¼ä
+Output:
+----------------------------------------------------------
+All snapshot tests passed
+<end of output>
+Test time =   0.18 sec
+----------------------------------------------------------
+Test Passed.
+"matching_engine_snapshot" end time: Dec 16 13:41 ¶«¾©±ê×¼Ê±¼ä
+"matching_engine_snapshot" time elapsed: 00:00:00
+----------------------------------------------------------
+
+6/44 Testing: matching_engine_market_manager
+6/44 Test: matching_engine_market_manager
+Command: "D:/Low-Latency-Matching-Engine-Engineering/build/s2b2-1215-asan/matching_engine_market_manager_tests.exe"
+Directory: D:/Low-Latency-Matching-Engine-Engineering/build/s2b2-1215-asan
+"matching_engine_market_manager" start time: Dec 16 13:41 ¶«¾©±ê×¼Ê±¼ä
+Output:
+----------------------------------------------------------
+MarketManager tests passed
+<end of output>
+Test time =   0.12 sec
+----------------------------------------------------------
+Test Passed.
+"matching_engine_market_manager" end time: Dec 16 13:41 ¶«¾©±ê×¼Ê±¼ä
+"matching_engine_market_manager" time elapsed: 00:00:00
+----------------------------------------------------------
+
+9/44 Testing: matching_engine_journal_replay
+9/44 Test: matching_engine_journal_replay
+Command: "D:/Low-Latency-Matching-Engine-Engineering/build/s2b2-1215-asan/matching_engine_journal_replay_tests.exe"
+Directory: D:/Low-Latency-Matching-Engine-Engineering/build/s2b2-1215-asan
+"matching_engine_journal_replay" start time: Dec 16 13:41 ¶«¾©±ê×¼Ê±¼ä
+Output:
+----------------------------------------------------------
+audit export: stream_failed=1 error_reported=1
+Audit CSV golden passed: 9 lifecycle records, owned/borrowed, empty header
+Audit write failures passed: 12 cases; failed sink retained; healthy re-export/continued lifecycle
+Audit flush failures passed: 4 cases; complete bytes do not imply successful export
+Audit filename failures passed: directory/missing parent, subsequent export succeeds
+Journal, audit and replay tests passed
+<end of output>
+Test time =   0.27 sec
+----------------------------------------------------------
+Test Passed.
+"matching_engine_journal_replay" end time: Dec 16 13:41 ¶«¾©±ê×¼Ê±¼ä
+"matching_engine_journal_replay" time elapsed: 00:00:00
+----------------------------------------------------------
+
+16/44 Testing: matching_engine_allocation_failure
+16/44 Test: matching_engine_allocation_failure
+Command: "D:/Low-Latency-Matching-Engine-Engineering/build/s2b2-1215-asan/matching_engine_allocation_failure_tests.exe"
+Directory: D:/Low-Latency-Matching-Engine-Engineering/build/s2b2-1215-asan
+"matching_engine_allocation_failure" start time: Dec 16 13:41 ¶«¾©±ê×¼Ê±¼ä
+Output:
+----------------------------------------------------------
+ladder validation allocations=0; construction OOM caught; restore OOM unpublished; FIFO/trades valid
+ordinary_store less capacity=0 failpoints=1 resources=1/1
+ordinary_store less capacity=2 failpoints=1 resources=1/1
+ordinary_store less capacity=8 failpoints=1 resources=1/1
+ordinary_store greater capacity=0 failpoints=1 resources=1/1
+ordinary_store greater capacity=2 failpoints=1 resources=1/1
+ordinary_store greater capacity=8 failpoints=1 resources=1/1
+ordinary_level_pool failpoints=0 resources=0/0
+ordinary_level_pool failpoints=3 resources=3/3
+ordinary_level_pool failpoints=3 resources=3/3
+ordinary_book failpoints=5 resources=5/5
+ordinary_book failpoints=6 resources=6/6
+ordinary_book failpoints=11 resources=11/11
+ordinary_book failpoints=12 resources=12/12
+ordinary_callers constructor_points=13 snapshot_preconstructor_prefix=9, no publication; retry valid
+new_level side=BUY record=1 indexed=0 free_levels=4
+new_level side=BUY record=0 indexed=0 free_levels=4
+new_level side=SELL record=1 indexed=0 free_levels=4
+new_level side=SELL record=0 indexed=0 free_levels=4
+partial_match side=BUY indexed=0 retained_trades=2 delivered=0
+partial_match side=SELL indexed=0 retained_trades=2 delivered=0
+Pool construction capacity=0 failpoints=1 allocations=1 releases=1
+Pool construction capacity=1 failpoints=4 allocations=4 releases=4
+Pool construction capacity=2 failpoints=4 allocations=4 releases=4
+Pool construction capacity=8 failpoints=4 allocations=4 releases=4
+Pool construction failures checked=13, old pool unchanged
+Repeated pool move: attempts=0/0, source-first destruction, resources=4/4
+consumer_add side=BUY existing_level=0 failure_hits=2
+consumer_add side=BUY existing_level=1 failure_hits=1
+consumer_add side=SELL existing_level=0 failure_hits=2
+consumer_add side=SELL existing_level=1 failure_hits=1
+consumer_gateway observed_before=0 failure_hits=3
+consumer_gateway observed_before=1 failure_hits=2
+sequence growth at 8 ordinary=1 injected=2 retry valid
+checkpoint book vector: caught at budget=1 old gap and book unchanged, retry valid
+checkpoint raw=39 proxy=0 rollback/retry=39
+consumer_checkpoint failure_hits=39
+manager_register constructor_prefix=13 (successful construction; not constructor OOM coverage)
+slot publication raw=4 proxy=0 rollback=4
+manager_register seeded=1 failure_hits=4
+slot publication raw=4 proxy=0 rollback=4
+manager_register seeded=0 failure_hits=4
+slot publication raw=4 proxy=0 rollback=4
+manager_install seeded=1 failure_hits=4
+slot publication raw=4 proxy=0 rollback=4
+manager_install seeded=0 failure_hits=4
+manager_replace allocations=0
+Allocation failure tests passed
+<end of output>
+Test time =   0.10 sec
+----------------------------------------------------------
+Test Passed.
+"matching_engine_allocation_failure" end time: Dec 16 13:41 ¶«¾©±ê×¼Ê±¼ä
+"matching_engine_allocation_failure" time elapsed: 00:00:00
+----------------------------------------------------------
+
+18/44 Testing: matching_engine_order_pool
+18/44 Test: matching_engine_order_pool
+Command: "D:/Low-Latency-Matching-Engine-Engineering/build/s2b2-1215-asan/matching_engine_order_pool_tests.exe"
+Directory: D:/Low-Latency-Matching-Engine-Engineering/build/s2b2-1215-asan
+"matching_engine_order_pool" start time: Dec 16 13:41 ¶«¾©±ê×¼Ê±¼ä
+Output:
+----------------------------------------------------------
+duplicate return: free=1 capacity=2
+foreign return: free=0 capacity=1
+Empty/capacity/LIFO passed: capacities 0..8
+Invalid returns ignored: null/stack/interior/one-past
+Pool move passed: live pointers preserved, sources empty
+Partial construction: 8 element failures, no live objects lost
+Unique lifetime: source-first destruction, empty/live repeated moves, zero T moves
+Slot reuse passed: 500 rounds, 3500 activations
+Book move passed: match/cancel/refill/snapshot
+Order pool tests passed
+<end of output>
+Test time =   0.09 sec
+----------------------------------------------------------
+Test Passed.
+"matching_engine_order_pool" end time: Dec 16 13:41 ¶«¾©±ê×¼Ê±¼ä
+"matching_engine_order_pool" time elapsed: 00:00:00
+----------------------------------------------------------
+
+20/44 Testing: matching_engine_feed_gateway
+20/44 Test: matching_engine_feed_gateway
+Command: "D:/Low-Latency-Matching-Engine-Engineering/build/s2b2-1215-asan/matching_engine_feed_gateway_tests.exe"
+Directory: D:/Low-Latency-Matching-Engine-Engineering/build/s2b2-1215-asan
+"matching_engine_feed_gateway" start time: Dec 16 13:41 ¶«¾©±ê×¼Ê±¼ä
+Output:
+----------------------------------------------------------
+Feed gateway tests passed
+<end of output>
+Test time =   0.12 sec
+----------------------------------------------------------
+Test Passed.
+"matching_engine_feed_gateway" end time: Dec 16 13:41 ¶«¾©±ê×¼Ê±¼ä
+"matching_engine_feed_gateway" time elapsed: 00:00:00
+----------------------------------------------------------
+
+24/44 Testing: matching_engine_market_data_book_native
+24/44 Test: matching_engine_market_data_book_native
+Command: "D:/Low-Latency-Matching-Engine-Engineering/build/s2b2-1215-asan/matching_engine_market_data_book_native_tests.exe"
+Directory: D:/Low-Latency-Matching-Engine-Engineering/build/s2b2-1215-asan
+"matching_engine_market_data_book_native" start time: Dec 16 13:41 ¶«¾©±ê×¼Ê±¼ä
+Output:
+----------------------------------------------------------
+MarketDataBook native lifecycle tests passed
+<end of output>
+Test time =   0.15 sec
+----------------------------------------------------------
+Test Passed.
+"matching_engine_market_data_book_native" end time: Dec 16 13:41 ¶«¾©±ê×¼Ê±¼ä
+"matching_engine_market_data_book_native" time elapsed: 00:00:00
+----------------------------------------------------------
+
+25/44 Testing: matching_engine_itch_book_rebuilder
+25/44 Test: matching_engine_itch_book_rebuilder
+Command: "D:/Low-Latency-Matching-Engine-Engineering/build/s2b2-1215-asan/matching_engine_itch_book_rebuilder_tests.exe"
+Directory: D:/Low-Latency-Matching-Engine-Engineering/build/s2b2-1215-asan
+"matching_engine_itch_book_rebuilder" start time: Dec 16 13:41 ¶«¾©±ê×¼Ê±¼ä
+Output:
+----------------------------------------------------------
+Native ITCH book reconstruction tests passed (synthetic bytes only).
+<end of output>
+Test time =   0.80 sec
+----------------------------------------------------------
+Test Passed.
+"matching_engine_itch_book_rebuilder" end time: Dec 16 13:41 ¶«¾©±ê×¼Ê±¼ä
+"matching_engine_itch_book_rebuilder" time elapsed: 00:00:00
+----------------------------------------------------------
+
+36/44 Testing: matching_engine_native_allocation
+36/44 Test: matching_engine_native_allocation
+Command: "D:/Low-Latency-Matching-Engine-Engineering/build/s2b2-1215-asan/matching_engine_native_allocation_tests.exe"
+Directory: D:/Low-Latency-Matching-Engine-Engineering/build/s2b2-1215-asan
+"matching_engine_native_allocation" start time: Dec 16 13:41 ¶«¾©±ê×¼Ê±¼ä
+Output:
+----------------------------------------------------------
+first directory raw=8 proxy=0 rollback=8
+second directory raw=8 proxy=0 rollback=8
+Second directory: failures=8 original book and indexes intact
+MarketDataBook native allocation tests passed: scans=20 injected_failures=38 growth_order_count=8 ordinary_replace_allocations=1 growth_replace_allocations=2
+Native ITCH session allocation tests passed: scans=3 injected_failures=16
+Participant metadata allocation tests passed: scans=1 injected_failures=1 existing_update_allocations=0
+Correlated execution allocation tests passed: scans=1 injected_failures=1 valid_break_allocations=0
+Allocator replacements are executable-local; this is not a global ASan/allocation-coverage claim.
+<end of output>
+Test time =   0.14 sec
+----------------------------------------------------------
+Test Passed.
+"matching_engine_native_allocation" end time: Dec 16 13:41 ¶«¾©±ê×¼Ê±¼ä
+"matching_engine_native_allocation" time elapsed: 00:00:00
+----------------------------------------------------------
+
+37/44 Testing: matching_engine_public_feed
+37/44 Test: matching_engine_public_feed
+Command: "D:/Low-Latency-Matching-Engine-Engineering/build/s2b2-1215-asan/matching_engine_public_feed_tests.exe"
+Directory: D:/Low-Latency-Matching-Engine-Engineering/build/s2b2-1215-asan
+"matching_engine_public_feed" start time: Dec 16 13:41 ¶«¾©±ê×¼Ê±¼ä
+Output:
+----------------------------------------------------------
+Public feed publisher tests passed
+<end of output>
+Test time =   0.16 sec
+----------------------------------------------------------
+Test Passed.
+"matching_engine_public_feed" end time: Dec 16 13:41 ¶«¾©±ê×¼Ê±¼ä
+"matching_engine_public_feed" time elapsed: 00:00:00
+----------------------------------------------------------
+
+End testing: Dec 16 13:41 ¶«¾©±ê×¼Ê±¼ä

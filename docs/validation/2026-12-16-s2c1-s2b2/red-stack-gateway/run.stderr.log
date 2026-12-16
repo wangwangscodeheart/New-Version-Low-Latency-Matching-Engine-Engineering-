@@ -1,0 +1,38 @@
+terminate debug=2 hit=1 attempts=7 remaining=0
+exception=std::bad_alloc (class std::bad_alloc)
+stage=test_consumer_checkpoint_allocation_failures_are_transactional frames=35
+00 p01_stack [D:\Low-Latency-Matching-Engine-Engineering\build\m3-batch-b-exception-contract-evidence\stack_diagnostic.hpp:24]
+01 <lambda_728ac8d6462c93285915d290a5ff2ed6>::operator() [D:\Low-Latency-Matching-Engine-Engineering\build\m3-batch-b-exception-contract-evidence\closure-20261214\gateway.cpp:11]
+02 <lambda_728ac8d6462c93285915d290a5ff2ed6>::<lambda_invoker_cdecl> [D:\Low-Latency-Matching-Engine-Engineering\build\m3-batch-b-exception-contract-evidence\closure-20261214\gateway.cpp:12]
+03 terminate
+04 unresolved=00007FFCBC6D200D
+05 unresolved=00007FFCBC6D2CBA
+06 unresolved=00007FFCBC6D2D4A
+07 _CxxFrameHandler4
+08 _chkstk
+09 RtlWow64GetCurrentMachine
+10 RtlRaiseException
+11 RaiseException
+12 CxxThrowException
+13 allocation_fault::checkpoint [D:\Low-Latency-Matching-Engine-Engineering\tests\allocation_failure_tests.cpp:53]
+14 allocation_fault::allocate [D:\Low-Latency-Matching-Engine-Engineering\tests\allocation_failure_tests.cpp:58]
+15 operator new [D:\Low-Latency-Matching-Engine-Engineering\tests\allocation_failure_tests.cpp:98]
+16 std::_Default_allocate_traits::_Allocate [D:\新言的vs2022\VC\Tools\MSVC\14.44.35207\include\xmem:137]
+17 std::_Allocate<16,std::_Default_allocate_traits> [D:\新言的vs2022\VC\Tools\MSVC\14.44.35207\include\xmem:258]
+18 std::allocator<std::_Container_proxy>::allocate [D:\新言的vs2022\VC\Tools\MSVC\14.44.35207\include\xmem:991]
+19 std::_Container_base12::_Alloc_proxy<std::allocator<std::_Container_proxy> > [D:\新言的vs2022\VC\Tools\MSVC\14.44.35207\include\xmem:1220]
+20 std::_Hash_vec<std::allocator<std::_List_unchecked_iterator<std::_List_val<std::_List_simple_types<std::pair<unsigned int const ,unsigned __int64> > > > > >::_Hash_vec<std::allocator<std::_List_unchecked_iterator<std::_List_val<std::_List_simple_types<std::pair<unsigned int const ,unsigned __int64> > > > > ><std::allocator<std::pair<unsigned int const ,unsigned __int64> > const &,0> [D:\新言的vs2022\VC\Tools\MSVC\14.44.35207\include\xh:261]
+21 std::_Hash<std::_Umap_traits<unsigned int,unsigned __int64,std::_Uhash_compare<unsigned int,std::hash<unsigned int>,std::equal_to<unsigned int> >,std::allocator<std::pair<unsigned int const ,unsigned __int64> >,0> >::_Hash<std::_Umap_traits<unsigned int,unsigned __int64,std::_Uhash_compare<unsigned int,std::hash<unsigned int>,std::equal_to<unsigned int> >,std::allocator<std::pair<unsigned int const ,unsigned __int64> >,0> > [D:\新言的vs2022\VC\Tools\MSVC\14.44.35207\include\xh:371]
+22 std::unordered_map<unsigned int,unsigned __int64,std::hash<unsigned int>,std::equal_to<unsigned int>,std::allocator<std::pair<unsigned int const ,unsigned __int64> > >::unordered_map<unsigned int,unsigned __int64,std::hash<unsigned int>,std::equal_to<unsigned int>,std::allocator<std::pair<unsigned int const ,unsigned __int64> > > [D:\新言的vs2022\VC\Tools\MSVC\14.44.35207\include\unordered_:101]
+23 SequenceTracker::SequenceTracker
+24 MarketDataGateway::restore_checkpoint [D:\Low-Latency-Matching-Engine-Engineering\src\market_data_gateway.hpp:112]
+25 <lambda_5215f24b2d278b5f96d63f48954a4735>::operator() [D:\Low-Latency-Matching-Engine-Engineering\tests\allocation_failure_tests.cpp:905]
+26 allocation_fault::inject<<lambda_5215f24b2d278b5f96d63f48954a4735> > [D:\Low-Latency-Matching-Engine-Engineering\tests\allocation_failure_tests.cpp:90]
+27 `anonymous namespace'::test_consumer_checkpoint_allocation_failures_are_transactional [D:\Low-Latency-Matching-Engine-Engineering\tests\allocation_failure_tests.cpp:904]
+28 main [D:\Low-Latency-Matching-Engine-Engineering\build\m3-batch-b-exception-contract-evidence\closure-20261214\gateway.cpp:13]
+29 invoke_main [D:\a\_work\1\s\src\vctools\crt\vcstartup\src\startup\exe_common.inl:79]
+30 __scrt_common_main_seh [D:\a\_work\1\s\src\vctools\crt\vcstartup\src\startup\exe_common.inl:288]
+31 __scrt_common_main [D:\a\_work\1\s\src\vctools\crt\vcstartup\src\startup\exe_common.inl:331]
+32 mainCRTStartup [D:\a\_work\1\s\src\vctools\crt\vcstartup\src\startup\exe_main.cpp:17]
+33 BaseThreadInitThunk
+34 RtlUserThreadStart

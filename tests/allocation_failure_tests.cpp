@@ -7,15 +7,18 @@
 #include "price_level_store.hpp"
 #include "snapshot_recovery.hpp"
 #include "trading_engine.hpp"
+#include "hash_exception_boundary.hpp"
 #include <cstdlib>
 #include <array>
 #include <cstdio>
 #include <exception>
 #include <iostream>
 #include <limits>
+#include <map>
 #include <new>
 #include <optional>
 #include <sstream>
+#include <type_traits>
 #ifdef _WIN32
 #include <malloc.h>
 #endif
@@ -43,7 +46,7 @@ void release(void* value) noexcept {
 }
 
 void checkpoint() {
-    if (!armed) return;
+    if (fault_boundary::observe(armed) || !armed) return;
     ++attempts;
     if (remaining == 0) {
         armed = false; // Exception handling/diagnostics must be able to allocate.
@@ -77,9 +80,11 @@ void free_aligned(void* value) noexcept {
     std::free(value);
 #endif
 }
-struct Observation { bool threw; bool hit; size_t allocations; };
+using fault_boundary::Observation;
 template<typename Function>
-Observation inject(size_t successful_allocations, Function&& function) {
+Observation inject(size_t successful_allocations, Function&& function,
+                   fault_boundary::Domain domain = fault_boundary::Domain::all) {
+    const fault_boundary::Scan scan(domain);
     remaining = successful_allocations;
     triggered = false;
     attempts = 0;
@@ -89,7 +94,7 @@ Observation inject(size_t successful_allocations, Function&& function) {
     catch (const std::bad_alloc&) { threw = true; }
     catch (...) { armed = false; throw; }
     armed = false; // Disable before assertions, streams, snapshots, or copies.
-    return {threw, triggered, attempts};
+    return {threw, triggered, attempts, fault_boundary::verify(scan.counts, attempts)};
 }
 } // namespace allocation_fault
 
@@ -166,6 +171,209 @@ void test_store_returns_acquired_level_when_map_allocation_fails() {
     TEST_ASSERT(second.threw && second.hit && store.size() == 1);
     TEST_ASSERT(store.find(1'000'000) == first && pool.available() == 1);
     TEST_ASSERT(store.erase(1'000'000) == 1 && pool.available() == 2);
+}
+
+template<typename Compare>
+void test_ordinary_store_construction(const char* label) {
+    using Store = PriceLevelStore<Compare>;
+    using Map = std::map<int64_t, LimitLevel*, Compare>;
+    static_assert(std::is_nothrow_constructible_v<Store, LimitLevelPool&> ==
+                  std::is_nothrow_default_constructible_v<Map>);
+    static_assert(std::is_nothrow_move_constructible_v<Store>);
+    static_assert(std::is_nothrow_move_assignable_v<Store>);
+    static_assert(std::is_nothrow_move_constructible_v<OrderBook>);
+    static_assert(!std::is_move_assignable_v<OrderBook>);
+    for (size_t capacity : {size_t{0}, size_t{2}, size_t{8}}) {
+        LimitLevelPool pool(capacity);
+        PriceLevelStore<Compare> existing(pool);
+        LimitLevel* retained = capacity ? existing.get_or_create(100).first : nullptr;
+        const size_t available = pool.available();
+        bool completed = false;
+        for (size_t budget = 0; budget < 32; ++budget) {
+            allocation_fault::Observation observed{};
+            allocation_fault::ResourceCounts totals;
+            bool valid = false;
+            {
+                allocation_fault::ResourceScope resources;
+                observed = allocation_fault::inject(budget, [&] {
+                    PriceLevelStore<Compare> candidate(pool);
+                    valid = candidate.empty() && candidate.size() == 0
+                        && candidate.begin() == candidate.end() && !candidate.find(100);
+                });
+                totals = resources.counts;
+            }
+            TEST_ASSERT(totals.allocated == totals.released);
+            TEST_ASSERT(pool.capacity() == capacity && pool.available() == available);
+            TEST_ASSERT(existing.find(100) == retained && existing.size() == (capacity ? 1u : 0u));
+            if (observed.hit) {
+                TEST_ASSERT(observed.threw && observed.allocations == budget + 1);
+                TEST_ASSERT(totals.allocated == budget);
+                PriceLevelStore<Compare> retry(pool);
+                TEST_ASSERT(retry.empty() && pool.available() == available);
+            } else {
+                TEST_ASSERT(!observed.threw && valid && observed.allocations == budget);
+                std::cout << "ordinary_store " << label << " capacity=" << capacity
+                          << " failpoints=" << budget << " resources=" << totals.allocated
+                          << '/' << totals.released << '\n';
+                completed = true;
+                break;
+            }
+        }
+        TEST_ASSERT(completed);
+        if (retained) TEST_ASSERT(existing.erase(100) == 1 && pool.available() == capacity);
+    }
+    LimitLevelPool pool(2);
+    PriceLevelStore<Compare> store(pool);
+    const auto minimum = std::numeric_limits<int64_t>::min();
+    const auto maximum = std::numeric_limits<int64_t>::max();
+    auto* low = store.get_or_create(minimum).first;
+    auto* high = store.get_or_create(maximum).first;
+    TEST_ASSERT(low && high && low != high && pool.available() == 0);
+    TEST_ASSERT(store.find(minimum) == low && store.find(maximum) == high);
+    TEST_ASSERT(store.begin()->first == (Compare{}(minimum, maximum) ? minimum : maximum));
+    TEST_ASSERT(!store.get_or_create(0).first && store.size() == 2);
+    TEST_ASSERT(store.erase(minimum) == 1 && store.erase(maximum) == 1 && pool.available() == 2);
+}
+
+template<typename Function>
+void scan_ordinary_candidate(const char* label, Function&& construct) {
+    for (size_t budget = 0; budget < 128; ++budget) {
+        allocation_fault::Observation observed{};
+        allocation_fault::ResourceCounts totals;
+        {
+            allocation_fault::ResourceScope resources;
+            observed = allocation_fault::inject(budget, construct);
+            totals = resources.counts;
+        }
+        TEST_ASSERT(totals.allocated == totals.released);
+        if (observed.hit) {
+            TEST_ASSERT(observed.threw && observed.allocations == budget + 1 && totals.allocated == budget);
+            construct(); // A normal retry must remain usable after each failed candidate.
+        } else {
+            TEST_ASSERT(!observed.threw && observed.allocations == budget);
+            std::cout << label << " failpoints=" << budget << " resources="
+                      << totals.allocated << '/' << totals.released << '\n';
+            return;
+        }
+    }
+    TEST_ASSERT(false); // A missing successful endpoint is a coverage failure.
+}
+
+void test_ordinary_level_pool_construction() {
+    LimitLevelPool existing(1);
+    auto* retained = existing.acquire(Price(123));
+    for (size_t capacity : {size_t{0}, size_t{1}, size_t{4}}) {
+        scan_ordinary_candidate("ordinary_level_pool", [&] {
+            LimitLevelPool candidate(capacity);
+            TEST_ASSERT(candidate.capacity() == capacity && candidate.available() == capacity);
+            std::array<LimitLevel*, 4> levels{};
+            for (size_t i = 0; i < capacity; ++i) {
+                levels[i] = candidate.acquire(Price(static_cast<int64_t>(i)));
+                TEST_ASSERT(levels[i] && levels[i]->empty());
+            }
+            TEST_ASSERT(!candidate.acquire(Price(100)));
+            for (size_t i = 0; i < capacity; ++i) candidate.release_owned_empty(levels[i]);
+            TEST_ASSERT(candidate.available() == capacity);
+        });
+        TEST_ASSERT(existing.available() == 0 && retained->price == Price(123));
+    }
+    existing.release_owned_empty(retained);
+    TEST_ASSERT(existing.available() == 1);
+}
+
+void test_ordinary_book_construction() {
+    OrderBook existing(4);
+    TEST_ASSERT(existing.process(order(1, Side::BUY, 1'000'000, 2)).applied());
+    const auto before = existing.capture_state();
+    for (size_t capacity : {size_t{0}, size_t{4}}) {
+        for (bool record_events : {false, true}) {
+            scan_ordinary_candidate("ordinary_book", [&] {
+                OrderBook candidate(capacity, record_events);
+                TEST_ASSERT(candidate.capacity() == capacity && candidate.active_order_count() == 0);
+                TEST_ASSERT(candidate.ready_for_commands() && candidate.check_invariants());
+            });
+            TEST_ASSERT(existing.capture_state() == before && existing.check_invariants());
+        }
+    }
+    for (bool invalid_ladder : {false, true}) {
+        allocation_fault::ResourceCounts totals;
+        bool rejected = false;
+        {
+            allocation_fault::ResourceScope resources;
+            try {
+                PriceLadderConfig ladder;
+                InstrumentConfig rules;
+                if (invalid_ladder) ladder.tick = 0; else rules.lot_size = 0;
+                OrderBook candidate(4, true, ladder, 2, rules);
+            } catch (const std::invalid_argument&) { rejected = true; }
+            totals = resources.counts;
+        }
+        TEST_ASSERT(rejected && totals.allocated == totals.released);
+        TEST_ASSERT(existing.capture_state() == before && existing.check_invariants());
+    }
+}
+
+void test_ordinary_constructor_callers() {
+    MarketManager manager(EmptyMarketManagerTag{});
+    InstrumentRuntimeConfig config;
+    config.order_capacity = 4;
+    const Symbol original("AAPL"), target("NVDA");
+    TEST_ASSERT(manager.register_symbol(original, config));
+    auto* old = manager.find_book(original);
+    TEST_ASSERT(old->process(order(1, Side::SELL, 1'000'000, 2)).applied());
+    const auto before = old->capture_state();
+    const auto snapshot = old->create_snapshot();
+    const auto id = manager.resolve(original);
+    const auto* old_symbol = manager.symbol(id);
+    const auto prefix = allocation_fault::inject(std::numeric_limits<size_t>::max(), [&] {
+        auto candidate = std::make_unique<OrderBook>(config.order_capacity);
+    });
+    TEST_ASSERT(!prefix.hit && !prefix.threw && prefix.allocations > 0);
+    for (size_t budget = 0; budget < prefix.allocations; ++budget) {
+        allocation_fault::Observation observed{};
+        allocation_fault::ResourceCounts totals;
+        {
+            allocation_fault::ResourceScope resources;
+            observed = allocation_fault::inject(budget, [&] { manager.register_symbol(target, config); });
+            totals = resources.counts;
+        }
+        TEST_ASSERT(observed.hit && observed.threw && observed.allocations == budget + 1);
+        TEST_ASSERT(totals.allocated == totals.released && manager.symbol_count() == 1);
+        TEST_ASSERT(!manager.resolve(target).valid() && !manager.find_book(target));
+        TEST_ASSERT(manager.resolve(original) == id && manager.symbol(id) == old_symbol);
+        TEST_ASSERT(manager.find_book(original) == old && old->capture_state() == before && old->check_invariants());
+    }
+    // Validate/copy succeeds first; inject only the subsequent ordinary Book construction.
+    // Earlier intrinsic hash-proxy OOM is a separate, deliberately unmodified boundary.
+    const auto validation = allocation_fault::inject(std::numeric_limits<size_t>::max(), [&] {
+        TEST_ASSERT(SnapshotRecovery::validate(snapshot, config.order_capacity) == SnapshotRestoreError::NONE);
+    });
+    const auto copying = allocation_fault::inject(std::numeric_limits<size_t>::max(), [&] {
+        auto copied = snapshot.active_orders;
+    });
+    TEST_ASSERT(!validation.hit && !validation.threw && !copying.hit && !copying.threw);
+    const size_t skipped = validation.allocations + copying.allocations;
+    for (size_t budget = 0; budget < prefix.allocations; ++budget) {
+        SnapshotRestoreResult result;
+        allocation_fault::Observation observed{};
+        allocation_fault::ResourceCounts totals;
+        {
+            allocation_fault::ResourceScope resources;
+            observed = allocation_fault::inject(skipped + budget, [&] {
+                result = SnapshotRecovery::restore(snapshot, config.order_capacity);
+            });
+            totals = resources.counts;
+        }
+        TEST_ASSERT(observed.hit && !observed.threw && observed.allocations == skipped + budget + 1);
+        TEST_ASSERT(result.error == SnapshotRestoreError::ALLOCATION_FAILURE && !result.book);
+        TEST_ASSERT(totals.allocated == totals.released && old->capture_state() == before && old->check_invariants());
+    }
+    auto retry = SnapshotRecovery::restore(snapshot, config.order_capacity);
+    TEST_ASSERT(retry.success() && retry.book->check_invariants() && retry.book->capture_state() == before);
+    TEST_ASSERT(manager.register_symbol(target, config) && manager.resolve(target) == InstrumentId(1));
+    TEST_ASSERT(manager.find_book(original) == old && old->capture_state() == before);
+    std::cout << "ordinary_callers constructor_points=" << prefix.allocations
+              << " snapshot_preconstructor_prefix=" << skipped << ", no publication; retry valid\n";
 }
 
 void test_price_ladder_validation_and_recoverable_oom() {
@@ -647,6 +855,88 @@ void test_consumer_gateway_allocation_exceptions_fail_closed() {
     }
 }
 
+void test_hash_failure_boundaries() {
+    using fault_boundary::Domain;
+    // Same-size allocations outside the known call sites are still injectable.
+    for (auto domain : {Domain::hash_construction, Domain::slot_publication}) {
+        const auto result = allocation_fault::inject(0, [] {
+            ::operator delete(::operator new(2 * sizeof(void*)));
+        }, domain);
+        TEST_ASSERT(result.hit && result.threw && result.counts.raw == 1 && !result.counts.metadata);
+    }
+    const std::string long_key(512, 'X');
+    const auto copy = allocation_fault::inject(0, [&] {
+        const std::string key(long_key);
+        TEST_ASSERT(key == long_key);
+    }, Domain::slot_publication);
+    TEST_ASSERT(copy.hit && copy.threw && !copy.counts.metadata);
+
+    // Discover an actual growth boundary, without assuming a bucket policy.
+    SequenceTracker probe;
+    size_t ordinary = std::numeric_limits<size_t>::max();
+    for (uint32_t count = 0; count < 1024; ++count) {
+        const InstrumentId next(count);
+        const auto cost = allocation_fault::inject(std::numeric_limits<size_t>::max(), [&] {
+            TEST_ASSERT(probe.observe(next, 100) == FeedSequenceStatus::FIRST);
+        });
+        TEST_ASSERT(!cost.hit && !cost.threw);
+        if (cost.allocations <= ordinary) {
+            ordinary = cost.allocations;
+            continue;
+        }
+        for (size_t budget = 0; budget < cost.allocations; ++budget) {
+            SequenceTracker tracker;
+            for (uint32_t i = 0; i < count; ++i) tracker.restore(InstrumentId(i), 100);
+            {
+                allocation_fault::ResourceScope resources;
+                const auto failure = allocation_fault::inject(budget, [&] { tracker.observe(next, 100); });
+                TEST_ASSERT(failure.hit && failure.threw && failure.allocations == budget + 1);
+                TEST_ASSERT(resources.counts.allocated == resources.counts.released);
+            }
+            for (uint32_t i = 0; i < count; ++i) TEST_ASSERT(tracker.last(InstrumentId(i)) == 100);
+            TEST_ASSERT(tracker.last(next) == 0 && tracker.observe(next, 100) == FeedSequenceStatus::FIRST);
+            TEST_ASSERT(tracker.observe(next, 100) == FeedSequenceStatus::DUPLICATE);
+            TEST_ASSERT(tracker.observe(next, 102) == FeedSequenceStatus::GAP && tracker.last(next) == 100);
+            TEST_ASSERT(tracker.observe(next, 101) == FeedSequenceStatus::IN_ORDER);
+        }
+        std::cout << "sequence growth at " << count << " ordinary=" << ordinary
+                  << " injected=" << cost.allocations << " retry valid\n";
+        return;
+    }
+    TEST_ASSERT(false);
+}
+
+void test_checkpoint_book_vector_failure() {
+    MarketDataGateway gateway(1), source(1);
+    TEST_ASSERT(gateway.on_message(consumer_add(0, 10, 1, 100, 5, Side::BUY)));
+    TEST_ASSERT(!gateway.on_message(consumer_add(0, 12, 2, 101, 6, Side::BUY)));
+    TEST_ASSERT(source.on_message(consumer_add(0, 30, 3, 110, 8, Side::SELL)));
+    const auto before = gateway.checkpoint();
+    const auto replacement = source.checkpoint();
+    const auto* original = gateway.book(InstrumentId(0));
+    TEST_ASSERT(before.metrics.gaps == 1 && before.states[0] == FeedState::STALE);
+
+    // First allocation after copying states: Debug vector proxy or reserved storage.
+    const auto prefix = allocation_fault::inject(std::numeric_limits<size_t>::max(), [&] {
+        auto states = replacement.states;
+    });
+    TEST_ASSERT(!prefix.hit && !prefix.threw);
+    {
+        allocation_fault::ResourceScope resources;
+        const auto failure = allocation_fault::inject(prefix.allocations, [&] {
+            gateway.restore_checkpoint(replacement);
+        });
+        TEST_ASSERT(failure.hit && failure.threw && failure.allocations == prefix.allocations + 1);
+        TEST_ASSERT(resources.counts.allocated == resources.counts.released);
+    }
+    TEST_ASSERT(gateway.book(InstrumentId(0)) == original && original->check_invariants());
+    TEST_ASSERT(same_consumer_checkpoint(gateway.checkpoint(), before));
+    gateway.restore_checkpoint(replacement);
+    TEST_ASSERT(same_consumer_checkpoint(gateway.checkpoint(), replacement));
+    std::cout << "checkpoint book vector: caught at budget=" << prefix.allocations
+              << " old gap and book unchanged, retry valid\n";
+}
+
 void test_consumer_checkpoint_allocation_failures_are_transactional() {
     MarketDataGateway source(3);
     TEST_ASSERT(source.on_message(consumer_add(0, 30, 11, 110, 8, Side::SELL)));
@@ -656,6 +946,11 @@ void test_consumer_checkpoint_allocation_failures_are_transactional() {
     TEST_ASSERT(!source.on_message(consumer_add(0, 31, 15, 112, 1, Side::BUY)));
     source.invalidate(InstrumentId(1));
     const auto replacement = source.checkpoint();
+    MarketDataGateway control(3);
+    const auto raw = allocation_fault::inject(std::numeric_limits<size_t>::max(), [&] {
+        control.restore_checkpoint(replacement);
+    });
+    TEST_ASSERT(!raw.hit && !raw.threw && !raw.counts.metadata);
     size_t hits = 0;
     bool completed = false;
     for (size_t fail_after = 0; fail_after < 128; ++fail_after) {
@@ -665,16 +960,33 @@ void test_consumer_checkpoint_allocation_failures_are_transactional() {
         TEST_ASSERT(gateway.on_message(consumer_add(2, 25, 3, 300, 6, Side::BUY)));
         gateway.invalidate(InstrumentId(2));
         const auto before = gateway.checkpoint();
-        const auto observation = allocation_fault::inject(fail_after, [&] {
-            gateway.restore_checkpoint(replacement);
-        });
+        const auto* old = gateway.book(InstrumentId(0));
+        allocation_fault::Observation observation{};
+        {
+            allocation_fault::ResourceScope resources;
+            observation = allocation_fault::inject(fail_after, [&] {
+                gateway.restore_checkpoint(replacement);
+            }, fault_boundary::Domain::hash_construction);
+            if (observation.hit) TEST_ASSERT(resources.counts.allocated == resources.counts.released);
+        }
         if (observation.hit) {
             ++hits;
             TEST_ASSERT(observation.threw && observation.allocations == fail_after + 1);
+            TEST_ASSERT(gateway.book(InstrumentId(0)) == old && old->check_invariants());
             TEST_ASSERT(same_consumer_checkpoint(gateway.checkpoint(), before));
+            gateway.restore_checkpoint(replacement);
+            TEST_ASSERT(same_consumer_checkpoint(gateway.checkpoint(), replacement));
         } else {
             TEST_ASSERT(!observation.threw && observation.allocations == fail_after);
             TEST_ASSERT(same_consumer_checkpoint(gateway.checkpoint(), replacement));
+            TEST_ASSERT(raw.allocations == hits + observation.counts.metadata);
+            // One tracker, one hash per book, push_back move and optional non-elided return.
+            const auto proxies = observation.counts.metadata;
+            TEST_ASSERT(fault_boundary::debug_proxies ?
+                (proxies >= 1 + 2 * replacement.books.size() && proxies <= 1 + 3 * replacement.books.size()) :
+                proxies == 0);
+            std::cout << "checkpoint raw=" << raw.allocations << " proxy=" << observation.counts.metadata
+                      << " rollback/retry=" << hits << '\n';
             completed = true;
             break;
         }
@@ -690,8 +1002,8 @@ void test_manager_new_symbol_failures_are_transactional(bool restoring) {
     const Symbol existing("EXISTING"), target(std::string(512, 'T'));
     size_t construction_allocations = 0;
     if (!restoring) {
-        // Scope this scan to registry publication. PriceLevelStore's existing
-        // noexcept construction can terminate on MSVC map-sentinel OOM.
+        // Scope this scan to registry publication. Ordinary candidate construction
+        // is verified separately by the S2-C1 construction failure tests.
         std::unique_ptr<OrderBook> probe;
         const auto measured = allocation_fault::inject(std::numeric_limits<size_t>::max(), [&] {
             probe = std::make_unique<OrderBook>(config.order_capacity, config.record_events,
@@ -731,7 +1043,7 @@ void test_manager_new_symbol_failures_are_transactional(bool restoring) {
             const auto observation = allocation_fault::inject(fail_after, [&] {
                 if (restoring) { manager.install_restored_book(target, std::move(candidate)); accepted = true; }
                 else accepted = manager.register_symbol(target, config);
-            });
+            }, fault_boundary::Domain::slot_publication);
             if (restoring) TEST_ASSERT(!candidate); // By-value API consumes ownership even on failure.
             if (observation.hit) {
                 ++hits;
@@ -760,6 +1072,10 @@ void test_manager_new_symbol_failures_are_transactional(bool restoring) {
                 } else TEST_ASSERT(manager.register_symbol(target, config));
             } else {
                 TEST_ASSERT(!observation.threw && accepted && observation.allocations == fail_after);
+                TEST_ASSERT(observation.counts.metadata ==
+                            (fault_boundary::debug_proxies ? (seeded ? 2u : 1u) : 0u));
+                std::cout << "slot publication raw=" << observation.counts.raw - construction_allocations
+                          << " proxy=" << observation.counts.metadata << " rollback=" << hits << '\n';
                 completed = true;
             }
             TEST_ASSERT(manager.symbol_count() == before_symbols.size() + 1 && manager.resolve(target) == next_id);
@@ -857,6 +1173,20 @@ int main(int argc, char** argv) {
         std::_Exit(86); // Child-process evidence, never a passing recovery result.
     });
     try {
+        if (argc == 2 && std::string(argv[1]) == "--ordinary-store-construction-only") {
+            test_ordinary_store_construction<std::less<int64_t>>("less");
+            test_ordinary_store_construction<std::greater<int64_t>>("greater");
+            return 0;
+        }
+        if (argc == 2 && std::string(argv[1]) == "--ordinary-level-pool-only") {
+            test_ordinary_level_pool_construction(); return 0;
+        }
+        if (argc == 2 && std::string(argv[1]) == "--ordinary-book-only") {
+            test_ordinary_book_construction(); return 0;
+        }
+        if (argc == 2 && std::string(argv[1]) == "--ordinary-callers-only") {
+            test_ordinary_constructor_callers(); return 0;
+        }
         if (argc == 2 && std::string(argv[1]) == "--object-pool-move-only") {
             test_order_pool_operations_and_move_do_not_allocate();
             test_order_pool_repeated_move_lifetime_does_not_allocate();
@@ -893,6 +1223,9 @@ int main(int argc, char** argv) {
             test_partial_match_failure_keeps_trades_but_not_orphaned_aggressive_order();
             return 0;
         }
+        if (argc == 2 && std::string(argv[1]) == "--checkpoint-vector-only") {
+            test_checkpoint_book_vector_failure(); return 0;
+        }
         if (argc == 2 && std::string(argv[1]) == "--feed-consumer-only") {
             test_feed_encoder_success_uses_only_fixed_storage();
             test_consumer_add_allocation_failures_roll_back();
@@ -903,6 +1236,11 @@ int main(int argc, char** argv) {
         if (argc != 1) throw std::runtime_error("Unknown allocation failure test option");
         test_price_ladder_validation_and_recoverable_oom();
         test_store_returns_acquired_level_when_map_allocation_fails();
+        test_ordinary_store_construction<std::less<int64_t>>("less");
+        test_ordinary_store_construction<std::greater<int64_t>>("greater");
+        test_ordinary_level_pool_construction();
+        test_ordinary_book_construction();
+        test_ordinary_constructor_callers();
         test_new_level_failure_cleans_unlinked_order_and_fails_closed();
         test_partial_match_failure_keeps_trades_but_not_orphaned_aggressive_order();
         test_cached_level_insert_and_cancel_do_not_allocate();
@@ -915,6 +1253,8 @@ int main(int argc, char** argv) {
         test_feed_encoder_success_uses_only_fixed_storage();
         test_consumer_add_allocation_failures_roll_back();
         test_consumer_gateway_allocation_exceptions_fail_closed();
+        test_hash_failure_boundaries();
+        test_checkpoint_book_vector_failure();
         test_consumer_checkpoint_allocation_failures_are_transactional();
         test_engine_aborts_uncommitted_journal_after_internal_allocation_failure();
         test_manager_new_symbol_failures_are_transactional(false);

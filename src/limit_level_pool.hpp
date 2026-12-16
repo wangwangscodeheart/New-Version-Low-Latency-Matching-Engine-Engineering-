@@ -22,7 +22,7 @@ class LimitLevelPool {
     }
 public:
     explicit LimitLevelPool(size_t capacity)
-        : slots_(capacity), free_slots_(), in_use_(capacity, 0) {
+        : slots_(capacity), free_slots_(size_t{0}), in_use_(capacity, 0) {
         free_slots_.reserve(capacity);
         for (size_t i = capacity; i > 0; --i) free_slots_.push_back(i - 1);
     }

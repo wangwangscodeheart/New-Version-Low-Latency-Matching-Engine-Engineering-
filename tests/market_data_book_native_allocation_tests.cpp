@@ -1,6 +1,7 @@
 // Executable-local fault injection only. Do not link these allocator
 // replacements into normal tests, demos, the rebuilder, or benchmarks.
 #include "itch_book_rebuilder.hpp"
+#include "hash_exception_boundary.hpp"
 
 #include <algorithm>
 #include <cstddef>
@@ -23,7 +24,7 @@ thread_local bool triggered = false;
 thread_local std::size_t attempts = 0;
 
 void checkpoint() {
-    if (!armed) return;
+    if (fault_boundary::observe(armed) || !armed) return;
     ++attempts;
     if (remaining == 0) {
         armed = false; // Diagnostics and exception handling must still allocate.
@@ -56,9 +57,11 @@ void free_aligned(void* value) noexcept {
     std::free(value);
 #endif
 }
-struct Observation { bool threw; bool hit; std::size_t allocations; };
+using fault_boundary::Observation;
 template<typename Action>
-Observation inject(std::size_t successful_allocations, Action&& action) {
+Observation inject(std::size_t successful_allocations, Action&& action,
+                   fault_boundary::Domain domain = fault_boundary::Domain::all) {
+    const fault_boundary::Scan scan(domain);
     remaining = successful_allocations;
     triggered = false;
     attempts = 0;
@@ -68,7 +71,7 @@ Observation inject(std::size_t successful_allocations, Action&& action) {
     catch (const std::bad_alloc&) { threw = true; }
     catch (...) { armed = false; throw; }
     armed = false; // Disarm before any assertion, snapshot, stream or oracle.
-    return {threw, triggered, attempts};
+    return {threw, triggered, attempts, fault_boundary::verify(scan.counts, attempts)};
 }
 } // namespace native_book_fault
 
@@ -340,7 +343,9 @@ void scan_session_operation(SessionOperation operation) {
         const auto before_seen = session.seen_order_reference_count();
         TEST_ASSERT(session.check_invariants());
 
-        const auto observed = native_book_fault::inject(failpoint, [&] { ingest(session, target); });
+        const auto observed = native_book_fault::inject(failpoint, [&] { ingest(session, target); },
+            operation == SessionOperation::DIRECTORY ? fault_boundary::Domain::hash_construction :
+                                                       fault_boundary::Domain::all);
         if (observed.hit) {
             TEST_ASSERT(observed.threw && observed.allocations == failpoint + 1);
             ++session_injected_failures;
@@ -373,6 +378,9 @@ void scan_session_operation(SessionOperation operation) {
             TEST_ASSERT(session.book(1) && session.locate("AAPL") == std::uint16_t{1});
             TEST_ASSERT(session.check_invariants());
             if (operation == SessionOperation::DIRECTORY) {
+                TEST_ASSERT(observed.counts.metadata == (fault_boundary::debug_proxies ? 1u : 0u));
+                std::cout << "first directory raw=" << observed.counts.raw
+                          << " proxy=" << observed.counts.metadata << " rollback=" << failpoint << '\n';
                 TEST_ASSERT(session.instrument_count() == 1 && session.active_order_count() == 0 &&
                             session.seen_order_reference_count() == 0);
                 verify(*session.book(1), MarketDataBookState{});
@@ -398,6 +406,56 @@ void scan_session_operation(SessionOperation operation) {
     }
     TEST_ASSERT(completed);
     ++session_scenarios;
+}
+
+// A failed second directory must leave both indexes and the first live book intact.
+bool try_second_directory(std::size_t failpoint) {
+    nasdaq_itch::ItchBookRebuilder session;
+    ingest(session, session_frame('S', 0, Bytes{'O'}));
+    ingest(session, directory_frame());
+    ingest(session, native_add_frame('F', 11, 100));
+    const auto* original = session.book(1);
+    TEST_ASSERT(original && session.check_invariants());
+    const auto before = original->capture_state();
+    const auto metrics = session.metrics();
+    const auto target = session_frame('R', 2, Bytes{
+        'T','S','L','A',' ',' ',' ',' ', 'Q','N', 0,0,0,100,
+        'N','C','A','B','P','N','N','1','N', 0,0,0,1, 'N'});
+    const auto result = native_book_fault::inject(failpoint, [&] { ingest(session, target); },
+        fault_boundary::Domain::hash_construction);
+    TEST_ASSERT(session.check_invariants() && session.active_order_count() == 1);
+    TEST_ASSERT(session.seen_order_reference_count() == 1);
+    TEST_ASSERT(session.locate("AAPL") == 1 && session.symbol(1) == "AAPL");
+    verify(*original, before);
+    if (result.hit) {
+        TEST_ASSERT(result.threw && result.allocations == failpoint + 1);
+        TEST_ASSERT(session.state() == nasdaq_itch::RebuildState::STALE && session.metrics().errors == 1);
+        TEST_ASSERT(session.metrics().processed_records == metrics.processed_records);
+        TEST_ASSERT(session.metrics().records_by_type == metrics.records_by_type);
+        TEST_ASSERT(session.instrument_count() == 1 && !session.locate("TSLA") && session.symbol(2).empty());
+        TEST_ASSERT(!session.book(1) && !session.book(2) && !session.metadata(1) && !session.metadata(2));
+        return false;
+    }
+    TEST_ASSERT(!result.threw && result.allocations == failpoint);
+    TEST_ASSERT(session.state() == nasdaq_itch::RebuildState::REBUILDING && session.metrics().errors == 0);
+    TEST_ASSERT(session.metrics().processed_records == metrics.processed_records + 1);
+    TEST_ASSERT(session.instrument_count() == 2 && session.locate("TSLA") == 2 && session.symbol(2) == "TSLA");
+    TEST_ASSERT(session.book(1) == original && session.book(2) && session.book(2)->order_count() == 0);
+    TEST_ASSERT(result.counts.metadata == (fault_boundary::debug_proxies ? 1u : 0u));
+    std::cout << "second directory raw=" << result.counts.raw
+              << " proxy=" << result.counts.metadata << " rollback=" << failpoint << '\n';
+    return true;
+}
+
+void scan_second_directory() {
+    for (std::size_t point = 0; point < MAXIMUM_FAULT_POINTS; ++point) {
+        if (try_second_directory(point)) {
+            TEST_ASSERT(point > 0);
+            std::cout << "Second directory: failures=" << point << " original book and indexes intact\n";
+            return;
+        }
+    }
+    TEST_ASSERT(false);
 }
 
 Bytes participant_frame(const Bytes& mpid, char mode = 'N', char state = 'A') {
@@ -526,6 +584,7 @@ int main() {
         scan_session_operation(SessionOperation::DIRECTORY);
         scan_session_operation(SessionOperation::ADD);
         scan_session_operation(SessionOperation::REPLACE);
+        scan_second_directory();
         scan_participant_metadata_allocation();
         scan_correlated_execution_allocation();
         std::cout << "MarketDataBook native allocation tests passed: scans=" << scenarios

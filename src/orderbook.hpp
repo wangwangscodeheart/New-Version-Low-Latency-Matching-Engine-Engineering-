@@ -22,6 +22,7 @@
 #include <cassert>
 #include <cstdint>
 #include <limits>
+#include <iterator>
 #include <type_traits>
 #include <utility>
 #include <exception>
@@ -110,6 +111,8 @@ public:
                          InstrumentConfig instrument_config = {})
           : order_pool_(checked_capacity(capacity)), level_pool_(capacity), bids_(level_pool_), asks_(level_pool_),
             order_index_(capacity), price_ladder_(price_config),
+            event_log_(std::make_move_iterator(std::vector<EngineEvent>::iterator{}),
+                       std::make_move_iterator(std::vector<EngineEvent>::iterator{})),
             record_events_(record_events),
             instrument_config_(instrument_config) {
           instrument_config_.validate();

@@ -1,0 +1,27 @@
+Test project D:/Low-Latency-Matching-Engine-Engineering/build/s2b2-1215-asan
+      Start  1: matching_engine_unit
+ 1/11 Test  #1: matching_engine_unit ......................   Passed    5.73 sec
+      Start  4: matching_engine_snapshot
+ 2/11 Test  #4: matching_engine_snapshot ..................   Passed    0.18 sec
+      Start  6: matching_engine_market_manager
+ 3/11 Test  #6: matching_engine_market_manager ............   Passed    0.12 sec
+      Start  9: matching_engine_journal_replay
+ 4/11 Test  #9: matching_engine_journal_replay ............   Passed    0.27 sec
+      Start 16: matching_engine_allocation_failure
+ 5/11 Test #16: matching_engine_allocation_failure ........   Passed    0.10 sec
+      Start 18: matching_engine_order_pool
+ 6/11 Test #18: matching_engine_order_pool ................   Passed    0.09 sec
+      Start 20: matching_engine_feed_gateway
+ 7/11 Test #20: matching_engine_feed_gateway ..............   Passed    0.12 sec
+      Start 24: matching_engine_market_data_book_native
+ 8/11 Test #24: matching_engine_market_data_book_native ...   Passed    0.15 sec
+      Start 25: matching_engine_itch_book_rebuilder
+ 9/11 Test #25: matching_engine_itch_book_rebuilder .......   Passed    0.80 sec
+      Start 36: matching_engine_native_allocation
+10/11 Test #36: matching_engine_native_allocation .........   Passed    0.14 sec
+      Start 37: matching_engine_public_feed
+11/11 Test #37: matching_engine_public_feed ...............   Passed    0.16 sec
+
+100% tests passed out of 11
+
+Total Test time (real) =   8.29 sec

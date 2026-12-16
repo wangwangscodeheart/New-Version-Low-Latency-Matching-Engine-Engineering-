@@ -1,0 +1,18 @@
+PROJECT 01 S2-C1 / S2-B2 validation evidence archive (2026-12-16)
+
+This directory preserves the final reports and a compact subset of the raw
+validation evidence from build/m3-batch-b-exception-contract-evidence/.
+The original local evidence directory also contains temporary binaries,
+object files, PDBs and intermediate diagnostic runs, which are not committed.
+
+The five matrix-* directories contain the final CTest XML, LastTest.log,
+stdout, stderr and run status for Debug/Release with gzip OFF/ON and ASan.
+The red-stack-* and baseline-stack-install directories preserve selected
+pre-fix failure stacks. The reports describe both these failures and the
+remaining limits of the exception contract. Historical local paths and hashes
+in the reports refer to the original local evidence and are not rewritten.
+
+checksums.sha256 covers exactly the archived files (excluding itself).
+The .gitattributes rule prevents Git line-ending conversion in this archive.
+This archive is validation evidence, not a claim that arbitrary MSVC Debug
+STL allocation failures are recoverable or that Batch B is formally sealed.

@@ -106,7 +106,8 @@ public:
         }
         // Stage all allocating work before replacing any live state.
         std::vector<FeedState> restored_states = checkpoint.states;
-        std::vector<MarketDataBook> restored_books;
+        // The count constructor can propagate a Debug iterator proxy allocation failure.
+        std::vector<MarketDataBook> restored_books(size_t{0});
         restored_books.reserve(books_.size());
         SequenceTracker restored_sequences;
         for (size_t i = 0; i < books_.size(); ++i) {

@@ -96,8 +96,8 @@ class ItchBookRebuilder {
         MarketDataBook book;
         std::optional<StockTradingAction> trading_action;
         InstrumentMetadata metadata;
-        Instrument(const StockDirectory& value, std::string name)
-            : directory(value), symbol(std::move(name)) {}
+        Instrument(const StockDirectory& value, const std::string& name)
+            : directory(value), symbol(name) {}
     };
     struct ActiveReference {
         std::uint16_t locate;
