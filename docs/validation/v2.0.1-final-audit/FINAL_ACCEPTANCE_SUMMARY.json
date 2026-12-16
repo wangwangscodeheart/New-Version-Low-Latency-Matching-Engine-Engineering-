@@ -10,8 +10,8 @@
   "base_v2_0_0_business_source_commit": "c6bd742e004b8b871bd3c332039ee18acb05bb8c",
   "base_tag": "v2.0.0",
   "base_tag_preserved": true,
-  "final_source_commit": "TO_BE_RECORDED_AFTER_COMMIT",
-  "final_delivery_commit": "TO_BE_RECORDED_AFTER_DELIVERY_COMMIT",
+  "final_source_commit": "d737686f2fae3eee84b907004f8e41e09bf20155",
+  "final_delivery_commit": "annotated tag v2.0.1 target (docs-only acceptance summary/evidence-log commit on top of d737686)",
   "final_tag": "v2.0.1",
   "src_tree_fingerprint": "75772d4c4d7ffcef536ff4ebbcf6af6be0b103d78e354b56b08350350ff4cac3",
   "source_audit": {
@@ -109,9 +109,22 @@
   },
   "accepted_limitations_doc": "docs/CURRENT_LIMITATIONS.md",
   "linux_ci": {
-    "status": "TO_BE_VERIFIED_AFTER_PUSH",
+    "status": "success",
     "workflow": ".github/workflows/ci.yml",
-    "run_url": "TO_BE_RECORDED"
+    "source_commit": "d737686f2fae3eee84b907004f8e41e09bf20155",
+    "run_id": 49811032993,
+    "run_url": "https://github.com/wangwangscodeheart/New-Version-Low-Latency-Matching-Engine-Engineering-/actions/runs/49811032993",
+    "jobs": {
+      "release_off": "success",
+      "release_on": "success",
+      "address_undefined_sanitizers_off": "success",
+      "address_undefined_sanitizers_on": "success",
+      "thread_sanitizer_async_subset": "success",
+      "allocation_instrumentation": "success",
+      "benchmark_smoke": "success",
+      "differential_stress": "skipped_on_push_workflow_dispatch_only"
+    },
+    "notes": "Final docs-only delivery commit triggers the same workflow before annotated tag v2.0.1 is pushed; source commit run above is the full source validation record."
   },
   "final_conclusion": "FINAL AUDIT PASS — v2.0.1 SEALED (scoped to audited files, approved requirements and verified environments)"
 }

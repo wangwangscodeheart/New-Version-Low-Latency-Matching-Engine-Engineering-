@@ -81,7 +81,7 @@ Windows / MSVC 19.44.35228.0 / CMake 4.4.2 / Ninja，独立干净构建目录：
 
 - Debug gzip OFF：44/44；Debug gzip ON：44/44；Release gzip OFF：44/44；Release gzip ON：44/44；ASan（RelWithDebInfo）：44/44；Release NRVO-off（完整 `/EHsc` + `/Zc:nrvo-`）：44/44；Allocation Instrumentation：46/46；Benchmark Smoke：退出 0；正式核心 benchmark：10/10 进程退出 0，checksum `17196510808551846197`；V2 benchmark：5/5 进程退出 0，checksum 一致；最终源码 10M 差分（100×100,000，`seed_base=0xD1FF0000`，`enum_boundary_v2`）：通过，退出 0；独立分配探针：退出 0。
 - 原始证据：`evidence/ctest/*.xml`、`evidence/logs/`、`evidence/perf/`、`evidence/red-green/`。
-- Linux CI（GitHub Actions）与最终提交对应运行：见 `FINAL_ACCEPTANCE_SUMMARY.json` 与 `DELIVERY_REPORT.md` §10。本地无 Linux 环境，未在本地伪称执行；Windows 未运行 UBSan/TSan 属已接受工具链限制。
+- Linux CI（GitHub Actions）：最终业务源码提交 `d737686f2fae3eee84b907004f8e41e09bf20155` run `49811032993` 全部成功（Release gzip OFF/ON、ASan+UBSan gzip OFF/ON、TSan 异步子集、Allocation Instrumentation、Benchmark Smoke；`differential-stress` push skipped/手动触发）；见 `FINAL_ACCEPTANCE_SUMMARY.json` 与 `DELIVERY_REPORT.md` §10。本地无 Linux 环境，未在本地伪称执行；Windows 未运行 UBSan/TSan 属已接受工具链限制。
 
 ## 8. 性能复验与 v2.0.0 对照
 

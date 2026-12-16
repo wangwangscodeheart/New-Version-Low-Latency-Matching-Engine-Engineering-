@@ -1,0 +1,97 @@
+Test project D:/Low-Latency-Matching-Engine-Engineering/build/v201-alloc-probe
+      Start  1: matching_engine_allocation_meter
+ 1/46 Test  #1: matching_engine_allocation_meter ..........   Passed    0.07 sec
+      Start  2: matching_engine_public_feed_allocations
+ 2/46 Test  #2: matching_engine_public_feed_allocations ...   Passed    1.19 sec
+      Start  3: matching_engine_unit
+ 3/46 Test  #3: matching_engine_unit ......................   Passed    0.36 sec
+      Start  4: matching_engine_properties
+ 4/46 Test  #4: matching_engine_properties ................   Passed    0.13 sec
+      Start  5: matching_engine_differential
+ 5/46 Test  #5: matching_engine_differential ..............   Passed    0.43 sec
+      Start  6: matching_engine_snapshot
+ 6/46 Test  #6: matching_engine_snapshot ..................   Passed    0.11 sec
+      Start  7: matching_engine_market_snapshot
+ 7/46 Test  #7: matching_engine_market_snapshot ...........   Passed    0.26 sec
+      Start  8: matching_engine_market_manager
+ 8/46 Test  #8: matching_engine_market_manager ............   Passed    0.13 sec
+      Start  9: matching_engine_event_system
+ 9/46 Test  #9: matching_engine_event_system ..............   Passed    0.14 sec
+      Start 10: matching_engine_event_delivery
+10/46 Test #10: matching_engine_event_delivery ............   Passed    0.16 sec
+      Start 11: matching_engine_journal_replay
+11/46 Test #11: matching_engine_journal_replay ............   Passed    0.14 sec
+      Start 12: matching_engine_async_logger
+12/46 Test #12: matching_engine_async_logger ..............   Passed    0.11 sec
+      Start 13: matching_engine_monitor
+13/46 Test #13: matching_engine_monitor ...................   Passed    0.14 sec
+      Start 14: matching_engine_market_data
+14/46 Test #14: matching_engine_market_data ...............   Passed    0.10 sec
+      Start 15: matching_engine_strategy
+15/46 Test #15: matching_engine_strategy ..................   Passed    0.15 sec
+      Start 16: matching_engine_async_journal
+16/46 Test #16: matching_engine_async_journal .............   Passed    0.13 sec
+      Start 17: matching_engine_command_journal
+17/46 Test #17: matching_engine_command_journal ...........   Passed    0.26 sec
+      Start 18: matching_engine_allocation_failure
+18/46 Test #18: matching_engine_allocation_failure ........   Passed    0.09 sec
+      Start 19: matching_engine_price_ladder_oom
+19/46 Test #19: matching_engine_price_ladder_oom ..........   Passed    0.02 sec
+      Start 20: matching_engine_order_pool
+20/46 Test #20: matching_engine_order_pool ................   Passed    0.09 sec
+      Start 21: matching_engine_market_data_generator
+21/46 Test #21: matching_engine_market_data_generator .....   Passed    0.16 sec
+      Start 22: matching_engine_feed_gateway
+22/46 Test #22: matching_engine_feed_gateway ..............   Passed    0.11 sec
+      Start 23: matching_engine_feed_encoder
+23/46 Test #23: matching_engine_feed_encoder ..............   Passed    0.11 sec
+      Start 24: matching_engine_itch_binary_reader
+24/46 Test #24: matching_engine_itch_binary_reader ........   Passed    0.97 sec
+      Start 25: matching_engine_itch50_decoder
+25/46 Test #25: matching_engine_itch50_decoder ............   Passed    0.12 sec
+      Start 26: matching_engine_market_data_book_native
+26/46 Test #26: matching_engine_market_data_book_native ...   Passed    0.14 sec
+      Start 27: matching_engine_itch_book_rebuilder
+27/46 Test #27: matching_engine_itch_book_rebuilder .......   Passed    0.22 sec
+      Start 28: matching_engine_itch50_metadata_decoder
+28/46 Test #28: matching_engine_itch50_metadata_decoder ...   Passed    0.10 sec
+      Start 29: matching_engine_itch_metadata_session
+29/46 Test #29: matching_engine_itch_metadata_session .....   Passed    0.38 sec
+      Start 30: matching_engine_itch_trade_ledger
+30/46 Test #30: matching_engine_itch_trade_ledger .........   Passed    0.09 sec
+      Start 31: matching_engine_itch_session_validation
+31/46 Test #31: matching_engine_itch_session_validation ...   Passed    0.07 sec
+      Start 32: matching_engine_itch_report_session
+32/46 Test #32: matching_engine_itch_report_session .......   Passed    0.13 sec
+      Start 33: matching_engine_itch_inspect
+33/46 Test #33: matching_engine_itch_inspect ..............   Passed    0.09 sec
+      Start 34: matching_engine_itch_inspect_help
+34/46 Test #34: matching_engine_itch_inspect_help .........   Passed    0.08 sec
+      Start 35: matching_engine_sha256
+35/46 Test #35: matching_engine_sha256 ....................   Passed    0.40 sec
+      Start 36: matching_engine_streaming_gzip
+36/46 Test #36: matching_engine_streaming_gzip ............   Passed    0.09 sec
+      Start 37: matching_engine_itch_verified_input
+37/46 Test #37: matching_engine_itch_verified_input .......   Passed    0.12 sec
+      Start 38: matching_engine_native_allocation
+38/46 Test #38: matching_engine_native_allocation .........   Passed    0.09 sec
+      Start 39: matching_engine_public_feed
+39/46 Test #39: matching_engine_public_feed ...............   Passed    0.09 sec
+      Start 40: matching_engine_committed_handoff
+40/46 Test #40: matching_engine_committed_handoff .........   Passed    0.11 sec
+      Start 41: matching_engine_public_feed_benchmark
+41/46 Test #41: matching_engine_public_feed_benchmark .....   Passed    0.26 sec
+      Start 42: matching_engine_capacity_metrics
+42/46 Test #42: matching_engine_capacity_metrics ..........   Passed    0.07 sec
+      Start 43: matching_engine_risk_engine
+43/46 Test #43: matching_engine_risk_engine ...............   Passed    0.10 sec
+      Start 44: matching_engine_order_types
+44/46 Test #44: matching_engine_order_types ...............   Passed    0.50 sec
+      Start 45: matching_engine_demo_integration
+45/46 Test #45: matching_engine_demo_integration ..........   Passed    0.09 sec
+      Start 46: matching_engine_v2_demo_integration
+46/46 Test #46: matching_engine_v2_demo_integration .......   Passed    0.15 sec
+
+100% tests passed out of 46
+
+Total Test time (real) =   9.15 sec

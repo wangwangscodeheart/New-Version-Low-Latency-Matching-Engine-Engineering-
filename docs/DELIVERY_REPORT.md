@@ -15,7 +15,7 @@ v2.0.1 是对 v2.0.0 的全量源码终审与最终正确性补强，不是定�
 
 ## 2. 当前正式版本与历史保留
 
-- 当前正式版本：**v2.0.1**（annotated tag 指向最终交付提交；最终提交 SHA 见 `FINAL_ACCEPTANCE_SUMMARY.json` 与 Git/Tag）。
+- 当前正式版本：**v2.0.1**（annotated tag `v2.0.1` 指向最终交付文档提交；最终业务源码/证据提交 `d737686f2fae3eee84b907004f8e41e09bf20155`，CI run `49811032993`）。
 - 前序正式版本：**v2.0.0**，Tag `v2.0.0` 保留不动，指向历史提交 `8cf6532d8c8b2db37ca3179fc3e6e550aeee8a4b`；v2.0.0 业务源码提交 `c6bd742e004b8b871bd3c332039ee18acb05bb8c`。
 - 分支：`main`；唯一授权仓库：`git@github.com:wangwangscodeheart/New-Version-Low-Latency-Matching-Engine-Engineering-.git`。
 - 历史 v2.0.0 F4 交付结论与测量结果保留于 [F4 证据](validation/2026-12-16-f4/)；历史 F3 报告保留于 [F3 报告](validation/2026-12-16-f3/F3_REPORT.md)；归档于 [docs/archive](archive/README.md)。
@@ -103,9 +103,15 @@ Linux GitHub Actions 最终配置与运行结果：见 §10（最终提交推送
 
 ## 10. Git、CI 与 Tag
 
-- 本轮正常提交并推送 `main`；保留 `v2.0.0` Tag 不动；最终交付提交以 annotated tag `v2.0.1` 标记并推送。
-- 最终源码提交的 GitHub Actions：待最终提交推送后核验记录（Release gzip OFF/ON、ASan+UBSan gzip OFF/ON、TSan 异步子集、Allocation Instrumentation、Benchmark Smoke；`differential-stress` 仅手动触发）。
-- 最终验收门槛：全部 65 个源码文件审查完成；43 个测试文件覆盖审查；benchmarks/scripts/CMake/CI 审查；需求追溯完整；R1–R6 关闭；新发现 P0/P1/P2/P3 全部处理或明确为兼容性/平台边界；Windows 全矩阵通过；10M 最终源码差分通过；正式基准完成且无已确认回归；工作区干净且本地/远端一致。
+- 本轮正常提交并推送 `main`：最终业务源码/测试/文档/证据提交 `d737686f2fae3eee84b907004f8e41e09bf20155`（`fix: v2.0.1 full source audit correctness hardening`）；保留 `v2.0.0` Tag 不动；随后仅追加 docs/evidence 日志与验收摘要更新提交，并以 annotated tag `v2.0.1` 指向最终交付提交并推送。
+- 最终业务源码提交的 GitHub Actions run `49811032993`（[链接](https://github.com/wangwangscodeheart/New-Version-Low-Latency-Matching-Engine-Engineering-/actions/runs/49811032993)）：整体 **completed / success**。
+  - `release (OFF)` / `release (ON)`：success
+  - `address-undefined-sanitizers (OFF)` / `(ON)`：success（Linux ASan+UBSan 全量）
+  - `thread-sanitizer`：success（异步组件专项子集：async logger / async journal / command journal / monitor，非多线程撮合验证）
+  - `allocation-instrumentation`：success
+  - `benchmark-smoke`：success
+  - `differential-stress`：skipped（push 事件；`workflow_dispatch` 手动触发；本轮最终源码 10M 差分已本地重新执行通过）
+- 最终验收门槛：全部 65 个源码文件审查完成；43 个测试文件覆盖审查；benchmarks/scripts/CMake/CI 审查；需求追溯完整；R1–R6 关闭；新发现 P0/P1/P2/P3 全部处理或明确为兼容性/平台边界；Windows 全矩阵通过；Linux CI 成功；10M 最终源码差分通过；正式基准完成且无已确认回归；工作区干净且本地/远端一致。
 
 ## 11. 最终封板结论
 
