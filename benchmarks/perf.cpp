@@ -1,11 +1,26 @@
 #include "../src/orderbook.hpp"
 #include <iostream>
 #include <chrono>
+#include <cstddef>
 #include <vector>
 #include <algorithm>
 #include <random>
 #include <iomanip>
 #include <stdexcept>
+
+namespace {
+// Each resting sell has quantity 2 and each aggressive buy has quantity 1 at the
+// same price. FIFO consumes two buys per sell: floor(N / 2) sells are fully
+// filled and the remaining ceil(N / 2) sells stay active (one partially filled
+// sell remains when N is odd).
+constexpr size_t remaining_partial_fill_orders(int matching_operations) noexcept {
+    if (matching_operations <= 0) return 0;
+    return static_cast<size_t>((matching_operations + 1) / 2);
+}
+static_assert(remaining_partial_fill_orders(100000) == 50000);
+static_assert(remaining_partial_fill_orders(3) == 2);
+static_assert(remaining_partial_fill_orders(1) == 1);
+} // namespace
 
 // ============================================================================
 // PERFORMANCE BENCHMARKS
@@ -355,8 +370,27 @@ private:
                     Side::BUY, price, Quantity(1));
             }
             const auto end = std::chrono::steady_clock::now();
+            const size_t expected_active = remaining_partial_fill_orders(matching_operations);
             if (!book.check_invariants() ||
-                book.active_order_count() != static_cast<size_t>(matching_operations)) {
+                book.active_order_count() != expected_active ||
+                book.best_bid().has_value() || !book.best_ask() ||
+                *book.best_ask() != price) {
+                throw std::runtime_error("partial-fill benchmark state failure");
+            }
+            const OrderBookState state = book.capture_state();
+            const size_t first_active_id =
+                static_cast<size_t>(matching_operations / 2) + 1;
+            const Quantity expected_first_remaining(
+                matching_operations % 2 == 0 ? uint64_t{2} : uint64_t{1});
+            if (state.ask_levels.size() != 1 ||
+                state.ask_levels[0].price != price ||
+                state.ask_levels[0].total_volume != Quantity(
+                    static_cast<uint64_t>(matching_operations)) ||
+                state.ask_levels[0].orders.size() != expected_active ||
+                state.ask_levels[0].orders.front().order_id != OrderId(
+                    static_cast<uint64_t>(first_active_id)) ||
+                state.ask_levels[0].orders.front().remaining_quantity !=
+                    expected_first_remaining) {
                 throw std::runtime_error("partial-fill benchmark state failure");
             }
             consume_state(book);

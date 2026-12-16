@@ -155,7 +155,7 @@ public:
           bids_(level_pool_),
           asks_(level_pool_),
           order_index_(FixedOrderIndex::EmptyForMove{}),
-          price_ladder_(PriceLadder::EmptyForMove{other.price_ladder_.config()}),
+          price_ladder_(PriceLadder::EmptyForMove{}, other.price_ladder_.config()),
           event_log_(std::make_move_iterator(std::vector<EngineEvent>::iterator{}),
                      std::make_move_iterator(std::vector<EngineEvent>::iterator{})),
           event_capture_limit_(other.event_capture_limit_),

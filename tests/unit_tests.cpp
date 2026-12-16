@@ -51,6 +51,7 @@ public:
             test_price_ladder_fallback();
             test_price_ladder_extreme_mapping();
             test_price_ladder_invalid_extremes();
+            test_price_ladder_brace_construction();
             test_high_frequency_cancel_reuse();
             test_event_reserve_configuration();
             test_limit_level_pool_lifecycle();
@@ -562,6 +563,22 @@ private:
             rejects([&] { OrderBook book(2, true, config); });
             rejects([&] { (void)ReplayEngine::replay_commands({}, {}, config, 2); });
         }
+        std::cout << "Passed\n";
+    }
+
+    static void test_price_ladder_brace_construction() {
+        std::cout << "Price Ladder Brace Construction... ";
+        const PriceLadderConfig expected{1'000'000, 1'003'000, 100};
+        PriceLadder ladder({1'000'000, 1'003'000, 100});
+        TEST_ASSERT(ladder.config() == expected);
+        TEST_ASSERT(ladder.size() == 31);
+        LimitLevel level(Price(1'001'000));
+        ladder.set(1'001'000, &level);
+        TEST_ASSERT(ladder.find(1'001'000) == &level);
+        TEST_ASSERT(ladder.active_count() == 1);
+        ladder.clear(1'001'000);
+        TEST_ASSERT(ladder.find(1'001'000) == nullptr);
+        TEST_ASSERT(ladder.active_count() == 0);
         std::cout << "Passed\n";
     }
 

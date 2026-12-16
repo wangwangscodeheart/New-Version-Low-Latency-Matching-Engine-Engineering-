@@ -32,16 +32,15 @@ private:
     int64_t tick_;
     std::vector<LimitLevel*> levels_;
 
-    struct EmptyForMove {
-        PriceLadderConfig config;
-    };
+    struct EmptyForMove {};
 
     // A valid ladder always has at least one slot. The single staging slot is
     // constant-size, independent of the source range, and gives the moved-from
-    // ladder a valid one-slot empty configuration.
-    explicit PriceLadder(EmptyForMove stage)
-        : min_price_(stage.config.min_price), max_price_(stage.config.max_price),
-          tick_(stage.config.tick), levels_(size_t{1}, nullptr) {}
+    // ladder a valid one-slot empty configuration. The separate tag parameter
+    // keeps configuration brace-initialization unambiguous.
+    PriceLadder(EmptyForMove, const PriceLadderConfig& config)
+        : min_price_(config.min_price), max_price_(config.max_price),
+          tick_(config.tick), levels_(size_t{1}, nullptr) {}
 
     void swap_with(PriceLadder& other) noexcept {
         levels_.swap(other.levels_);
@@ -91,7 +90,8 @@ public:
     // Staging construction can allocate (Debug proxy and one pointer slot);
     // the source is unchanged if it throws. Commit is a no-throw swap and
     // leaves the source with a consistent valid one-slot empty ladder.
-    PriceLadder(PriceLadder&& other) : PriceLadder(EmptyForMove{other.config()}) {
+    PriceLadder(PriceLadder&& other)
+        : PriceLadder(EmptyForMove{}, other.config()) {
         swap_with(other);
     }
     PriceLadder& operator=(PriceLadder&&) = delete;
