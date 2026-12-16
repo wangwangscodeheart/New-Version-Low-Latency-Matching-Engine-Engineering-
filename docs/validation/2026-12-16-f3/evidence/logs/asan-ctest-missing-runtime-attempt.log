@@ -1,0 +1,74 @@
+Test project D:/Low-Latency-Matching-Engine-Engineering/build/f3-20261216-asan
+      Start  1: matching_engine_unit
+ 1/44 Test  #1: matching_engine_unit ......................Exit code 0xc0000135***Exception:   5.11 sec
+
+      Start  2: matching_engine_properties
+ 2/44 Test  #2: matching_engine_properties ................Exit code 0xc0000135***Exception:   1.20 sec
+
+      Start  3: matching_engine_differential
+ 3/44 Test  #3: matching_engine_differential ..............Exit code 0xc0000135***Exception:   0.88 sec
+
+      Start  4: matching_engine_snapshot
+ 4/44 Test  #4: matching_engine_snapshot ..................Exit code 0xc0000135***Exception:   1.12 sec
+
+      Start  5: matching_engine_market_snapshot
+ 5/44 Test  #5: matching_engine_market_snapshot ...........Exit code 0xc0000135***Exception:   0.91 sec
+
+      Start  6: matching_engine_market_manager
+ 6/44 Test  #6: matching_engine_market_manager ............Exit code 0xc0000135***Exception:   1.14 sec
+
+      Start  7: matching_engine_event_system
+ 7/44 Test  #7: matching_engine_event_system ..............Exit code 0xc0000135***Exception:   0.99 sec
+
+      Start  8: matching_engine_event_delivery
+ 8/44 Test  #8: matching_engine_event_delivery ............Exit code 0xc0000135***Exception:   5.47 sec
+
+      Start  9: matching_engine_journal_replay
+ 9/44 Test  #9: matching_engine_journal_replay ............Exit code 0xc0000135***Exception:   2.86 sec
+
+      Start 10: matching_engine_async_logger
+10/44 Test #10: matching_engine_async_logger ..............Exit code 0xc0000135***Exception:   4.72 sec
+
+      Start 11: matching_engine_monitor
+11/44 Test #11: matching_engine_monitor ...................Exit code 0xc0000135***Exception:   1.22 sec
+
+      Start 12: matching_engine_market_data
+12/44 Test #12: matching_engine_market_data ...............Exit code 0xc0000135***Exception:  11.35 sec
+
+      Start 13: matching_engine_strategy
+13/44 Test #13: matching_engine_strategy ..................***Timeout 180.05 sec
+
+      Start 14: matching_engine_async_journal
+14/44 Test #14: matching_engine_async_journal .............***Timeout 180.02 sec
+
+      Start 15: matching_engine_command_journal
+15/44 Test #15: matching_engine_command_journal ...........***Timeout 180.02 sec
+
+      Start 16: matching_engine_allocation_failure
+16/44 Test #16: matching_engine_allocation_failure ........***Timeout 180.04 sec
+
+      Start 17: matching_engine_price_ladder_oom
+17/44 Test #17: matching_engine_price_ladder_oom ..........Exit code 0xc0000135***Exception:  35.33 sec
+
+      Start 18: matching_engine_order_pool
+18/44 Test #18: matching_engine_order_pool ................Exit code 0xc0000135***Exception:   0.31 sec
+
+      Start 19: matching_engine_market_data_generator
+19/44 Test #19: matching_engine_market_data_generator .....Exit code 0xc0000135***Exception:   0.33 sec
+
+      Start 20: matching_engine_feed_gateway
+20/44 Test #20: matching_engine_feed_gateway ..............Exit code 0xc0000135***Exception:   0.38 sec
+
+      Start 21: matching_engine_feed_encoder
+21/44 Test #21: matching_engine_feed_encoder ..............Exit code 0xc0000135***Exception:   0.39 sec
+
+      Start 22: matching_engine_itch_binary_reader
+22/44 Test #22: matching_engine_itch_binary_reader ........Exit code 0xc0000135***Exception:   2.98 sec
+
+      Start 23: matching_engine_itch50_decoder
+23/44 Test #23: matching_engine_itch50_decoder ............Exit code 0xc0000135***Exception:   1.52 sec
+
+      Start 24: matching_engine_market_data_book_native
+24/44 Test #24: matching_engine_market_data_book_native ...Exit code 0xc0000135***Exception:   7.23 sec
+
+      Start 25: matching_engine_itch_book_rebuilder

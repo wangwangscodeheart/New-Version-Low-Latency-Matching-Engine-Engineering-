@@ -1,0 +1,7 @@
+book_move ready staging_failpoints=11 raw=11 proxy=0
+book_move pending staging_failpoints=11 raw=11 proxy=0
+book_move failed staging_failpoints=11 raw=11 proxy=0
+book_move resource_balance=116/116 moved-from coherent
+store_move less staging_failpoints=2 raw=2 proxy=0
+store_move greater staging_failpoints=2 raw=2 proxy=0
+replay_commands staging_failpoints=47 rollback=47 returned_state_preserved
