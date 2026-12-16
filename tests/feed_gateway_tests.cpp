@@ -55,6 +55,7 @@ bool same_checkpoint(const MarketDataCheckpoint& left,
                      const MarketDataCheckpoint& right) {
     return left.books == right.books && left.sequences == right.sequences &&
         left.states == right.states &&
+        left.sequence_initialized == right.sequence_initialized &&
         left.metrics.applied == right.metrics.applied &&
         left.metrics.gaps == right.metrics.gaps &&
         left.metrics.duplicates == right.metrics.duplicates &&
@@ -302,8 +303,107 @@ void test_invalid_checkpoint_is_rejected_atomically() {
     invalid = valid;
     invalid.states.pop_back();
     reject(invalid);
+    invalid = valid;
+    invalid.sequence_initialized.pop_back();
+    reject(invalid);
+    invalid = valid;
+    invalid.sequence_initialized[0] = 2;
+    reject(invalid);
+    invalid = valid;
+    invalid.sequence_initialized[0] = 0;
+    reject(invalid); // sequence is nonzero while marked uninitialized
     gateway.restore_checkpoint(valid);
     TEST_ASSERT(same_checkpoint(gateway.checkpoint(), valid));
+}
+
+void test_checkpoint_preserves_sequence_initialization_semantics() {
+    // A never-initialized instrument remains uninitialized across checkpoint
+    // restore, so its first observed sequence is accepted as FIRST again.
+    MarketDataGateway fresh(2), restored(2), twin(2);
+    const auto initial = fresh.checkpoint();
+    TEST_ASSERT(!fresh.sequence_initialized(InstrumentId(0)));
+    TEST_ASSERT(!fresh.sequence_initialized(InstrumentId(1)));
+    TEST_ASSERT(initial.sequence_initialized == std::vector<uint8_t>({0, 0}));
+    restored.restore_checkpoint(initial);
+    TEST_ASSERT(!restored.sequence_initialized(InstrumentId(0)));
+    TEST_ASSERT(restored.on_message(direct_add(0, 10, 1, 5)));
+    TEST_ASSERT(twin.on_message(direct_add(0, 10, 1, 5)));
+    TEST_ASSERT(restored.state(InstrumentId(0)) == FeedState::HEALTHY);
+    TEST_ASSERT(restored.metrics().gaps == 0);
+    TEST_ASSERT(same_checkpoint(restored.checkpoint(), twin.checkpoint()));
+
+    // Partial multi-symbol initialization is preserved per instrument.
+    MarketDataGateway partial(3);
+    TEST_ASSERT(partial.on_message(direct_add(0, 10, 1, 5)));
+    TEST_ASSERT(partial.on_message(direct_add(2, 20, 2, 7, Side::SELL)));
+    const auto partial_checkpoint = partial.checkpoint();
+    TEST_ASSERT((partial_checkpoint.sequences ==
+                 std::vector<uint64_t>{10, 0, 20}));
+    TEST_ASSERT((partial_checkpoint.sequence_initialized ==
+                 std::vector<uint8_t>{1, 0, 1}));
+    MarketDataGateway partial_restored(3);
+    partial_restored.restore_checkpoint(partial_checkpoint);
+    TEST_ASSERT(same_checkpoint(partial_restored.checkpoint(), partial_checkpoint));
+    TEST_ASSERT(partial_restored.sequence_initialized(InstrumentId(0)));
+    TEST_ASSERT(!partial_restored.sequence_initialized(InstrumentId(1)));
+    TEST_ASSERT(partial_restored.sequence_initialized(InstrumentId(2)));
+    TEST_ASSERT(partial_restored.on_message(direct_add(0, 11, 3, 1)));
+    TEST_ASSERT(partial.on_message(direct_add(0, 11, 3, 1)));
+    TEST_ASSERT(partial_restored.on_message(direct_add(1, 5, 4, 1)));
+    TEST_ASSERT(partial.on_message(direct_add(1, 5, 4, 1)));
+    TEST_ASSERT(!partial_restored.on_message(direct_add(2, 20, 5, 1)));
+    TEST_ASSERT(!partial.on_message(direct_add(2, 20, 5, 1)));
+    TEST_ASSERT(partial_restored.on_message(direct_add(2, 21, 6, 1)));
+    TEST_ASSERT(partial.on_message(direct_add(2, 21, 6, 1)));
+    TEST_ASSERT(same_checkpoint(partial_restored.checkpoint(), partial.checkpoint()));
+    TEST_ASSERT(partial_restored.metrics().duplicates == 1);
+
+    // Explicit zero anchors require the first message to be sequence one.
+    MarketDataGateway anchored(1);
+    auto anchor = anchored.checkpoint();
+    anchor.sequence_initialized[0] = 1;
+    anchored.restore_checkpoint(anchor);
+    TEST_ASSERT(anchored.sequence_initialized(InstrumentId(0)));
+    TEST_ASSERT(anchored.on_message(direct_add(0, 1, 1, 1)));
+    TEST_ASSERT(anchored.last_sequence(InstrumentId(0)) == 1);
+    MarketDataGateway anchor_gap(1);
+    auto zero_anchor = anchor_gap.checkpoint();
+    zero_anchor.sequence_initialized[0] = 1;
+    anchor_gap.restore_checkpoint(zero_anchor);
+    TEST_ASSERT(!anchor_gap.on_message(direct_add(0, 10, 1, 1)));
+    TEST_ASSERT(anchor_gap.state(InstrumentId(0)) == FeedState::STALE);
+    TEST_ASSERT(anchor_gap.metrics().gaps == 1);
+
+    // UINT64_MAX boundary: no wrap into sequence zero or arithmetic overflow.
+    SequenceTracker tracker;
+    const InstrumentId id(0);
+    TEST_ASSERT(tracker.observe(id, std::numeric_limits<uint64_t>::max()) ==
+                FeedSequenceStatus::FIRST);
+    TEST_ASSERT(tracker.observe(id, std::numeric_limits<uint64_t>::max()) ==
+                FeedSequenceStatus::DUPLICATE);
+    TEST_ASSERT(tracker.observe(id, std::numeric_limits<uint64_t>::max() - 1) ==
+                FeedSequenceStatus::OUT_OF_ORDER);
+    SequenceTracker moved;
+    moved.restore(id, std::numeric_limits<uint64_t>::max() - 1);
+    TEST_ASSERT(moved.observe(id, std::numeric_limits<uint64_t>::max()) ==
+                FeedSequenceStatus::IN_ORDER);
+    TEST_ASSERT(moved.observe(id, 0) == FeedSequenceStatus::OUT_OF_ORDER);
+    MarketDataGateway max_gateway(1);
+    TEST_ASSERT(max_gateway.on_message(
+        direct_add(0, std::numeric_limits<uint64_t>::max(), 1, 1)));
+    TEST_ASSERT(!max_gateway.on_message(
+        direct_add(0, std::numeric_limits<uint64_t>::max(), 2, 1)));
+    TEST_ASSERT(!max_gateway.on_message(direct_add(0, 0, 3, 1)));
+    TEST_ASSERT(max_gateway.last_sequence(InstrumentId(0)) ==
+                std::numeric_limits<uint64_t>::max());
+    TEST_ASSERT(max_gateway.state(InstrumentId(0)) == FeedState::HEALTHY);
+    MarketDataGateway max_restored(1);
+    max_restored.restore_checkpoint(max_gateway.checkpoint());
+    TEST_ASSERT(!max_restored.on_message(
+        direct_add(0, std::numeric_limits<uint64_t>::max(), 4, 1)));
+    TEST_ASSERT(max_restored.metrics().duplicates == 2);
+    TEST_ASSERT(max_restored.last_sequence(InstrumentId(0)) ==
+                std::numeric_limits<uint64_t>::max());
 }
 
 void test_malformed_and_incomplete() {
@@ -339,6 +439,7 @@ int main() {
         test_healthy_duplicates_and_older_messages_are_dropped();
         test_explicit_invalidation_preserves_book_and_sequence();
         test_invalid_checkpoint_is_rejected_atomically();
+        test_checkpoint_preserves_sequence_initialization_semantics();
         test_malformed_and_incomplete();
         std::cout << "Feed gateway tests passed\n";
         return 0;

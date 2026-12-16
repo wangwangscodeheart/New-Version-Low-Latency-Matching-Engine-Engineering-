@@ -35,6 +35,11 @@ class StrategyHost {
     EventDispatcher::Subscription subscription_;
 
 public:
+    StrategyHost(const StrategyHost&) = delete;
+    StrategyHost& operator=(const StrategyHost&) = delete;
+    StrategyHost(StrategyHost&&) = delete;
+    StrategyHost& operator=(StrategyHost&&) = delete;
+
     explicit StrategyHost(TradingEngine& engine) noexcept : context_(engine) {}
 
     void add_strategy(Strategy& strategy) {

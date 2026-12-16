@@ -1,0 +1,1365 @@
+﻿{
+    "schema_version":  1,
+    "project":  "PROJECT 01 Low-Latency Matching Engine",
+    "round":  "v2.0.1 Full Source Audit \u0026 Final Correctness Hardening",
+    "audited_source_version":  "v2.0.1 final source tree (parent commit 8cf6532d8c8b2db37ca3179fc3e6e550aeee8a4b + audited v2.0.1 changes)",
+    "audit_date":  "2026-12-16",
+    "source_files_total":  65,
+    "source_files_reviewed":  65,
+    "source_coverage_ratio":  1,
+    "unreviewed_source_files":  [
+
+                                ],
+    "extra_reviewed_artifacts":  {
+                                     "tests_files_total":  43,
+                                     "tests_reviewed":  43,
+                                     "benchmarks_reviewed":  6,
+                                     "scripts_reviewed":  3,
+                                     "build_and_ci":  [
+                                                          "CMakeLists.txt",
+                                                          ".github/workflows/ci.yml",
+                                                          "test.sh"
+                                                      ],
+                                     "note":  "All tracked test sources (including helper headers), benchmark C++ sources, scripts, CMake and CI workflow were read and audited; non-source historical logs/CSV/JSON evidence checked as needed."
+                                 },
+    "files":  [
+                  {
+                      "path":  "src/async_journal.hpp",
+                      "sha256":  "ccce72d8e5f1c1120445184230ac724259e1a23d3ccbcd773cfa662559dcf7ce",
+                      "lines":  405,
+                      "module":  "v2-system",
+                      "implementation_responsibility":  "Async command journal worker: bounded queue, group reservation, observer/canonical modes, stop/flush/health accounting.",
+                      "review_status":  "REVIEWED_AND_MODIFIED_RECHECKED",
+                      "contracts_checked":  "ADR-009 whole-command acceptance, queue budget, worker drain/error visibility, single-writer stop contract, no durable WAL claim.",
+                      "issues_found":  [
+                                           "R5"
+                                       ],
+                      "tests":  [
+                                    "matching_engine_async_journal",
+                                    "matching_engine_command_journal"
+                                ],
+                      "cross_module_verification":  true,
+                      "unresolved_audit_items":  [
+
+                                                 ]
+                  },
+                  {
+                      "path":  "src/async_logger.hpp",
+                      "sha256":  "8931ea136970ebbb6d542343f6d92feacafbe2e848b7dd2894166d71c55811ad",
+                      "lines":  218,
+                      "module":  "v2-system",
+                      "implementation_responsibility":  "Bounded async text logger with drop/health counters and owned/borrowed stream lifecycle.",
+                      "review_status":  "REVIEWED_AND_MODIFIED_RECHECKED",
+                      "contracts_checked":  "ADR-015 dispatch non-blocking enqueue, stop drain, flush/close failure visibility, non-movable subscription owner.",
+                      "issues_found":  [
+                                           "R5"
+                                       ],
+                      "tests":  [
+                                    "matching_engine_async_logger",
+                                    "matching_engine_public_feed_benchmark"
+                                ],
+                      "cross_module_verification":  true,
+                      "unresolved_audit_items":  [
+
+                                                 ]
+                  },
+                  {
+                      "path":  "src/audit_log.hpp",
+                      "sha256":  "2de2ce4f6cb97b03a22923b683f63e9e54835c4671032b3db5e37cea564cea05",
+                      "lines":  204,
+                      "module":  "v2-system",
+                      "implementation_responsibility":  "Order lifecycle audit export with pending tracking and sale/reject/export error handling.",
+                      "review_status":  "REVIEWED_AND_MODIFIED_RECHECKED",
+                      "contracts_checked":  "ADR-016 synchronous export errors, non-movable subscription owner, accepted lifecycle event semantics.",
+                      "issues_found":  [
+                                           "R5",
+                                           "N4"
+                                       ],
+                      "tests":  [
+                                    "matching_engine_journal_replay",
+                                    "matching_engine_v2_demo_integration"
+                                ],
+                      "cross_module_verification":  true,
+                      "unresolved_audit_items":  [
+
+                                                 ]
+                  },
+                  {
+                      "path":  "src/book_state.hpp",
+                      "sha256":  "b7f2f3c2ea7da16846cdae110ce9b8fe86e53cd5bed91fd2f398c2d53f1ef7f4",
+                      "lines":  45,
+                      "module":  "core-state",
+                      "implementation_responsibility":  "Public OrderBook/BookLevel/BookOrder capture-state value types with equality.",
+                      "review_status":  "REVIEWED",
+                      "contracts_checked":  "State completeness for snapshot/replay comparison, deterministic ordering fields.",
+                      "issues_found":  [
+
+                                       ],
+                      "tests":  [
+                                    "matching_engine_unit",
+                                    "matching_engine_snapshot",
+                                    "matching_engine_journal_replay"
+                                ],
+                      "cross_module_verification":  true,
+                      "unresolved_audit_items":  [
+
+                                                 ]
+                  },
+                  {
+                      "path":  "src/bounded_queue.hpp",
+                      "sha256":  "e17aac63e1ddd9cea986a480d1300bcb36467a2648dc9e01647a3393b781d48a",
+                      "lines":  56,
+                      "module":  "v2-system",
+                      "implementation_responsibility":  "Mutex bounded queue with try_push/wait_pop/close used by async logger.",
+                      "review_status":  "REVIEWED",
+                      "contracts_checked":  "Capacity/close/drain semantics, producer/consumer lifetime.",
+                      "issues_found":  [
+
+                                       ],
+                      "tests":  [
+                                    "matching_engine_async_logger",
+                                    "matching_engine_async_journal"
+                                ],
+                      "cross_module_verification":  true,
+                      "unresolved_audit_items":  [
+
+                                                 ]
+                  },
+                  {
+                      "path":  "src/capacity_metrics.hpp",
+                      "sha256":  "98ded76cc6ea682f23d313b447b992fb95a352a45ebaeafe0363f5765fc32cf4",
+                      "lines":  20,
+                      "module":  "core-state",
+                      "implementation_responsibility":  "OrderBook capacity/peak metrics value type.",
+                      "review_status":  "REVIEWED",
+                      "contracts_checked":  "Metric arithmetic and index load factor denominator safety.",
+                      "issues_found":  [
+
+                                       ],
+                      "tests":  [
+                                    "matching_engine_capacity_metrics",
+                                    "matching_engine_unit"
+                                ],
+                      "cross_module_verification":  false,
+                      "unresolved_audit_items":  [
+
+                                                 ]
+                  },
+                  {
+                      "path":  "src/command_journal.hpp",
+                      "sha256":  "df001232599826e4a5127b9e3cdcb857ce6b5080dedc26f18ca4fc204320a85e",
+                      "lines":  19,
+                      "module":  "v2-system",
+                      "implementation_responsibility":  "CommandJournal abstract interface for whole-command reservation/append/commit/abort.",
+                      "review_status":  "REVIEWED",
+                      "contracts_checked":  "ADR-009 group boundary and status propagation.",
+                      "issues_found":  [
+
+                                       ],
+                      "tests":  [
+                                    "matching_engine_command_journal",
+                                    "matching_engine_committed_handoff"
+                                ],
+                      "cross_module_verification":  true,
+                      "unresolved_audit_items":  [
+
+                                                 ]
+                  },
+                  {
+                      "path":  "src/commands.hpp",
+                      "sha256":  "59f8df908f6ddb9930f30b2d567fa7bb4a7d9cbaa6751dcc342d2f8fc1448380",
+                      "lines":  49,
+                      "module":  "core-state",
+                      "implementation_responsibility":  "Command variant and NewOrder/Cancel command definitions.",
+                      "review_status":  "REVIEWED",
+                      "contracts_checked":  "Enum domains, constructor fields, deterministic identity fields.",
+                      "issues_found":  [
+
+                                       ],
+                      "tests":  [
+                                    "matching_engine_unit",
+                                    "matching_engine_order_types",
+                                    "matching_engine_differential"
+                                ],
+                      "cross_module_verification":  true,
+                      "unresolved_audit_items":  [
+
+                                                 ]
+                  },
+                  {
+                      "path":  "src/committed_command_sink.hpp",
+                      "sha256":  "1cf0145a4b338e15a356dfe7501f570fee0be81077276d41f60ffd67cb4e6eb9",
+                      "lines":  18,
+                      "module":  "v2-system",
+                      "implementation_responsibility":  "CommittedCommandSink interface for post-journal-commit publication.",
+                      "review_status":  "REVIEWED",
+                      "contracts_checked":  "Publication only after journal acceptance; failure propagation.",
+                      "issues_found":  [
+
+                                       ],
+                      "tests":  [
+                                    "matching_engine_public_feed",
+                                    "matching_engine_committed_handoff"
+                                ],
+                      "cross_module_verification":  true,
+                      "unresolved_audit_items":  [
+
+                                                 ]
+                  },
+                  {
+                      "path":  "src/data_validator.hpp",
+                      "sha256":  "2b8539cdc7119ffaf853aa99da62a1c580c175dc578f81f767ee88702765fbc2",
+                      "lines":  80,
+                      "module":  "market-data",
+                      "implementation_responsibility":  "CSV market data validation and DataQuality event reporting.",
+                      "review_status":  "REVIEWED",
+                      "contracts_checked":  "Missing/invalid values, timestamp monotonicity, price jump, stale gap, warning retention.",
+                      "issues_found":  [
+
+                                       ],
+                      "tests":  [
+                                    "matching_engine_market_data",
+                                    "matching_engine_strategy"
+                                ],
+                      "cross_module_verification":  true,
+                      "unresolved_audit_items":  [
+
+                                                 ]
+                  },
+                  {
+                      "path":  "src/event_dispatcher.hpp",
+                      "sha256":  "dc62c2c2029baf68e44eec0706fa2f857cd7a1b81eb8c0b3e2a4add20f869c98",
+                      "lines":  170,
+                      "module":  "events",
+                      "implementation_responsibility":  "Synchronous SystemEvent dispatcher with RAII movable Subscription, frozen/mutable modes.",
+                      "review_status":  "REVIEWED_AND_MODIFIED_RECHECKED",
+                      "contracts_checked":  "R5 mutable snapshot active re-check; R6 enum/payload validation; subscription ordering, freeze, no-allocation frozen path, dispatcher-first destruction safety.",
+                      "issues_found":  [
+                                           "R5",
+                                           "R6",
+                                           "N10"
+                                       ],
+                      "tests":  [
+                                    "matching_engine_event_system",
+                                    "matching_engine_event_delivery",
+                                    "matching_engine_public_feed_benchmark"
+                                ],
+                      "cross_module_verification":  true,
+                      "unresolved_audit_items":  [
+
+                                                 ]
+                  },
+                  {
+                      "path":  "src/event_sink.hpp",
+                      "sha256":  "cc1ae9e599df918577cf000bcae0a3522f1d1cf223384a1c45220955dff1d1a8",
+                      "lines":  52,
+                      "module":  "core-state",
+                      "implementation_responsibility":  "EventSink concepts/NullEventSink/VectorEventSink/FixedEventBuffer and ORDER/TRADE/replay helpers.",
+                      "review_status":  "REVIEWED",
+                      "contracts_checked":  "Sink rejection semantics, fixed capacity overflow, event ordering.",
+                      "issues_found":  [
+
+                                       ],
+                      "tests":  [
+                                    "matching_engine_unit",
+                                    "matching_engine_order_pool",
+                                    "matching_engine_committed_handoff"
+                                ],
+                      "cross_module_verification":  true,
+                      "unresolved_audit_items":  [
+
+                                                 ]
+                  },
+                  {
+                      "path":  "src/events.hpp",
+                      "sha256":  "f63b759afe9e2dc81e4c8ffa76330c325c3fdb23f2ae8c53c9f0cd0748906f97",
+                      "lines":  182,
+                      "module":  "core-state",
+                      "implementation_responsibility":  "EngineEvent variant and Trade/Rested/Cancelled/Rejected event payloads, equality and type helpers.",
+                      "review_status":  "REVIEWED",
+                      "contracts_checked":  "EventIndex/sequence/order-id fields, to_system_event_type mapping consistency with SystemEvent validation.",
+                      "issues_found":  [
+
+                                       ],
+                      "tests":  [
+                                    "matching_engine_unit",
+                                    "matching_engine_event_system",
+                                    "matching_engine_differential"
+                                ],
+                      "cross_module_verification":  true,
+                      "unresolved_audit_items":  [
+
+                                                 ]
+                  },
+                  {
+                      "path":  "src/example_strategy.hpp",
+                      "sha256":  "ca5650d79e665cbe4dde6e6971c38a8036e0934ec88e3ffb0c4c0699b5c81e36",
+                      "lines":  39,
+                      "module":  "v2-system",
+                      "implementation_responsibility":  "Sample BuyBelowAsk strategy demonstrating StrategyContext order submission.",
+                      "review_status":  "REVIEWED",
+                      "contracts_checked":  "Strategy context isolation from OrderBook, event-driven submission.",
+                      "issues_found":  [
+
+                                       ],
+                      "tests":  [
+                                    "matching_engine_strategy",
+                                    "matching_engine_v2_demo_integration"
+                                ],
+                      "cross_module_verification":  false,
+                      "unresolved_audit_items":  [
+
+                                                 ]
+                  },
+                  {
+                      "path":  "src/feed_decoder.hpp",
+                      "sha256":  "55dfd657b98fdc79667adb315227591b81fad4e461655619afbbf4548aeab0b3",
+                      "lines":  123,
+                      "module":  "public-feed",
+                      "implementation_responsibility":  "Streaming public feed frame decoder with endian conversion and validation.",
+                      "review_status":  "REVIEWED_AND_MODIFIED_RECHECKED",
+                      "contracts_checked":  "Frame lengths/types/sides, partial consume, illegal type/length rejection, null/empty input boundary.",
+                      "issues_found":  [
+                                           "N6"
+                                       ],
+                      "tests":  [
+                                    "matching_engine_feed_encoder",
+                                    "matching_engine_feed_gateway",
+                                    "matching_engine_market_data"
+                                ],
+                      "cross_module_verification":  true,
+                      "unresolved_audit_items":  [
+
+                                                 ]
+                  },
+                  {
+                      "path":  "src/feed_encoder.hpp",
+                      "sha256":  "2ac91fe0c73c06bf5dcc3487bbe9d9560da05b1c4106f84a5b40dc15ba3e08c5",
+                      "lines":  82,
+                      "module":  "public-feed",
+                      "implementation_responsibility":  "Public feed binary frame encoder with size/type validation.",
+                      "review_status":  "REVIEWED",
+                      "contracts_checked":  "Frame schema, big-endian fields, side/type/price/quantity validation, size accounting.",
+                      "issues_found":  [
+
+                                       ],
+                      "tests":  [
+                                    "matching_engine_feed_encoder",
+                                    "matching_engine_public_feed",
+                                    "matching_engine_public_feed_benchmark"
+                                ],
+                      "cross_module_verification":  true,
+                      "unresolved_audit_items":  [
+
+                                                 ]
+                  },
+                  {
+                      "path":  "src/fixed_order_index.hpp",
+                      "sha256":  "6c2b3ebe720bb4d08531453a26d0eb361fa247d059338afc9c64f1c17677fdd8",
+                      "lines":  144,
+                      "module":  "core-storage",
+                      "implementation_responsibility":  "Open-addressing OrderId to Order* index with two-phase insert and deletion tombstones.",
+                      "review_status":  "REVIEWED_AND_MODIFIED_RECHECKED",
+                      "contracts_checked":  "Lookup/insert/erase/probe wrap/sentinel/reservation, overflow-safe table sizing and direct public constructor bounds.",
+                      "issues_found":  [
+                                           "N1"
+                                       ],
+                      "tests":  [
+                                    "matching_engine_order_pool",
+                                    "matching_engine_allocation_failure",
+                                    "matching_engine_unit"
+                                ],
+                      "cross_module_verification":  true,
+                      "unresolved_audit_items":  [
+
+                                                 ]
+                  },
+                  {
+                      "path":  "src/instrument_config.hpp",
+                      "sha256":  "759f1c341d234c4cd9639f8d46f15295d5d99a00b44580e124f0927d571325c4",
+                      "lines":  39,
+                      "module":  "core-state",
+                      "implementation_responsibility":  "Instrument ticks/lot/price/quantity trading rule config and validation.",
+                      "review_status":  "REVIEWED",
+                      "contracts_checked":  "Domain validation (tick, lot, min/max price, max quantity), overflow-safe range checks.",
+                      "issues_found":  [
+
+                                       ],
+                      "tests":  [
+                                    "matching_engine_unit",
+                                    "matching_engine_differential",
+                                    "matching_engine_snapshot"
+                                ],
+                      "cross_module_verification":  true,
+                      "unresolved_audit_items":  [
+
+                                                 ]
+                  },
+                  {
+                      "path":  "src/instrument_id.hpp",
+                      "sha256":  "e944be5ad0847f06c83c21e21795f7eabba6ade166b6dd3921f7b1bee0f7a985",
+                      "lines":  15,
+                      "module":  "core-state",
+                      "implementation_responsibility":  "Strong InstrumentId with invalid sentinel.",
+                      "review_status":  "REVIEWED",
+                      "contracts_checked":  "Valid/invalid identity semantics, mapping stability contract in MarketManager/Snapshot.",
+                      "issues_found":  [
+
+                                       ],
+                      "tests":  [
+                                    "matching_engine_market_manager",
+                                    "matching_engine_market_snapshot"
+                                ],
+                      "cross_module_verification":  true,
+                      "unresolved_audit_items":  [
+
+                                                 ]
+                  },
+                  {
+                      "path":  "src/itch50_decoder.hpp",
+                      "sha256":  "1c22b11dca99d4759bedbf3aef0b811c9ecfa12a648b07cff3715d1caec20fe8",
+                      "lines":  324,
+                      "module":  "itch",
+                      "implementation_responsibility":  "ITCH 5.0 synthetic typed message decoder for supported message profile.",
+                      "review_status":  "REVIEWED",
+                      "contracts_checked":  "Header lengths, endianness, type/length checks, typed fields, unknown/error rejection, attribution metadata.",
+                      "issues_found":  [
+
+                                       ],
+                      "tests":  [
+                                    "matching_engine_itch50_decoder",
+                                    "matching_engine_itch50_metadata_decoder",
+                                    "matching_engine_itch_book_rebuilder"
+                                ],
+                      "cross_module_verification":  true,
+                      "unresolved_audit_items":  [
+
+                                                 ]
+                  },
+                  {
+                      "path":  "src/itch_binary_reader.hpp",
+                      "sha256":  "c016506d864fe62e78b843539158f3c5d4194091b9e9a8098197c55440ff7321",
+                      "lines":  262,
+                      "module":  "itch",
+                      "implementation_responsibility":  "BinaryFILE length-prefixed record reader with end policy and truncated/trailing detection.",
+                      "review_status":  "REVIEWED",
+                      "contracts_checked":  "Record framing bounds, byte order, EOF/terminator policy, trailing data rejection.",
+                      "issues_found":  [
+
+                                       ],
+                      "tests":  [
+                                    "matching_engine_itch_binary_reader",
+                                    "matching_engine_itch_verified_input"
+                                ],
+                      "cross_module_verification":  true,
+                      "unresolved_audit_items":  [
+
+                                                 ]
+                  },
+                  {
+                      "path":  "src/itch_book_rebuilder.hpp",
+                      "sha256":  "e00d6094efe003fe477130859a35fe458953ebb3af6d343a5aecb5d763da53b4",
+                      "lines":  662,
+                      "module":  "itch",
+                      "implementation_responsibility":  "ITCH metadata/session/order reference validation and visible book rebuilding.",
+                      "review_status":  "REVIEWED",
+                      "contracts_checked":  "Directory/session state progression, reference uniqueness, cross-symbol/ref consistency, add/execute/cancel/delete/replace/trade/broken trade semantics, failure state invalidation.",
+                      "issues_found":  [
+
+                                       ],
+                      "tests":  [
+                                    "matching_engine_itch_book_rebuilder",
+                                    "matching_engine_itch_metadata_session",
+                                    "matching_engine_itch_report_session",
+                                    "matching_engine_itch_session_validation"
+                                ],
+                      "cross_module_verification":  true,
+                      "unresolved_audit_items":  [
+
+                                                 ]
+                  },
+                  {
+                      "path":  "src/itch_inspect.hpp",
+                      "sha256":  "1eedd8f4272450a22bc828b5d9230a1f46babfec2ba069ab99d65c8f570bc9d3",
+                      "lines":  199,
+                      "module":  "itch",
+                      "implementation_responsibility":  "Offline ITCH inspection CLI core over verified input and rebuilder.",
+                      "review_status":  "REVIEWED",
+                      "contracts_checked":  "Argument/profile/range handling, checksum/gzip wiring, output summary and failure exit codes.",
+                      "issues_found":  [
+
+                                       ],
+                      "tests":  [
+                                    "matching_engine_itch_inspect",
+                                    "matching_engine_itch_inspect_help",
+                                    "matching_engine_itch_verified_input"
+                                ],
+                      "cross_module_verification":  true,
+                      "unresolved_audit_items":  [
+
+                                                 ]
+                  },
+                  {
+                      "path":  "src/itch_inspect_main.cpp",
+                      "sha256":  "a0820091a301ea7aba0852254d3efa0b7a07f673653481b4333a997014229f60",
+                      "lines":  48,
+                      "module":  "itch",
+                      "implementation_responsibility":  "CLI entry point for itch_inspect.",
+                      "review_status":  "REVIEWED",
+                      "contracts_checked":  "Usage/exit codes, delegation to ItchInspect.",
+                      "issues_found":  [
+
+                                       ],
+                      "tests":  [
+                                    "matching_engine_itch_inspect_help",
+                                    "matching_engine_demo_integration"
+                                ],
+                      "cross_module_verification":  false,
+                      "unresolved_audit_items":  [
+
+                                                 ]
+                  },
+                  {
+                      "path":  "src/itch_session_validation.hpp",
+                      "sha256":  "6db2008421472474696f1825db570a52542c45ac0bc8f581c25d5ecc0136fd22",
+                      "lines":  118,
+                      "module":  "itch",
+                      "implementation_responsibility":  "ITCH timestamp/clock and session phase validation rules.",
+                      "review_status":  "REVIEWED",
+                      "contracts_checked":  "Endpoint/range checks, monotonic clock, message ordering, session status transitions.",
+                      "issues_found":  [
+
+                                       ],
+                      "tests":  [
+                                    "matching_engine_itch_session_validation",
+                                    "matching_engine_itch_report_session"
+                                ],
+                      "cross_module_verification":  true,
+                      "unresolved_audit_items":  [
+
+                                                 ]
+                  },
+                  {
+                      "path":  "src/itch_trade_ledger.hpp",
+                      "sha256":  "86e10b22e9fd3ec8d4aaf2e34516926ec70b9cb69f84b2e185f9a7a8f626b8aa",
+                      "lines":  148,
+                      "module":  "itch",
+                      "implementation_responsibility":  "ITCH trade ledger correlation for executions, non-printable executions, broken trades.",
+                      "review_status":  "REVIEWED",
+                      "contracts_checked":  "Match reference checks, priced/non-printable/volume accounting, duplicate/broken constraints.",
+                      "issues_found":  [
+
+                                       ],
+                      "tests":  [
+                                    "matching_engine_itch_trade_ledger",
+                                    "matching_engine_itch_report_session"
+                                ],
+                      "cross_module_verification":  true,
+                      "unresolved_audit_items":  [
+
+                                                 ]
+                  },
+                  {
+                      "path":  "src/itch_verified_input.hpp",
+                      "sha256":  "981e84e91bea078ae97e18577e1f4ada966559edd24949649890475d8d6eca38",
+                      "lines":  137,
+                      "module":  "itch",
+                      "implementation_responsibility":  "Single-pass SHA-256/gzip optional verified input stream with auto/raw/gzip policy.",
+                      "review_status":  "REVIEWED",
+                      "contracts_checked":  "Compression detection, checksum mismatch, gzip truncation/CRC, stream read errors, no commit on integrity failure.",
+                      "issues_found":  [
+
+                                       ],
+                      "tests":  [
+                                    "matching_engine_itch_verified_input",
+                                    "matching_engine_streaming_gzip",
+                                    "matching_engine_sha256"
+                                ],
+                      "cross_module_verification":  true,
+                      "unresolved_audit_items":  [
+
+                                                 ]
+                  },
+                  {
+                      "path":  "src/journal.hpp",
+                      "sha256":  "cdeb6dcd9d2f24a72afdcb1ecfb29e19b22ae15741de7e868eb8286ee7e0f7ba",
+                      "lines":  436,
+                      "module":  "journal-replay-snapshot",
+                      "implementation_responsibility":  "Event and command journal CSV projection, save/load, validation and whole-command group preflight.",
+                      "review_status":  "REVIEWED_AND_MODIFIED_RECHECKED",
+                      "contracts_checked":  "R1 legacy/v2 parsing boundaries and strict signed integers; ADR-009 complete-group validation, truncation/ignore policy, load/save error checks, non-movable subscription owner.",
+                      "issues_found":  [
+                                           "N4",
+                                           "R5"
+                                       ],
+                      "tests":  [
+                                    "matching_engine_command_journal",
+                                    "matching_engine_journal_replay",
+                                    "matching_engine_v2_demo_integration"
+                                ],
+                      "cross_module_verification":  true,
+                      "unresolved_audit_items":  [
+
+                                                 ]
+                  },
+                  {
+                      "path":  "src/journal_batch_queue.hpp",
+                      "sha256":  "dda35548e495adba540b1f8bf88198354bbe982b6a3aa5532aef3d71b9fc7fd9",
+                      "lines":  81,
+                      "module":  "v2-system",
+                      "implementation_responsibility":  "Bounded batch queue with slot reservation shared by async journal.",
+                      "review_status":  "REVIEWED",
+                      "contracts_checked":  "Capacity reservation, close/drain, overflow and rollback accounting.",
+                      "issues_found":  [
+
+                                       ],
+                      "tests":  [
+                                    "matching_engine_async_journal",
+                                    "matching_engine_command_journal"
+                                ],
+                      "cross_module_verification":  true,
+                      "unresolved_audit_items":  [
+
+                                                 ]
+                  },
+                  {
+                      "path":  "src/limit_level_pool.hpp",
+                      "sha256":  "9e03beb8c7a01f7f030d9c6fa0195fc7eb976508cc421e7d576fc0a0fa74b340",
+                      "lines":  72,
+                      "module":  "core-storage",
+                      "implementation_responsibility":  "Fixed slot pool for LimitLevel prices with ownership-checked release.",
+                      "review_status":  "REVIEWED",
+                      "contracts_checked":  "Ownership/foreign/double-release checks, slot address stability, capacity accounting.",
+                      "issues_found":  [
+
+                                       ],
+                      "tests":  [
+                                    "matching_engine_order_pool",
+                                    "matching_engine_allocation_failure",
+                                    "matching_engine_unit"
+                                ],
+                      "cross_module_verification":  true,
+                      "unresolved_audit_items":  [
+
+                                                 ]
+                  },
+                  {
+                      "path":  "src/main.cpp",
+                      "sha256":  "3c5481afa56b5284ba7e68fd517d63b2825f8a102cfea9ee93ee18c10d397a24",
+                      "lines":  109,
+                      "module":  "cli-demo",
+                      "implementation_responsibility":  "Legacy single-book matching engine demonstration CLI.",
+                      "review_status":  "REVIEWED",
+                      "contracts_checked":  "Deterministic demo flow and printed invariant/result checks.",
+                      "issues_found":  [
+
+                                       ],
+                      "tests":  [
+                                    "matching_engine_demo_integration"
+                                ],
+                      "cross_module_verification":  false,
+                      "unresolved_audit_items":  [
+
+                                                 ]
+                  },
+                  {
+                      "path":  "src/market_data_book.hpp",
+                      "sha256":  "fea9e9064ad653d2a823029936b474b1d5acb9aadc563ce44dc28bbac11d0ff4",
+                      "lines":  219,
+                      "module":  "market-data",
+                      "implementation_responsibility":  "Independent local market data book with add/cancel/trade/replace and state validation/restore.",
+                      "review_status":  "REVIEWED",
+                      "contracts_checked":  "Order references, level aggregation overflow checks, FIFO-independent market book invariants, snapshot state equality.",
+                      "issues_found":  [
+
+                                       ],
+                      "tests":  [
+                                    "matching_engine_market_data_book_native",
+                                    "matching_engine_native_allocation",
+                                    "matching_engine_feed_gateway"
+                                ],
+                      "cross_module_verification":  true,
+                      "unresolved_audit_items":  [
+
+                                                 ]
+                  },
+                  {
+                      "path":  "src/market_data_gateway.hpp",
+                      "sha256":  "84b57406f056257ee87066b291001b0e3a976b514adb5cfb40c629a96bf076f1",
+                      "lines":  153,
+                      "module":  "market-data",
+                      "implementation_responsibility":  "Feed gateway sequences/books/state/metrics and transactional checkpoint/restore.",
+                      "review_status":  "REVIEWED_AND_MODIFIED_RECHECKED",
+                      "contracts_checked":  "R2 sequence initialization semantics, explicit zero anchor, GAP/DUPLICATE/OUT_OF_ORDER/STALE metrics, checkpoint validation/atomic staging, UINT64_MAX boundary.",
+                      "issues_found":  [
+                                           "R2"
+                                       ],
+                      "tests":  [
+                                    "matching_engine_feed_gateway",
+                                    "matching_engine_public_feed",
+                                    "matching_engine_allocation_failure"
+                                ],
+                      "cross_module_verification":  true,
+                      "unresolved_audit_items":  [
+
+                                                 ]
+                  },
+                  {
+                      "path":  "src/market_data_generator.hpp",
+                      "sha256":  "8deb02e81010c1e18489700e5ea4282b8a95a3f9c145a1e943b738c547e2f362",
+                      "lines":  91,
+                      "module":  "market-data",
+                      "implementation_responsibility":  "Deterministic synthetic CSV quote generator.",
+                      "review_status":  "REVIEWED_AND_MODIFIED_RECHECKED",
+                      "contracts_checked":  "Config validation, deterministic seed, positive/parseable quotes under extreme random walks, output failure checks.",
+                      "issues_found":  [
+                                           "N5"
+                                       ],
+                      "tests":  [
+                                    "matching_engine_market_data_generator"
+                                ],
+                      "cross_module_verification":  true,
+                      "unresolved_audit_items":  [
+
+                                                 ]
+                  },
+                  {
+                      "path":  "src/market_data_generator_main.cpp",
+                      "sha256":  "2c4c00fffc597f20174956a6c2987eb46bc56d6a97f55369fab189c29b46b159",
+                      "lines":  18,
+                      "module":  "market-data",
+                      "implementation_responsibility":  "CLI entry for synthetic CSV generator.",
+                      "review_status":  "REVIEWED",
+                      "contracts_checked":  "Argument parsing, usage/errors, delegation.",
+                      "issues_found":  [
+
+                                       ],
+                      "tests":  [
+                                    "matching_engine_market_data_generator",
+                                    "matching_engine_v2_demo_integration"
+                                ],
+                      "cross_module_verification":  false,
+                      "unresolved_audit_items":  [
+
+                                                 ]
+                  },
+                  {
+                      "path":  "src/market_data_loader.hpp",
+                      "sha256":  "1a0657785c288b4343f1c2c90abf9f634138e3bd1c7bc0f6b5c771502e94c11a",
+                      "lines":  54,
+                      "module":  "market-data",
+                      "implementation_responsibility":  "CSV loader tying parser, validator, data quality events and engine publication.",
+                      "review_status":  "REVIEWED_AND_MODIFIED_RECHECKED",
+                      "contracts_checked":  "Header/empty/read-error distinction, parse error reporting, publish failure propagation.",
+                      "issues_found":  [
+                                           "N3"
+                                       ],
+                      "tests":  [
+                                    "matching_engine_market_data",
+                                    "matching_engine_market_data_generator"
+                                ],
+                      "cross_module_verification":  true,
+                      "unresolved_audit_items":  [
+
+                                                 ]
+                  },
+                  {
+                      "path":  "src/market_data_parser.hpp",
+                      "sha256":  "122e9ac23b844a2d7cc1cadc9ef6f116c2d81966b6de9bd128942c11b7bdfba6",
+                      "lines":  95,
+                      "module":  "market-data",
+                      "implementation_responsibility":  "Exact decimal CSV market data parser without floating-point price conversion.",
+                      "review_status":  "REVIEWED",
+                      "contracts_checked":  "Field count, missing/empty/extra fields, unsigned overflow, exact fixed-point price parsing, symbol requirements.",
+                      "issues_found":  [
+
+                                       ],
+                      "tests":  [
+                                    "matching_engine_market_data",
+                                    "matching_engine_market_data_generator"
+                                ],
+                      "cross_module_verification":  true,
+                      "unresolved_audit_items":  [
+
+                                                 ]
+                  },
+                  {
+                      "path":  "src/market_data_replay.hpp",
+                      "sha256":  "021a2705bd4df0108faebb3c946bc3c5dd7bb59478252ef73de63b200fb2295f",
+                      "lines":  30,
+                      "module":  "market-data",
+                      "implementation_responsibility":  "In-memory feed stream replay through FeedDecoder/MarketDataGateway.",
+                      "review_status":  "REVIEWED_AND_MODIFIED_RECHECKED",
+                      "contracts_checked":  "Stream read-error vs EOF, partial frames, gateway apply/failure counters.",
+                      "issues_found":  [
+                                           "N3"
+                                       ],
+                      "tests":  [
+                                    "matching_engine_market_data"
+                                ],
+                      "cross_module_verification":  true,
+                      "unresolved_audit_items":  [
+
+                                                 ]
+                  },
+                  {
+                      "path":  "src/market_manager.hpp",
+                      "sha256":  "441c5b9d53e5fc44f2e4e87bb0a004896d7090865f6c25d2aabafbe3961e91e0",
+                      "lines":  152,
+                      "module":  "v2-system",
+                      "implementation_responsibility":  "Per-symbol OrderBook registry and InstrumentId routing/installation.",
+                      "review_status":  "REVIEWED",
+                      "contracts_checked":  "Registration rollback, duplicate symbol, install_restored_book ownership and pointer replacement, symbols sorted API while ID order preserved by snapshot writer.",
+                      "issues_found":  [
+
+                                       ],
+                      "tests":  [
+                                    "matching_engine_market_manager",
+                                    "matching_engine_market_snapshot",
+                                    "matching_engine_event_delivery"
+                                ],
+                      "cross_module_verification":  true,
+                      "unresolved_audit_items":  [
+
+                                                 ]
+                  },
+                  {
+                      "path":  "src/market_snapshot.hpp",
+                      "sha256":  "6b26100b2eee416ad74335f883483c558f9b7e93585c3176f30c616b426c5632",
+                      "lines":  265,
+                      "module":  "journal-replay-snapshot",
+                      "implementation_responsibility":  "Multi-symbol generation snapshot manifest save/load and recovery result mapping.",
+                      "review_status":  "REVIEWED_AND_MODIFIED_RECHECKED",
+                      "contracts_checked":  "R3 manifest registration order preserves InstrumentId mapping; N2 strict manifest parsing, read error, capacity/load failure error paths, no-throw error construction, path/collision preflight.",
+                      "issues_found":  [
+                                           "R3",
+                                           "N2"
+                                       ],
+                      "tests":  [
+                                    "matching_engine_market_snapshot",
+                                    "matching_engine_snapshot"
+                                ],
+                      "cross_module_verification":  true,
+                      "unresolved_audit_items":  [
+
+                                                 ]
+                  },
+                  {
+                      "path":  "src/monitor.hpp",
+                      "sha256":  "7d4cb1f899f4b3fbc6fcc8f204e86a76b08dd79bc80cf1126b2d0d319078f8f1",
+                      "lines":  173,
+                      "module":  "v2-system",
+                      "implementation_responsibility":  "Synchronous event metrics monitor with symbol/global stats and mutex.",
+                      "review_status":  "REVIEWED_AND_MODIFIED_RECHECKED",
+                      "contracts_checked":  "Event accounting, symbol mapping, non-movable subscription owner, snapshot consistency.",
+                      "issues_found":  [
+                                           "R5"
+                                       ],
+                      "tests":  [
+                                    "matching_engine_monitor",
+                                    "matching_engine_v2_demo_integration"
+                                ],
+                      "cross_module_verification":  true,
+                      "unresolved_audit_items":  [
+
+                                                 ]
+                  },
+                  {
+                      "path":  "src/order.hpp",
+                      "sha256":  "9f596b9541118c6927701fd3d28f7d1e2bdde47126ea884300fa1aa5f475cc10",
+                      "lines":  217,
+                      "module":  "core-storage",
+                      "implementation_responsibility":  "Order struct and fixed-capacity ObjectPool with stable slot addresses.",
+                      "review_status":  "REVIEWED",
+                      "contracts_checked":  "Slot address stability, ownership checks, double/foreign/free list safety, moved pool uniqueness, noexcept contract.",
+                      "issues_found":  [
+
+                                       ],
+                      "tests":  [
+                                    "matching_engine_order_pool",
+                                    "matching_engine_allocation_failure",
+                                    "matching_engine_unit"
+                                ],
+                      "cross_module_verification":  true,
+                      "unresolved_audit_items":  [
+
+                                                 ]
+                  },
+                  {
+                      "path":  "src/orderbook.hpp",
+                      "sha256":  "3c00ce3de845601f4055e33dc11def108b9efc12f4f65ffb469def4eadd78410",
+                      "lines":  826,
+                      "module":  "core-matching",
+                      "implementation_responsibility":  "Deterministic single-instrument matching engine core.",
+                      "review_status":  "REVIEWED",
+                      "contracts_checked":  "Price-time/FIFO, passive price trades, partial/full/sweep, GTC/IOC/PostOnly, cancel, rejection priority, sequence gating, level/pool/index capacity, BBO invariants, event reservation/retry, two-phase move strong exception safety, snapshot/replay.",
+                      "issues_found":  [
+
+                                       ],
+                      "tests":  [
+                                    "matching_engine_unit",
+                                    "matching_engine_properties",
+                                    "matching_engine_differential",
+                                    "matching_engine_order_types",
+                                    "matching_engine_order_pool",
+                                    "matching_engine_allocation_failure",
+                                    "matching_engine_snapshot"
+                                ],
+                      "cross_module_verification":  true,
+                      "unresolved_audit_items":  [
+
+                                                 ]
+                  },
+                  {
+                      "path":  "src/price_ladder.hpp",
+                      "sha256":  "f7a131111a7cc320f7ee60448412e663a486a1756b98f34cf228fe66e742cedc",
+                      "lines":  114,
+                      "module":  "core-storage",
+                      "implementation_responsibility":  "Dense price index with validated config and map fallback support.",
+                      "review_status":  "REVIEWED",
+                      "contracts_checked":  "Config validation/overflow, tick alignment, extreme bounds, single-slot moved-from config, noexcept swap/move safety.",
+                      "issues_found":  [
+
+                                       ],
+                      "tests":  [
+                                    "matching_engine_unit",
+                                    "matching_engine_price_ladder_oom",
+                                    "matching_engine_order_pool"
+                                ],
+                      "cross_module_verification":  true,
+                      "unresolved_audit_items":  [
+
+                                                 ]
+                  },
+                  {
+                      "path":  "src/price_level_store.hpp",
+                      "sha256":  "049b4352d2667cbead92a0f0362b8f8ce3124ce248302756480ad70fb8a35778",
+                      "lines":  81,
+                      "module":  "core-storage",
+                      "implementation_responsibility":  "Authoritative price-to-LimitLevel map bound to LimitLevelPool with cached BBO pointers.",
+                      "review_status":  "REVIEWED",
+                      "contracts_checked":  "Insert/erase/level release ownership, cache coherence, moved-store pool binding, allocation failure safety.",
+                      "issues_found":  [
+
+                                       ],
+                      "tests":  [
+                                    "matching_engine_order_pool",
+                                    "matching_engine_allocation_failure",
+                                    "matching_engine_unit"
+                                ],
+                      "cross_module_verification":  true,
+                      "unresolved_audit_items":  [
+
+                                                 ]
+                  },
+                  {
+                      "path":  "src/process_status.hpp",
+                      "sha256":  "ed4cb79e2136f220fa6fbdf842e622988a341ae57cecbf452730910a7c21d74a",
+                      "lines":  22,
+                      "module":  "core-state",
+                      "implementation_responsibility":  "ProcessStatus/ProcessResult/MarketProcessResult/RoutingStatus value types.",
+                      "review_status":  "REVIEWED",
+                      "contracts_checked":  "Output completeness/blocked/ready/failed state semantics; default event_output_complete=true for unknown/sequence rejection.",
+                      "issues_found":  [
+
+                                       ],
+                      "tests":  [
+                                    "matching_engine_unit",
+                                    "matching_engine_journal_replay",
+                                    "matching_engine_committed_handoff"
+                                ],
+                      "cross_module_verification":  true,
+                      "unresolved_audit_items":  [
+
+                                                 ]
+                  },
+                  {
+                      "path":  "src/public_feed_publisher.hpp",
+                      "sha256":  "543e4e627b1c8da18cc2e6834fabf438051399ee8aed0866f2df372dcb0a3dae",
+                      "lines":  348,
+                      "module":  "public-feed",
+                      "implementation_responsibility":  "Journal-committed public feed projection, bounded batching, gateway sink and source validation.",
+                      "review_status":  "REVIEWED_AND_MODIFIED_RECHECKED",
+                      "contracts_checked":  "R2 explicit zero-anchor GatewayFeedSink semantics; order reference mapping, GTC/IOC/trade/cancel projections, byte budget/backpressure/drain/invalidation, source config binding.",
+                      "issues_found":  [
+                                           "R2"
+                                       ],
+                      "tests":  [
+                                    "matching_engine_public_feed",
+                                    "matching_engine_committed_handoff",
+                                    "matching_engine_public_feed_benchmark"
+                                ],
+                      "cross_module_verification":  true,
+                      "unresolved_audit_items":  [
+
+                                                 ]
+                  },
+                  {
+                      "path":  "src/reference_engine.hpp",
+                      "sha256":  "3f7937c9b9fd8860e6293538e55a471862c04e90ac3d2c31e194a944a6914ffc",
+                      "lines":  252,
+                      "module":  "core-matching",
+                      "implementation_responsibility":  "Independent reference matching model for differential verification.",
+                      "review_status":  "REVIEWED",
+                      "contracts_checked":  "Compatibility/rejection priority mirroring, independent state/events, state capture, invariant checks.",
+                      "issues_found":  [
+
+                                       ],
+                      "tests":  [
+                                    "matching_engine_differential",
+                                    "matching_engine_unit"
+                                ],
+                      "cross_module_verification":  true,
+                      "unresolved_audit_items":  [
+
+                                                 ]
+                  },
+                  {
+                      "path":  "src/replay.hpp",
+                      "sha256":  "201948e6975f38fc3eb5021d0d1f970327da61b750bf6c92d2da4b93bd705fbd",
+                      "lines":  259,
+                      "module":  "journal-replay-snapshot",
+                      "implementation_responsibility":  "Legacy deterministic ReplayEngine and diagnostic event-log save/load/verify.",
+                      "review_status":  "REVIEWED_AND_MODIFIED_RECHECKED",
+                      "contracts_checked":  "N4 log read/write/close errors; deterministic replay state/events comparison, token format setup/restore.",
+                      "issues_found":  [
+                                           "N4"
+                                       ],
+                      "tests":  [
+                                    "matching_engine_unit",
+                                    "matching_engine_differential"
+                                ],
+                      "cross_module_verification":  true,
+                      "unresolved_audit_items":  [
+
+                                                 ]
+                  },
+                  {
+                      "path":  "src/replay_v2.hpp",
+                      "sha256":  "c5f7ea5aa91b345bb54ca30599ad7f6772a15cd0511fe60c74788b191b84351a",
+                      "lines":  232,
+                      "module":  "journal-replay-snapshot",
+                      "implementation_responsibility":  "V2 Journal replay engine with trade/outcome/state verification.",
+                      "review_status":  "REVIEWED_AND_MODIFIED_RECHECKED",
+                      "contracts_checked":  "R1 full symbol-set comparison, field+hash state comparison, outcome evidence/complete flags, blocked submit detection, mismatch sequence diagnostics, preflight validation, subscription cleanup.",
+                      "issues_found":  [
+                                           "R1"
+                                       ],
+                      "tests":  [
+                                    "matching_engine_journal_replay",
+                                    "matching_engine_command_journal",
+                                    "matching_engine_market_snapshot"
+                                ],
+                      "cross_module_verification":  true,
+                      "unresolved_audit_items":  [
+
+                                                 ]
+                  },
+                  {
+                      "path":  "src/risk_checked_trading_engine.hpp",
+                      "sha256":  "c9846d798595d783cb1ad6154634edfec8c0c8d1a4ae5d72e3918aa451b7d150",
+                      "lines":  33,
+                      "module":  "risk",
+                      "implementation_responsibility":  "Adapter binding PreTradeRisk events and blocking risk-rejected commands before TradingEngine.",
+                      "review_status":  "REVIEWED_AND_MODIFIED_RECHECKED",
+                      "contracts_checked":  "R5 non-movable subscription owner; risk/orderbook event synchronization; reject reason propagation.",
+                      "issues_found":  [
+                                           "R5"
+                                       ],
+                      "tests":  [
+                                    "matching_engine_risk_engine",
+                                    "matching_engine_event_delivery"
+                                ],
+                      "cross_module_verification":  true,
+                      "unresolved_audit_items":  [
+
+                                                 ]
+                  },
+                  {
+                      "path":  "src/risk_engine.hpp",
+                      "sha256":  "6abae1fa377a4d10120c5e246e7ae524b2c0d685955c085fdfb32b35483323e2",
+                      "lines":  279,
+                      "module":  "risk",
+                      "implementation_responsibility":  "Teaching PreTradeRisk wrapper with limits, reference price, positions, exposure and callback event state tracking.",
+                      "review_status":  "REVIEWED_AND_MODIFIED_RECHECKED",
+                      "contracts_checked":  "R4 legal-domain validation (NaN/negative notional reject, zero/+inf semantics), invalid side/TIF rejection, ADR-012 full-width integer position logic, cancel/partial/reuse/rebind/failure behavior.",
+                      "issues_found":  [
+                                           "R4"
+                                       ],
+                      "tests":  [
+                                    "matching_engine_risk_engine",
+                                    "matching_engine_market_snapshot"
+                                ],
+                      "cross_module_verification":  true,
+                      "unresolved_audit_items":  [
+
+                                                 ]
+                  },
+                  {
+                      "path":  "src/sequence_tracker.hpp",
+                      "sha256":  "f97233c01af97a3f52502c12c94b9c4e0192db384677e1df321764bc84c7bd6f",
+                      "lines":  38,
+                      "module":  "market-data",
+                      "implementation_responsibility":  "Per-instrument feed sequence state machine with restore/swap helpers.",
+                      "review_status":  "REVIEWED_AND_MODIFIED_RECHECKED",
+                      "contracts_checked":  "R2 has_last initialization distinction, FIRST/IN_ORDER/DUPLICATE/OUT_OF_ORDER/GAP, UINT64_MAX non-wrap, swap.",
+                      "issues_found":  [
+                                           "R2"
+                                       ],
+                      "tests":  [
+                                    "matching_engine_feed_gateway",
+                                    "matching_engine_public_feed"
+                                ],
+                      "cross_module_verification":  true,
+                      "unresolved_audit_items":  [
+
+                                                 ]
+                  },
+                  {
+                      "path":  "src/sha256.hpp",
+                      "sha256":  "009e7765f0847d948041790d0b4378f7f06666f5ea0b90b935c5149e5b6e7a21",
+                      "lines":  154,
+                      "module":  "integrity",
+                      "implementation_responsibility":  "Streaming SHA-256 implementation for verified input.",
+                      "review_status":  "REVIEWED",
+                      "contracts_checked":  "Standard vectors, chunked/finalized idempotence, length overflow guard, null/empty handling, noexcept finish.",
+                      "issues_found":  [
+
+                                       ],
+                      "tests":  [
+                                    "matching_engine_sha256",
+                                    "matching_engine_itch_verified_input"
+                                ],
+                      "cross_module_verification":  true,
+                      "unresolved_audit_items":  [
+
+                                                 ]
+                  },
+                  {
+                      "path":  "src/snapshot.hpp",
+                      "sha256":  "8f5f897092a0cd26f67fc2a42f6b4c6257fcf7edca7445a19b8a8c03caacf2dd",
+                      "lines":  61,
+                      "module":  "journal-replay-snapshot",
+                      "implementation_responsibility":  "Single-book snapshot value structs.",
+                      "review_status":  "REVIEWED",
+                      "contracts_checked":  "Snapshot fields (sequence/config/price ladder/order fields) deterministic ordering/equality.",
+                      "issues_found":  [
+
+                                       ],
+                      "tests":  [
+                                    "matching_engine_snapshot",
+                                    "matching_engine_unit"
+                                ],
+                      "cross_module_verification":  true,
+                      "unresolved_audit_items":  [
+
+                                                 ]
+                  },
+                  {
+                      "path":  "src/snapshot_file.hpp",
+                      "sha256":  "210c5126c49a57c84fa57a1ceb25971f5e4783243c89232bcb8e66520157a8f6",
+                      "lines":  200,
+                      "module":  "journal-replay-snapshot",
+                      "implementation_responsibility":  "Versioned binary snapshot serialization with checksum/atomic file flow.",
+                      "review_status":  "REVIEWED_AND_MODIFIED_RECHECKED",
+                      "contracts_checked":  "N2 checksum/count/payload-length overflow guard, max order count, magic/version/config/order validation, truncated/trailing/checksum checks, temp+flush+replace durability boundary.",
+                      "issues_found":  [
+                                           "N2"
+                                       ],
+                      "tests":  [
+                                    "matching_engine_snapshot",
+                                    "matching_engine_market_snapshot"
+                                ],
+                      "cross_module_verification":  true,
+                      "unresolved_audit_items":  [
+
+                                                 ]
+                  },
+                  {
+                      "path":  "src/snapshot_recovery.hpp",
+                      "sha256":  "fc79dd964a631eec3363e44f66117098db294734434ffe0ba7d8464203ca2613",
+                      "lines":  182,
+                      "module":  "journal-replay-snapshot",
+                      "implementation_responsibility":  "Snapshot validation and staged OrderBook restoration with typed errors.",
+                      "review_status":  "REVIEWED_AND_MODIFIED_RECHECKED",
+                      "contracts_checked":  "R3/N2 capacity \u003c= EventIndex range and overflow checks, order/price/ladder/priority/FIFO validation, staged allocation failure and old-book preservation, no hidden noexcept.",
+                      "issues_found":  [
+                                           "R3",
+                                           "N2"
+                                       ],
+                      "tests":  [
+                                    "matching_engine_snapshot",
+                                    "matching_engine_market_snapshot",
+                                    "matching_engine_allocation_failure"
+                                ],
+                      "cross_module_verification":  true,
+                      "unresolved_audit_items":  [
+
+                                                 ]
+                  },
+                  {
+                      "path":  "src/strategy.hpp",
+                      "sha256":  "0b062abda737c65a5ecb247c9f6e878dec888af38fb1e6cf3e24dc3b82a449d1",
+                      "lines":  51,
+                      "module":  "v2-system",
+                      "implementation_responsibility":  "Strategy/SrategyContext/StrategyHost with event-triggered strategy execution.",
+                      "review_status":  "REVIEWED_AND_MODIFIED_RECHECKED",
+                      "contracts_checked":  "R5 non-movable subscription owner; strategy registration order, context-only submission, reattach token reset.",
+                      "issues_found":  [
+                                           "R5"
+                                       ],
+                      "tests":  [
+                                    "matching_engine_strategy",
+                                    "matching_engine_v2_demo_integration"
+                                ],
+                      "cross_module_verification":  true,
+                      "unresolved_audit_items":  [
+
+                                                 ]
+                  },
+                  {
+                      "path":  "src/streaming_gzip.hpp",
+                      "sha256":  "50b09b6d16ff8957d28efd664b66d683145616fd5d178da48a2bd22207175d15",
+                      "lines":  205,
+                      "module":  "integrity",
+                      "implementation_responsibility":  "Streaming gzip decoder with member/CRC/ISIZE verification and zlib-off stub.",
+                      "review_status":  "REVIEWED",
+                      "contracts_checked":  "Empty/truncated/invalid/multi-member gzip, CRC/ISIZE errors, output limit, max member limits, failed-state idempotence, zlib ON/OFF distinct paths.",
+                      "issues_found":  [
+
+                                       ],
+                      "tests":  [
+                                    "matching_engine_streaming_gzip",
+                                    "matching_engine_itch_verified_input"
+                                ],
+                      "cross_module_verification":  true,
+                      "unresolved_audit_items":  [
+
+                                                 ]
+                  },
+                  {
+                      "path":  "src/submission_gate.hpp",
+                      "sha256":  "9e73592ab1e1d37f61acefe7ea4fe12523a6dfff729a4e78b5cf8e499519fb6f",
+                      "lines":  11,
+                      "module":  "v2-system",
+                      "implementation_responsibility":  "SubmissionGate abstract interface for external admission control.",
+                      "review_status":  "REVIEWED",
+                      "contracts_checked":  "Gate accepted/rejected semantics propagated to TradingEngine.",
+                      "issues_found":  [
+
+                                       ],
+                      "tests":  [
+                                    "matching_engine_event_delivery",
+                                    "matching_engine_committed_handoff"
+                                ],
+                      "cross_module_verification":  true,
+                      "unresolved_audit_items":  [
+
+                                                 ]
+                  },
+                  {
+                      "path":  "src/symbol.hpp",
+                      "sha256":  "146c7519f6564f925a3311ab132b18c1639a9652f8f48229b353edf2ec169a4b",
+                      "lines":  30,
+                      "module":  "core-state",
+                      "implementation_responsibility":  "Non-empty Symbol string value type and hash.",
+                      "review_status":  "REVIEWED",
+                      "contracts_checked":  "Empty symbol rejection, equality/hash, symbol identity in routing/snapshots/replay.",
+                      "issues_found":  [
+
+                                       ],
+                      "tests":  [
+                                    "matching_engine_unit",
+                                    "matching_engine_market_manager",
+                                    "matching_engine_event_system"
+                                ],
+                      "cross_module_verification":  true,
+                      "unresolved_audit_items":  [
+
+                                                 ]
+                  },
+                  {
+                      "path":  "src/system_events.hpp",
+                      "sha256":  "85fb8aa06716aa24e4cfce3d504caf8ffc8ce29aa2ab297d2d7b810578e3c1fc",
+                      "lines":  163,
+                      "module":  "events",
+                      "implementation_responsibility":  "SystemEvent envelope and SystemEventType enum plus event constructors/mapping.",
+                      "review_status":  "REVIEWED_AND_MODIFIED_RECHECKED",
+                      "contracts_checked":  "R6 valid enum domain and payload/EngineEvent inner-type consistency helpers; preserved public enum values and constructors.",
+                      "issues_found":  [
+                                           "R6"
+                                       ],
+                      "tests":  [
+                                    "matching_engine_event_system",
+                                    "matching_engine_event_delivery",
+                                    "matching_engine_journal_replay"
+                                ],
+                      "cross_module_verification":  true,
+                      "unresolved_audit_items":  [
+
+                                                 ]
+                  },
+                  {
+                      "path":  "src/trading_engine.hpp",
+                      "sha256":  "1c0bf43f6bdcc556ef6a6c2f37d31107f50f01a3eb9a66a4a63487f5d31b465f",
+                      "lines":  278,
+                      "module":  "v2-system",
+                      "implementation_responsibility":  "V2 multi-symbol coordinator: dispatch/journal/committed sink ordering, failure barrier, publication sink validation.",
+                      "review_status":  "REVIEWED",
+                      "contracts_checked":  "Command exactly-once path semantics, output completeness/failure barrier, journal group commit/abort, unknown symbol handling, market data publication, no hidden retry API.",
+                      "issues_found":  [
+
+                                       ],
+                      "tests":  [
+                                    "matching_engine_event_delivery",
+                                    "matching_engine_committed_handoff",
+                                    "matching_engine_public_feed",
+                                    "matching_engine_journal_replay"
+                                ],
+                      "cross_module_verification":  true,
+                      "unresolved_audit_items":  [
+
+                                                 ]
+                  },
+                  {
+                      "path":  "src/types.hpp",
+                      "sha256":  "85a7c8dc95b4fbe95866d6268fa98922065604462fabd786f7f9d299601aad86",
+                      "lines":  78,
+                      "module":  "core-state",
+                      "implementation_responsibility":  "Strong integer types, Enums, fixed-point price helpers.",
+                      "review_status":  "REVIEWED",
+                      "contracts_checked":  "Integer price scaling/overflow boundaries, side domain and diagnostic helper.",
+                      "issues_found":  [
+
+                                       ],
+                      "tests":  [
+                                    "matching_engine_unit",
+                                    "matching_engine_properties",
+                                    "matching_engine_differential"
+                                ],
+                      "cross_module_verification":  true,
+                      "unresolved_audit_items":  [
+
+                                                 ]
+                  },
+                  {
+                      "path":  "src/v2_main.cpp",
+                      "sha256":  "fcdc4e97e3f4e679d902c85e5b7c8e79427aacddb84011af1236227730a90fbe",
+                      "lines":  107,
+                      "module":  "cli-demo",
+                      "implementation_responsibility":  "V2 end-to-end demonstration CLI wiring TradingEngine/Journal/AsyncLogger/Audit/Monitor/Strategy/Replay.",
+                      "review_status":  "REVIEWED",
+                      "contracts_checked":  "Integration wiring, demo fail-fast checks, replay verification invocation.",
+                      "issues_found":  [
+
+                                       ],
+                      "tests":  [
+                                    "matching_engine_v2_demo_integration"
+                                ],
+                      "cross_module_verification":  true,
+                      "unresolved_audit_items":  [
+
+                                                 ]
+                  }
+              ]
+}

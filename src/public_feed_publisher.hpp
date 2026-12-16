@@ -41,6 +41,7 @@ public:
             }
             // SequenceTracker otherwise accepts ANY first sequence. Restoring
             // explicit zero anchors makes the first expected sequence one.
+            anchor.sequence_initialized.assign(anchor.books.size(), uint8_t{1});
             gateway_.restore_checkpoint(anchor);
         } catch (...) {
             invalidate();

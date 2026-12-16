@@ -23,6 +23,10 @@ struct MarketDataCheckpoint {
     std::vector<uint64_t> sequences;
     std::vector<FeedState> states;
     FeedGatewayMetrics metrics;
+    // Per instrument: 1 when SequenceTracker holds an explicit anchor/state,
+    // 0 when no sequence has ever been observed. A false entry must pair with
+    // sequence value zero.
+    std::vector<uint8_t> sequence_initialized;
 };
 
 class MarketDataGateway {
@@ -78,11 +82,14 @@ public:
         MarketDataCheckpoint result;
         result.books.reserve(books_.size());
         result.sequences.reserve(books_.size());
+        result.sequence_initialized.reserve(books_.size());
         result.states = states_;
         for (size_t i = 0; i < books_.size(); ++i) {
+            const InstrumentId id(static_cast<uint32_t>(i));
             result.books.push_back(books_[i].capture_state());
-            result.sequences.push_back(sequences_.last(
-                InstrumentId(static_cast<uint32_t>(i))));
+            const bool initialized = sequences_.has_last(id);
+            result.sequences.push_back(initialized ? sequences_.last(id) : 0);
+            result.sequence_initialized.push_back(initialized ? uint8_t{1} : uint8_t{0});
         }
         result.metrics = metrics_;
         return result;
@@ -90,7 +97,8 @@ public:
     void restore_checkpoint(const MarketDataCheckpoint& checkpoint) {
         if (checkpoint.books.size() != books_.size() ||
             checkpoint.sequences.size() != books_.size() ||
-            checkpoint.states.size() != books_.size()) {
+            checkpoint.states.size() != books_.size() ||
+            checkpoint.sequence_initialized.size() != books_.size()) {
             throw std::runtime_error("market data checkpoint instrument mismatch");
         }
         for (const FeedState state : checkpoint.states) {
@@ -104,6 +112,13 @@ public:
                     throw std::runtime_error("invalid market data checkpoint feed state");
             }
         }
+        for (size_t i = 0; i < books_.size(); ++i) {
+            const uint8_t initialized = checkpoint.sequence_initialized[i];
+            if (initialized > 1 ||
+                (initialized == 0 && checkpoint.sequences[i] != 0)) {
+                throw std::runtime_error("invalid market data checkpoint sequence state");
+            }
+        }
         // Stage all allocating work before replacing any live state.
         std::vector<FeedState> restored_states = checkpoint.states;
         // The count constructor can propagate a Debug iterator proxy allocation failure.
@@ -111,12 +126,14 @@ public:
         restored_books.reserve(books_.size());
         SequenceTracker restored_sequences;
         for (size_t i = 0; i < books_.size(); ++i) {
+            const InstrumentId id(static_cast<uint32_t>(i));
             restored_books.push_back(MarketDataBook::restore(checkpoint.books[i]));
-            restored_sequences.restore(InstrumentId(static_cast<uint32_t>(i)),
-                                       checkpoint.sequences[i]);
+            if (checkpoint.sequence_initialized[i] != 0) {
+                restored_sequences.restore(id, checkpoint.sequences[i]);
+            }
         }
         books_.swap(restored_books);
-        sequences_ = std::move(restored_sequences);
+        sequences_.swap_with(restored_sequences);
         states_.swap(restored_states);
         metrics_ = checkpoint.metrics;
     }
@@ -131,6 +148,9 @@ public:
         return id.valid() && id.get() < books_.size() ? &books_[id.get()] : nullptr;
     }
     uint64_t last_sequence(InstrumentId id) const noexcept { return sequences_.last(id); }
+    bool sequence_initialized(InstrumentId id) const noexcept {
+        return sequences_.has_last(id);
+    }
     FeedState state(InstrumentId id) const noexcept {
         return id.valid() && id.get() < states_.size()
             ? states_[id.get()] : FeedState::STALE;

@@ -13,6 +13,7 @@
 #include <algorithm>
 #include <chrono>
 #include <iterator>
+#include <type_traits>
 
 #define TEST_ASSERT(condition)                                                \
     do {                                                                      \
@@ -281,6 +282,275 @@ void test_replay_reports_first_outcome_mismatch() {
     TEST_ASSERT(result.first_mismatched_journal_sequence == expected_mismatch);
 }
 
+void register_custom_symbol(MarketManager& markets, const char* name) {
+    InstrumentRuntimeConfig config;
+    config.order_capacity = 16;
+    TEST_ASSERT(markets.register_symbol(Symbol(name), config));
+}
+
+void test_replay_state_verification_covers_full_symbol_set() {
+    MarketManager expected(EmptyMarketManagerTag{});
+    register_custom_symbol(expected, "AAPL");
+    register_custom_symbol(expected, "TSLA");
+
+    MarketManager extra_empty(EmptyMarketManagerTag{});
+    register_custom_symbol(extra_empty, "AAPL");
+    register_custom_symbol(extra_empty, "TSLA");
+    register_custom_symbol(extra_empty, "MSFT");
+    EventDispatcher dispatcher;
+    TradingEngine extra_empty_engine(extra_empty, dispatcher);
+    const std::vector<JournalRecord> empty_records;
+    JournalReplayResult result = JournalReplayEngine::replay(
+        empty_records, extra_empty_engine, dispatcher, &expected);
+    TEST_ASSERT(!result.success());
+    TEST_ASSERT(result.state_comparison_performed && !result.states_equal);
+    TEST_ASSERT(result.symbols.size() == 3);
+    bool saw_extra = false;
+    for (const auto& verification : result.symbols) {
+        if (verification.symbol == Symbol("MSFT")) {
+            saw_extra = true;
+            TEST_ASSERT(!verification.state_equal && !verification.state_hash_equal);
+        }
+    }
+    TEST_ASSERT(saw_extra);
+
+    MarketManager extra_active(EmptyMarketManagerTag{});
+    register_custom_symbol(extra_active, "AAPL");
+    register_custom_symbol(extra_active, "TSLA");
+    register_custom_symbol(extra_active, "MSFT");
+    TEST_ASSERT(extra_active.process(Symbol("MSFT"),
+        NewOrderCommand(CommandSequence(1), OrderId(1), Side::BUY,
+                        from_double(100), Quantity(1))).process_result.applied());
+    EventDispatcher active_dispatcher;
+    TradingEngine extra_active_engine(extra_active, active_dispatcher);
+    result = JournalReplayEngine::replay(
+        empty_records, extra_active_engine, active_dispatcher, &expected);
+    TEST_ASSERT(!result.success() && !result.states_equal);
+    TEST_ASSERT(result.symbols.size() == 3);
+
+    MarketManager missing_actual(EmptyMarketManagerTag{});
+    register_custom_symbol(missing_actual, "AAPL");
+    EventDispatcher missing_dispatcher;
+    TradingEngine missing_engine(missing_actual, missing_dispatcher);
+    result = JournalReplayEngine::replay(
+        empty_records, missing_engine, missing_dispatcher, &expected);
+    TEST_ASSERT(!result.success() && !result.states_equal);
+    TEST_ASSERT(result.symbols.size() == 2);
+
+    MarketManager renamed_expected(EmptyMarketManagerTag{});
+    register_custom_symbol(renamed_expected, "AAPL");
+    register_custom_symbol(renamed_expected, "ZZZ");
+    MarketManager renamed_actual(EmptyMarketManagerTag{});
+    register_custom_symbol(renamed_actual, "AAPL");
+    register_custom_symbol(renamed_actual, "MSFT");
+    EventDispatcher renamed_dispatcher;
+    TradingEngine renamed_engine(renamed_actual, renamed_dispatcher);
+    result = JournalReplayEngine::replay(
+        empty_records, renamed_engine, renamed_dispatcher, &renamed_expected);
+    TEST_ASSERT(!result.success() && !result.states_equal);
+    TEST_ASSERT(result.symbols.size() == 3);
+
+    // Same symbol set with a different registration order still compares every
+    // symbol by identity, not by InstrumentId position.
+    MarketManager ordered_expected(EmptyMarketManagerTag{});
+    register_custom_symbol(ordered_expected, "ZZZ");
+    register_custom_symbol(ordered_expected, "AAA");
+    MarketManager ordered_actual(EmptyMarketManagerTag{});
+    register_custom_symbol(ordered_actual, "AAA");
+    register_custom_symbol(ordered_actual, "ZZZ");
+    EventDispatcher ordered_dispatcher;
+    TradingEngine ordered_engine(ordered_actual, ordered_dispatcher);
+    result = JournalReplayEngine::replay(
+        empty_records, ordered_engine, ordered_dispatcher, &ordered_expected);
+    TEST_ASSERT(result.success());
+    TEST_ASSERT(result.state_comparison_performed && result.states_equal);
+    TEST_ASSERT(result.symbols.size() == 2);
+    for (const auto& verification : result.symbols) {
+        TEST_ASSERT(verification.state_equal && verification.state_hash_equal);
+    }
+
+    // A common symbol's book state difference is detected.
+    MarketManager differing_expected(EmptyMarketManagerTag{});
+    register_custom_symbol(differing_expected, "ZZZ");
+    register_custom_symbol(differing_expected, "AAA");
+    MarketManager differing_actual(EmptyMarketManagerTag{});
+    register_custom_symbol(differing_actual, "AAA");
+    register_custom_symbol(differing_actual, "ZZZ");
+    TEST_ASSERT(differing_actual.process(Symbol("AAA"),
+        NewOrderCommand(CommandSequence(1), OrderId(1), Side::BUY,
+                        from_double(100), Quantity(1))).process_result.applied());
+    EventDispatcher differing_dispatcher;
+    TradingEngine differing_engine(differing_actual, differing_dispatcher);
+    result = JournalReplayEngine::replay(
+        empty_records, differing_engine, differing_dispatcher, &differing_expected);
+    TEST_ASSERT(!result.success() && !result.states_equal);
+    bool saw_differing = false;
+    for (const auto& verification : result.symbols) {
+        if (verification.symbol == Symbol("AAA")) {
+            saw_differing = true;
+            TEST_ASSERT(!verification.state_equal && !verification.state_hash_equal);
+        } else {
+            TEST_ASSERT(verification.state_equal && verification.state_hash_equal);
+        }
+    }
+    TEST_ASSERT(saw_differing);
+}
+
+void test_replay_without_expected_manager_is_not_complete_verification() {
+    MarketManager source_markets(16);
+    EventDispatcher source_dispatcher;
+    Journal journal;
+    journal.attach(source_dispatcher);
+    TradingEngine source(source_markets, source_dispatcher);
+    TEST_ASSERT(source.submit(Timestamp(1), Symbol("AAPL"),
+        NewOrderCommand(CommandSequence(1), OrderId(1), Side::SELL,
+                        from_double(100), Quantity(10))).process_result.applied());
+
+    MarketManager replay_markets(16);
+    EventDispatcher replay_dispatcher;
+    TradingEngine replay_engine(replay_markets, replay_dispatcher);
+    const JournalReplayResult result = JournalReplayEngine::replay(
+        journal.records(), replay_engine, replay_dispatcher, nullptr);
+    TEST_ASSERT(result.replayed_commands == 1);
+    TEST_ASSERT(result.trades_equal && result.outcomes_equal);
+    TEST_ASSERT(result.outcome_comparison_performed && result.replay_complete);
+    TEST_ASSERT(!result.state_comparison_performed);
+    TEST_ASSERT(!result.states_equal);
+    TEST_ASSERT(result.symbols.empty());
+    TEST_ASSERT(!result.success());
+}
+
+void test_replay_legacy_without_outcomes_is_not_complete_verification() {
+    matching_engine_test::TemporaryTestDirectory directory("journal_legacy11");
+    const auto path = directory.file("legacy11.journal.csv");
+    {
+        std::ofstream file(path);
+        file << "sequence,timestamp,type,symbol,command_sequence,order_id,side,price,quantity,passive_id,aggressive_id\n";
+        file << "1,1,ORDER_INSERT,AAPL,1,1,SELL,1000000,10,0,0\n";
+        file << "2,2,ORDER_INSERT,AAPL,2,2,BUY,1000000,4,0,0\n";
+        file << "3,2,TRADE,AAPL,2,0,BUY,1000000,4,1,2\n";
+    }
+    const std::vector<JournalRecord> records = Journal::load(path.string());
+
+    MarketManager expected_markets(16);
+    TEST_ASSERT(expected_markets.process(Symbol("AAPL"),
+        NewOrderCommand(CommandSequence(1), OrderId(1), Side::SELL,
+                        from_double(100), Quantity(10))).process_result.applied());
+    TEST_ASSERT(expected_markets.process(Symbol("AAPL"),
+        NewOrderCommand(CommandSequence(2), OrderId(2), Side::BUY,
+                        from_double(100), Quantity(4))).process_result.applied());
+
+    MarketManager replay_markets(16);
+    EventDispatcher dispatcher;
+    TradingEngine engine(replay_markets, dispatcher);
+    const JournalReplayResult result = JournalReplayEngine::replay(
+        records, engine, dispatcher, &expected_markets);
+    TEST_ASSERT(result.replayed_commands == 2);
+    TEST_ASSERT(result.trades_equal && result.actual_trades == 1);
+    TEST_ASSERT(result.actual_outcomes == 2);
+    TEST_ASSERT(!result.outcome_comparison_performed);
+    TEST_ASSERT(!result.outcomes_equal);
+    TEST_ASSERT(result.replay_complete && result.blocked_commands == 0);
+    TEST_ASSERT(result.state_comparison_performed && result.states_equal);
+    TEST_ASSERT(!result.success());
+}
+
+void test_replay_extra_actual_trade_reports_input_sequence() {
+    MarketManager source_markets(16);
+    EventDispatcher source_dispatcher;
+    Journal journal;
+    journal.attach(source_dispatcher);
+    TradingEngine source(source_markets, source_dispatcher);
+    TEST_ASSERT(source.submit(Timestamp(1), Symbol("AAPL"),
+        NewOrderCommand(CommandSequence(1), OrderId(1), Side::SELL,
+                        from_double(100), Quantity(10))).process_result.applied());
+    TEST_ASSERT(source.submit(Timestamp(2), Symbol("AAPL"),
+        NewOrderCommand(CommandSequence(2), OrderId(2), Side::BUY,
+                        from_double(100), Quantity(1))).process_result.applied());
+    std::vector<JournalRecord> records = journal.records();
+    uint64_t buy_input_sequence = 0;
+    bool removed_trade = false;
+    std::vector<JournalRecord> without_trade;
+    for (const JournalRecord& record : records) {
+        if (record.type == JournalRecordType::ORDER_INSERT &&
+            record.command_sequence == CommandSequence(2)) {
+            buy_input_sequence = record.sequence;
+        }
+        if (record.type == JournalRecordType::TRADE) {
+            removed_trade = true;
+            continue;
+        }
+        without_trade.push_back(record);
+    }
+    TEST_ASSERT(removed_trade && buy_input_sequence != 0);
+
+    MarketManager replay_markets(16);
+    EventDispatcher dispatcher;
+    TradingEngine engine(replay_markets, dispatcher);
+    const JournalReplayResult result = JournalReplayEngine::replay(
+        without_trade, engine, dispatcher, &source_markets);
+    TEST_ASSERT(!result.success());
+    TEST_ASSERT(!result.trades_equal);
+    TEST_ASSERT(result.expected_trades == 0 && result.actual_trades == 1);
+    TEST_ASSERT(result.outcomes_equal);
+    TEST_ASSERT(result.states_equal);
+    TEST_ASSERT(result.first_mismatched_journal_sequence == buy_input_sequence);
+}
+
+void test_replay_detects_blocked_submissions() {
+    MarketManager source_markets(16);
+    EventDispatcher source_dispatcher;
+    Journal journal;
+    journal.attach(source_dispatcher);
+    TradingEngine source(source_markets, source_dispatcher);
+    TEST_ASSERT(source.submit(Timestamp(1), Symbol("AAPL"),
+        NewOrderCommand(CommandSequence(1), OrderId(1), Side::SELL,
+                        from_double(100), Quantity(10))).process_result.applied());
+
+    MarketManager replay_markets(16);
+    EventDispatcher dispatcher;
+    auto failing = dispatcher.subscribe(SystemEventType::ORDER,
+        [](const SystemEvent&) { throw std::runtime_error("injected callback failure"); });
+    TradingEngine engine(replay_markets, dispatcher);
+    bool threw = false;
+    try {
+        (void)engine.submit(Timestamp(99), Symbol("TSLA"),
+            NewOrderCommand(CommandSequence(1), OrderId(9), Side::BUY,
+                            from_double(200), Quantity(1)));
+    } catch (const std::runtime_error&) {
+        threw = true;
+    }
+    TEST_ASSERT(threw && engine.failed());
+    const JournalReplayResult result = JournalReplayEngine::replay(
+        journal.records(), engine, dispatcher, &source_markets);
+    TEST_ASSERT(result.replayed_commands == 1);
+    TEST_ASSERT(result.blocked_commands == 1);
+    TEST_ASSERT(!result.replay_complete);
+    TEST_ASSERT(result.actual_outcomes == 0);
+    TEST_ASSERT(!result.outcomes_equal);
+    TEST_ASSERT(!result.success());
+}
+
+void test_replay_invalid_legacy_enums_rejected_before_replay() {
+    JournalRecord bad{1, Timestamp(1), JournalRecordType::ORDER_INSERT,
+        Symbol("AAPL"), CommandSequence(1), OrderId(1), static_cast<Side>(7),
+        Price(1'000'000), Quantity(1), OrderId(0), OrderId(0)};
+    std::vector<JournalRecord> records{bad};
+    MarketManager markets(16);
+    EventDispatcher dispatcher;
+    TradingEngine engine(markets, dispatcher);
+    bool rejected = false;
+    try {
+        (void)JournalReplayEngine::replay(records, engine, dispatcher, &markets);
+    } catch (const std::runtime_error&) {
+        rejected = true;
+    }
+    TEST_ASSERT(rejected);
+    TEST_ASSERT(markets.find_book(Symbol("AAPL"))->last_applied_command_sequence().get() == 0);
+    TEST_ASSERT(dispatcher.subscriber_count(SystemEventType::TRADE) == 0);
+    TEST_ASSERT(dispatcher.subscriber_count(SystemEventType::PROCESSING_LATENCY) == 0);
+}
+
 void test_audit_lifecycle() {
     MarketManager markets(64);
     EventDispatcher dispatcher;
@@ -383,8 +653,19 @@ int main(int argc, char** argv) {
             return 0;
         }
         if (argc != 1) throw std::runtime_error("Unknown journal/audit test option");
+        static_assert(!std::is_copy_constructible_v<Journal> &&
+                      !std::is_move_constructible_v<Journal> &&
+                      !std::is_copy_constructible_v<AuditLog> &&
+                      !std::is_move_constructible_v<AuditLog>,
+                      "subscription-capturing log objects must not move or copy");
         test_journal_roundtrip_and_replay();
         test_replay_reports_first_outcome_mismatch();
+        test_replay_invalid_legacy_enums_rejected_before_replay();
+        test_replay_state_verification_covers_full_symbol_set();
+        test_replay_without_expected_manager_is_not_complete_verification();
+        test_replay_legacy_without_outcomes_is_not_complete_verification();
+        test_replay_extra_actual_trade_reports_input_sequence();
+        test_replay_detects_blocked_submissions();
         test_audit_lifecycle();
         test_audit_rejection_lifecycle();
         test_corrupt_journal_rejected();

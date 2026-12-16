@@ -192,7 +192,8 @@ public:
         result.snapshot.price_ladder_config.max_price = read<int64_t>(bytes, offset);
         result.snapshot.price_ladder_config.tick = read<int64_t>(bytes, offset);
         const uint64_t count = read<uint64_t>(bytes, offset);
-        if (count > MAX_ORDERS || count > (checksum_offset - offset) / 41U) {
+        if (checksum_offset < offset || count > MAX_ORDERS ||
+            count > (checksum_offset - offset) / 41U) {
             throw std::runtime_error("Invalid snapshot order count");
         }
         result.snapshot.active_orders.reserve(static_cast<size_t>(count));

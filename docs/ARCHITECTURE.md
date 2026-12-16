@@ -1,6 +1,6 @@
-# 系统架构（v2.0.0）
+# 系统架构（v2.0.1）
 
-本文描述 `main` 分支 v2.0.0 的当前架构。历史 V1/V2 演进与阶段报告已归档到 [archive](archive/README.md)，不作为当前能力入口。
+本文描述 `main` 分支 v2.0.1 的当前架构（已包含全量源码终审补强）。历史 V1/V2 演进与阶段报告已归档到 [archive](archive/README.md)，不作为当前能力入口；v2.0.0 原始验收证据保留在 `docs/validation/2026-12-16-f4/`。v2.0.1 变更与审查账本见 [v2.0.1 终审报告](validation/v2.0.1-final-audit/FINAL_SOURCE_AUDIT.md)。
 
 ## 1. 总览
 
@@ -43,17 +43,17 @@ flowchart LR
 
 ## 3. V2 协调与外围链路
 
-- **`TradingEngine`**：封装单品种引擎与事件 Sink，单命令事件批次在构造时按容量预留并有上限；完整批次输出后清空临时日志；sink 拒收保留后缀并返回 `OUTPUT_BLOCKED`，`retry_pending_events()` 续送未接受事件；sink 抛异常进入 `FAILED` 并停止后续命令/快照。
-- **`MarketManager`**：按 `InstrumentId` 路由到独立 `OrderBook`，维护品种配置、策略/事件订阅；多品种当前仍在同一调用线程串行执行。
-- **`PreTradeRisk` / `RiskCheckedTradingEngine`**：可选盘前风控包装，基于 `InstrumentId` 的整数价格偏离与仓位/挂单暴露估算；直接调用 `TradingEngine` 可绕过，不属于交易所撮合核心。
-- **`EventDispatcher`**：同步观察 `SystemEvent`，分发到 `Monitor`、`AsyncLogger`、`Audit`、策略等；订阅异常与门控语义由调用方协调。
-- **`CommandJournal` / `Journal`**：整命令边界接受（batch 预留）与日志落盘；CSV/整命令 Journal 不是 durable WAL，计时/接受边界不等于持久化。
-- **`Audit` / `Replay` / `Snapshot`**：Audit 保存订单生命周期；Replay 仅重放输入并核对输出/最终状态；单品种二进制 Snapshot 与多品种 generation 快照支持校验、临时文件与提交顺序，详见 [RECOVERY](RECOVERY.md)。
+- **`TradingEngine`**：封装多品种路由与事件输出/Journal/Committed Sink 协调；单命令暂存事件有界，Journal 按整命令组接受；Committed Sink 拒收时返回 `OUTPUT_BLOCKED`/`event_output_complete=false`，中止当前 Journal 组并进入 `FAILED`，阻断后续命令与快照。`TradingEngine` 本身不提供事件后缀重试接口。`OrderBook` 的模板 `process(command, sink)` 在 sink 拒收时保留待发后缀并阻断新命令，`OrderBook::retry_pending_events(sink)` 仅续送未接受事件、不重新撮合；该接口属于 OrderBook 层而非 TradingEngine 层。sink 抛异常进入 `FAILED`，禁止自动重试/快照。
+- **`MarketManager`**：按 `InstrumentId`（注册顺序分配）路由到独立 `OrderBook`，维护品种配置、策略/事件订阅；多品种当前仍在同一调用线程串行执行。多品种 Snapshot manifest 按 `InstrumentId` 注册顺序写行并在恢复时同序注册，从而保持恢复前后的 Symbol↔InstrumentId 映射。
+- **`PreTradeRisk` / `RiskCheckedTradingEngine`**：可选盘前风控包装，基于 `InstrumentId` 的整数价格偏离与仓位/挂单暴露估算；构造校验金额/敞口限额（NaN、负值为非法配置并抛 `invalid_argument`，0 合法，`+inf` 表示无限制，负 `max_absolute_position` 按既有 ADR 保守全拒）；非法 Side/TIF 订单返回 `INVALID_ORDER`。直接调用 `TradingEngine` 可绕过，不属于交易所撮合核心。订阅对象（`RiskCheckedTradingEngine`、`StrategyHost`、`Journal`、`AuditLog`、`Monitor`）禁止复制/移动。
+- **`EventDispatcher`**：同步观察 `SystemEvent`，分发到 `Monitor`、`AsyncLogger`、`Audit`、策略等；`subscribe`/`publish` 在公共边界校验枚举范围与 `SystemEventType`↔payload 类型一致性，非法输入在派发前抛 `invalid_argument`（`subscriber_count` 对非法枚举返回 0）；mutable 模式快照回调并在调用前重新确认订阅仍有效，避免已注销/已销毁订阅者被调用；`freeze()` 后直接遍历稳定存储，不复制回调数组也不分配。订阅持有对象禁止移动，防止回调捕获的 `this` 悬空。
+- **`CommandJournal` / `Journal`**：整命令边界接受（batch 预留）与日志落盘；CSV/整命令 Journal 不是 durable WAL，计时/接受边界不等于持久化。v2 记录要求严格十进制整数与完整命令组；旧 11/12/13 列格式保持读取兼容，但缺少 outcome 的旧日志不会被 Replay 标记为完整验证成功。
+- **`Audit` / `Replay` / `Snapshot`**：Audit 保存订单生命周期；`JournalReplayEngine` 完整比较 Expected/Actual 品种集合（含缺失/额外品种）与每个对应订单簿逐字段状态+hash，并分别记录 `state_comparison_performed`/`outcome_comparison_performed`/`replay_complete`；无 expected manager 或旧日志无 outcome 时 `success()` 为 false。单品种二进制 Snapshot 与多品种 generation 快照支持校验、临时文件与提交顺序；`MarketSnapshotStore::load` 的 `noexcept` 错误路径避免二次分配终止，详见 [RECOVERY](RECOVERY.md)。
 - **`AsyncLogger` / `Monitor`**：有界队列异步日志 I/O 与轻量事件指标；健康状态与排空约束见 [CURRENT_LIMITATIONS](CURRENT_LIMITATIONS.md)。
 
 ## 4. 行情与公开链路
 
-- **模拟公开行情**：Journal 接受整命令批次后，`CommittedCommandSink` → `PublicFeedPublisher` 基于公共订单引用生成公开增量 → `FeedEncoder` 固定格式二进制帧 → 有界整批队列 → `FeedGateway`/`FeedDecoder` → `SequenceTracker` → 独立 `MarketDataBook`。公开链路不污染撮合 `OrderBook`；缺口/重复/乱序/业务应用失败置 `STALE`，仅显式恢复检查点后继续。
+- **模拟公开行情**：Journal 接受整命令批次后，`CommittedCommandSink` → `PublicFeedPublisher` 基于公共订单引用生成公开增量 → `FeedEncoder` 固定格式二进制帧 → 有界整批队列 → `FeedGateway`/`FeedDecoder` → `SequenceTracker` → 独立 `MarketDataBook`。公开链路不污染撮合 `OrderBook`；缺口/重复/乱序/业务应用失败置 `STALE`，仅显式恢复检查点后继续。`MarketDataCheckpoint` 携带每品种序号初始化标记：从未收到消息的品种恢复后仍保持未初始化（首条任意序号按 FIRST 处理），`GatewayFeedSink` 则显式建立 `sequence=0` 锚点并要求首条为 1；恢复前完整校验（含初始化标记与数值一致性）并分阶段提交，失败保持在线状态不变。
 - **原始 ITCH 离线模块**：`ItchBinaryReader`、`Itch50Decoder`、`ItchBuffer`/会话、`ItchBookRebuilder`、`MarketDataBook`、`ItchInspect` 及 SHA-256/可选流式 gzip 完整性检查。仅支持项目合成字节与合成验证，完整真实 Nasdaq 业务/交易日验收未完成。
 
 ## 5. 目录结构
@@ -67,3 +67,13 @@ flowchart LR
 ## 6. 边界
 
 架构图只表示仓库真实实现的组合关系；没有网络交易所协议、UDP 组播、多线程撮合、NUMA、高可用复制、生产级 WAL 或完整断电一致性。详见 [CURRENT_LIMITATIONS](CURRENT_LIMITATIONS.md)。
+
+## 7. v2.0.1 终审补强摘要
+
+- **R1 Replay 完整性**：完整品种集合并集比较（缺失/额外/改名/空簿或活跃额外簿均判失败）、逐字段+hash 状态比较、submit 阻断/事件输出不完整检测、无 outcome 旧日志不再宣称完整成功、首次不匹配 journal sequence 在数量差与额外事件场景下的诊断补齐。
+- **R2 行情 Checkpoint 序号语义**：`SequenceTracker::has_last` + 检查点初始化标记；恢复未初始化品种保持 FIRST 语义，显式零锚点与 `UINT64_MAX` 边界保留；恢复失败原子性。
+- **R3 InstrumentId 稳定性**：多品种 Snapshot manifest 按注册顺序写入，恢复同序注册；旧版 manifest 兼容读取但不假定可恢复未保存映射；风控/公开行情/Replay 调用链按解析后的 Symbol 重绑定。
+- **R4 风控配置与输入校验**：NaN/负金额限额构造拒绝；非正参考价沿用既有“禁用偏离检查”契约；非法 Side/TIF/空命令返回 `INVALID_ORDER`；ADR-012 负仓位限额保守全拒。
+- **R5 订阅生命周期**：所有捕获 `this` 的订阅持有类禁止复制/移动；mutable 派发快照后按订阅 ID 重新确认活跃性，销毁后续订阅者不再触发 UAF；返回的 `Subscription` 仍支持移动与 RAII 注销。
+- **R6 公共 API 边界**：`SystemEventType` 非法枚举与类型/payload 不一致在派发前拒绝，不产生部分派发或订阅状态变更；`subscriber_count` 非法枚举安全返回 0。
+- **其他缺陷修复**：`FixedOrderIndex` 容量溢出校验、Snapshot 容量/计数越界与 `noexcept` 错误路径、Journal/Manifest 严格整数、Loader/Replay 读错误区分、生成器极值行情保持正价、`test.sh` 失败计数。

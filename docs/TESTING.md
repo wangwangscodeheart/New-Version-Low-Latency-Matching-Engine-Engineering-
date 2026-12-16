@@ -1,6 +1,6 @@
-# 测试体系与最终验证（v2.0.0）
+# 测试体系与最终验证（v2.0.1）
 
-本文描述最终版本的测试结构、F4 最终回归结果与验证边界。详细历史批次记录归档于 [docs/archive](archive/README.md)，F3 独立验收证据见 [F3 报告](validation/2026-12-16-f3/F3_REPORT.md)，F4 原始证据（CTest XML、日志、基准）见 [F4 证据](validation/2026-12-16-f4/evidence/)。
+本文描述 v2.0.1 的测试结构、最终回归矩阵与验证边界；F4（v2.0.0）历史结果原样保留在后文。详细历史批次记录归档于 [docs/archive](archive/README.md)，F3 独立验收证据见 [F3 报告](validation/2026-12-16-f3/F3_REPORT.md)，F4 原始证据（CTest XML、日志、基准）见 [F4 证据](validation/2026-12-16-f4/evidence/)，v2.0.1 最终证据见 [v2.0.1 evidence](validation/v2.0.1-final-audit/evidence/)。
 
 ## 1. CTest 测试组成（默认 44 项）
 
@@ -16,7 +16,41 @@
 
 `ENABLE_ALLOCATION_PROBE=ON` 为独立非 sanitizer Release 配置，额外构建/注册 `matching_engine_allocation_meter` 与 `matching_engine_public_feed_allocations` 两项（默认构建不链接探针、不混入延迟基准）。
 
-## 2. F4 最终验证矩阵（源码提交 `c6bd742`）
+## 1.1 v2.0.1 终审新增/强化回归覆盖
+
+- **R1 Replay**（`matching_engine_journal_replay`）：完整品种集合比较（Expected/Actual 数量差、Actual 额外空簿/活跃簿、Actual 缺失品种、同名数量不同、同集合不同注册顺序、共同品种状态差异）、无 `expected_manager` 不宣称状态验证、旧 11 列无 outcome 日志兼容执行但 `success()=false`、额外实际 trade 的首次不匹配 journal sequence 诊断、submit 被阻断/输出不完整的 `blocked_commands` 与 `replay_complete=false`、非法 legacy 枚举在 Replay 前拒绝且不泄漏订阅；v2 向量校验前无状态变更。
+- **R2 Checkpoint/序号**（`matching_engine_feed_gateway`、`matching_engine_public_feed`、`matching_engine_allocation_failure`）：未初始化单品种/多品种部分初始化恢复、显式零锚点、GAP/STALE、重复/乱序、`UINT64_MAX` 边界、恢复前后同输入等价、非法初始化标记/数值不一致/尺寸/状态原子拒绝、分配失败清理与资源平衡；`GatewayFeedSink` 首条序列必须为 1。
+- **R3 InstrumentId 映射**（`matching_engine_market_snapshot`）：非字母注册顺序 `ZZZ/AAA/MMM` 保存/恢复保持 ID 映射与 manifest 行顺序，恢复后按 Symbol/InstrumentId 提交、风控重绑定、后缀 Journal Replay 全品种状态一致；旧 manifest 兼容读取边界记录于限制文档。
+- **R4 Risk**（`matching_engine_risk_engine`）：NaN/负金额限额构造拒绝；`+inf` 无限制/0 限额/最大有限值/极值仓位与价格/数量；非法 Side/TIF 返回 `INVALID_ORDER`；非正参考价禁用偏离检查；状态失效返回 `STATE_UNAVAILABLE`。
+- **R5 订阅生命周期**（`matching_engine_event_system` 及各类 static_assert）：mutable/frozen 模式下回调销毁后续订阅者不再调用失效对象（ASan 回归）；订阅持有对象全部不可复制/移动；既有注销/RAII/Dispatcher 先析构契约保持。
+- **R6 事件边界**（`matching_engine_event_system`）：合法首尾枚举、越界枚举/非法 payload/EngineEvent 内部类型不一致在 mutable 与 frozen 模式均抛 `invalid_argument`，不产生部分派发、不修改订阅计数；`subscriber_count` 非法枚举返回 0；有效事件热路径继续通过。
+- **其他缺陷回归**：`FixedOrderIndex` 溢出容量抛 `length_error`（`matching_engine_order_pool`）；Snapshot 超出 `uint32_t` 容量 `CAPACITY_EXCEEDED`（`matching_engine_snapshot`）；Journal strict signed integer（`matching_engine_command_journal`）；MarketDataReplay 读错误/null feed 边界（`matching_engine_market_data`）；生成器长随机游走报价正值可解析（`matching_engine_market_data_generator`）。
+
+## 2. v2.0.1 最终验证矩阵
+
+Windows / MSVC 19.44.35228.0 / CMake 4.4.2 / Ninja，各自独立干净构建目录：
+
+| 配置 | 结果 | 证据 |
+|---|---|---|
+| Debug gzip OFF 全量 | **44/44 passed** | `evidence/ctest/debug-off-ctest.xml` |
+| Debug gzip ON 全量（本地 zlib） | **44/44 passed** | `evidence/ctest/debug-on-ctest.xml` |
+| Release gzip OFF 全量 | **44/44 passed** | `evidence/ctest/release-off-ctest.xml` |
+| Release gzip ON 全量（本地 zlib） | **44/44 passed** | `evidence/ctest/release-on-ctest.xml` |
+| ASan 全量（RelWithDebInfo + ASan，gzip OFF） | **44/44 passed** | `evidence/ctest/asan-ctest.xml` |
+| Release NRVO-off 全量（`/Zc:nrvo-`，完整 `/EHsc` 基础 flags） | **44/44 passed** | `evidence/ctest/nrvo-off-ctest.xml` |
+| Allocation Instrumentation（`ENABLE_ALLOCATION_PROBE=ON`） | **46/46 passed** | `evidence/ctest/alloc-probe-ctest.xml` |
+| Benchmark Smoke（`BENCHMARK_SMOKE=ON`，V2） | **退出 0** | `evidence/logs/bench-smoke-run.log` |
+| 正式核心 Benchmark（5+5 独立进程 × 7 次） | **10/10 退出 0** | `evidence/perf/core-v201/` |
+| V2 系统链路 Benchmark（5 独立进程） | **5/5 退出 0** | `evidence/perf/v2-v201/` |
+| 最终源码 Differential Stress（100×100,000） | **10,000,000 命令通过，退出 0** | `evidence/logs/differential-10m.log` |
+| 独立分配探针（`matching_engine_public_feed_allocations`） | **退出 0，计数/字节输出完整** | `evidence/logs/allocation-probe-run.log` |
+| R1–R6 红/绿独立反例（v2.0.0 vs v2.0.1，含 ASan UAF） | **红已复现、绿通过** | `evidence/red-green/` |
+
+说明：NRVO-off 必须保留 MSVC `/EHsc` 基础 flags（仅追加 `/Zc:nrvo-`），否则异常展开不析构测试对象；本轮已以完整 flags 干净重建并通过。
+
+Linux CI（GitHub Actions）覆盖与最终提交运行结果见 [DELIVERY_REPORT](DELIVERY_REPORT.md)（Release gzip OFF/ON、ASan+UBSan OFF/ON、TSan 异步子集、Allocation Instrumentation、Benchmark Smoke；手动 differential-stress 仍为 workflow_dispatch）。历史 v2.0.0 F4 结果如下保留。
+
+## 2.1 F4 历史验证矩阵（v2.0.0，源码提交 `c6bd742`）
 
 Windows / MSVC 19.44.35228.0 / CMake 4.4.2 / Ninja，干净构建目录：
 
@@ -74,6 +108,7 @@ ctest --test-dir build/asan --output-on-failure
 
 ## 5. 证据索引
 
+- v2.0.1：`docs/validation/v2.0.1-final-audit/`（`FINAL_SOURCE_AUDIT.md`、`SOURCE_AUDIT_LEDGER.json`、`REQUIREMENTS_TRACEABILITY.json`、`FINAL_ACCEPTANCE_SUMMARY.json`、`evidence/ctest/`、`evidence/logs/`、`evidence/perf/`、`evidence/red-green/`）。
 - F4：`docs/validation/2026-12-16-f4/evidence/ctest/`（7 份 JUnit XML）、`evidence/logs/`（环境、源码指纹、专项日志、CI 状态、benchmark smoke、差分）、`evidence/perf/`（正式核心基准 5 进程原始输出与汇总）、`FINAL_ACCEPTANCE_SUMMARY.json`。
 - F3：`docs/validation/2026-12-16-f3/`（完整报告、摘要、CTest 证据、性能原始数据、F3 诊断副本历史记录）。
 - 历史：`docs/archive/README.md` 与 `docs/archive/validation/`（旧 checksums 清单保持可校验）；`benchmarks/results/`（历史性能原始数据）。

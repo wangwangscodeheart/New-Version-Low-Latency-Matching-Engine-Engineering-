@@ -746,7 +746,9 @@ FeedMessage consumer_add(uint32_t instrument, uint64_t sequence, uint64_t order_
 bool same_consumer_checkpoint(const MarketDataCheckpoint& left,
                               const MarketDataCheckpoint& right) {
     return left.books == right.books && left.sequences == right.sequences &&
-        left.states == right.states && left.metrics.applied == right.metrics.applied &&
+        left.states == right.states &&
+        left.sequence_initialized == right.sequence_initialized &&
+        left.metrics.applied == right.metrics.applied &&
         left.metrics.gaps == right.metrics.gaps &&
         left.metrics.duplicates == right.metrics.duplicates &&
         left.metrics.out_of_order == right.metrics.out_of_order &&
@@ -844,6 +846,7 @@ void test_consumer_gateway_allocation_exceptions_fail_closed() {
                 auto expected = before;
                 expected.states[0] = FeedState::STALE;
                 expected.sequences[0] = after.sequences[0];
+                expected.sequence_initialized[0] = after.sequence_initialized[0];
                 TEST_ASSERT(same_consumer_checkpoint(after, expected));
                 bool later_accepted = true;
                 const auto blocked = allocation_fault::inject(0, [&] {

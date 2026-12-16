@@ -5,6 +5,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <limits>
+#include <stdexcept>
 #include <utility>
 #include <vector>
 
@@ -34,9 +35,20 @@ private:
     friend class OrderBook;
 
     static size_t next_power_of_two(size_t value) {
+        if (value == 0) return 1;
+        if (value > (std::numeric_limits<size_t>::max() >> 1) + 1) {
+            throw std::length_error("FixedOrderIndex table capacity overflow");
+        }
         size_t result = 1;
         while (result < value) result <<= 1;
         return result;
+    }
+
+    static size_t table_size_for(size_t capacity) {
+        if (capacity > (std::numeric_limits<size_t>::max() - 1) / 2) {
+            throw std::length_error("FixedOrderIndex capacity overflow");
+        }
+        return next_power_of_two(capacity * 2 + 1);
     }
 
     static uint64_t hash_key(uint64_t key) {
@@ -58,7 +70,7 @@ public:
     };
 
     explicit FixedOrderIndex(size_t capacity)
-        : slots_(next_power_of_two(capacity * 2 + 1)),
+        : slots_(table_size_for(capacity)),
           mask_(slots_.size() - 1) {}
 
     FixedOrderIndex(const FixedOrderIndex&) = delete;

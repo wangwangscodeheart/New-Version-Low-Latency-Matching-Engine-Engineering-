@@ -368,6 +368,7 @@ void test_session_prerequisites_and_context_fail_closed() {
         if (fault == 0) TEST_ASSERT(gateway.on_message(feed_add(1)));
         if (fault == 1) {
             auto checkpoint = gateway.checkpoint(); checkpoint.sequences[0] = 7;
+            checkpoint.sequence_initialized[0] = 1;
             gateway.restore_checkpoint(checkpoint);
         }
         if (fault == 2) gateway.invalidate(InstrumentId(1));

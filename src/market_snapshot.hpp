@@ -4,6 +4,7 @@
 #include "market_manager.hpp"
 #include "snapshot_file.hpp"
 #include "snapshot_recovery.hpp"
+#include <algorithm>
 #include <filesystem>
 #include <fstream>
 #include <memory>
@@ -61,10 +62,20 @@ class MarketSnapshotStore {
     }
 
     static uint64_t parse_u64(const std::string& text) {
-        size_t consumed = 0;
-        const uint64_t value = std::stoull(text, &consumed);
-        if (consumed != text.size()) throw std::runtime_error("Invalid manifest integer");
-        return value;
+        if (text.empty() || !std::all_of(text.begin(), text.end(),
+                [](char value) { return value >= '0' && value <= '9'; })) {
+            throw std::runtime_error("Invalid manifest integer");
+        }
+        try {
+            size_t consumed = 0;
+            const uint64_t value = std::stoull(text, &consumed);
+            if (consumed != text.size()) throw std::runtime_error("Invalid manifest integer");
+            return value;
+        } catch (const std::runtime_error&) {
+            throw;
+        } catch (...) {
+            throw std::runtime_error("Invalid manifest integer");
+        }
     }
 
     static void replace_manifest(const std::filesystem::path& temporary,
@@ -102,21 +113,28 @@ public:
         }
         // No generation file may be written before every book passes the
         // output barrier. Snapshot format intentionally excludes pending output.
-        const auto symbols = markets.symbols();
-        if (symbols.empty() || symbols.size() > 100'000) {
+        // Manifest rows are written in InstrumentId registration order so that
+        // loading in row order restores the same Symbol<->InstrumentId mapping.
+        const size_t market_count = markets.symbol_count();
+        if (market_count == 0 || market_count > 100'000) {
             throw std::runtime_error("Invalid snapshot market count");
         }
-        for (const Symbol& symbol : symbols) {
-            const OrderBook* book = markets.find_book(symbol);
-            if (!book || !book->ready_for_commands()) {
+        std::vector<Symbol> symbols;
+        symbols.reserve(market_count);
+        for (size_t i = 0; i < market_count; ++i) {
+            const InstrumentId id(static_cast<uint32_t>(i));
+            const Symbol* symbol = markets.symbol(id);
+            const OrderBook* book = markets.find_book(id);
+            if (!symbol || !book || !book->ready_for_commands()) {
                 throw std::logic_error("Cannot snapshot a book with unfinished output");
             }
-            if (symbol.value().find_first_of(",\r\n") != std::string::npos) {
+            if (symbol->value().find_first_of(",\r\n") != std::string::npos) {
                 throw std::runtime_error("Symbol cannot be encoded in manifest");
             }
             if (book->capacity() == 0) {
                 throw std::runtime_error("Invalid snapshot book capacity");
             }
+            symbols.push_back(*symbol);
         }
         const std::string generation = manifest.filename().string() + ".g" +
                                        std::to_string(snapshot_sequence);
@@ -143,15 +161,16 @@ public:
         }
         std::ostringstream body;
         body << "DME_MARKET_SNAPSHOT,1," << snapshot_sequence << ','
-             << markets.symbol_count() << '\n';
-        size_t index = 0;
-        for (const Symbol& symbol : symbols) {
-            const OrderBook* book = markets.find_book(symbol);
+             << market_count << '\n';
+        for (size_t index = 0; index < symbols.size(); ++index) {
+            const OrderBook* book = markets.find_book(
+                InstrumentId(static_cast<uint32_t>(index)));
             if (!book) throw std::runtime_error("Symbol disappeared during snapshot");
+            const Symbol& symbol = symbols[index];
             if (symbol.value().find_first_of(",\r\n") != std::string::npos) {
                 throw std::runtime_error("Symbol cannot be encoded in manifest");
             }
-            const auto& path = book_paths[index++];
+            const auto& path = book_paths[index];
             const std::string filename = path.filename().string();
             SnapshotFile::save_atomic(path, snapshot_sequence,
                                       book->create_snapshot());
@@ -184,6 +203,7 @@ public:
                 if (!line.empty() && line.back() == '\r') line.pop_back();
                 lines.push_back(line);
             }
+            if (input.bad()) throw std::runtime_error("Cannot read snapshot manifest");
             if (lines.size() < 2 || lines.back().rfind("CHECKSUM,", 0) != 0) {
                 throw std::runtime_error("Truncated snapshot manifest");
             }
@@ -241,7 +261,13 @@ public:
             }
             return MarketSnapshotRecoveryResult{sequence, std::move(restored_markets), {}};
         } catch (const std::exception& error) {
-            return MarketSnapshotRecoveryResult{0, nullptr, error.what()};
+            try {
+                return MarketSnapshotRecoveryResult{0, nullptr, error.what()};
+            } catch (...) {
+                return MarketSnapshotRecoveryResult{0, nullptr, {}};
+            }
+        } catch (...) {
+            return MarketSnapshotRecoveryResult{0, nullptr, {}};
         }
     }
 };

@@ -366,6 +366,23 @@ void test_fixed_index_and_ladder_move_contract() {
     TEST_ASSERT(ladder.find(1'050'000) == nullptr);
     std::cout << "Index/ladder move passed: moved-from metadata and range safe\n";
 }
+
+void test_fixed_index_capacity_overflow_is_rejected() {
+    const size_t maximum = std::numeric_limits<size_t>::max();
+    for (const size_t capacity : std::vector<size_t>{
+             maximum, maximum / 2 + 1, maximum / 2}) {
+        bool threw = false;
+        try {
+            FixedOrderIndex index(capacity);
+            (void)index;
+        } catch (const std::length_error&) {
+            threw = true;
+        }
+        TEST_ASSERT(threw);
+    }
+    FixedOrderIndex empty(0);
+    TEST_ASSERT(empty.size() == 0 && empty.capacity() == 1);
+}
 } // namespace
 
 int main(int argc, char** argv) {
@@ -390,6 +407,7 @@ int main(int argc, char** argv) {
         test_book_move_then_match_cancel_and_refill();
         test_book_move_preserves_priority_and_outlives_source();
         test_fixed_index_and_ladder_move_contract();
+        test_fixed_index_capacity_overflow_is_rejected();
         std::cout << "Order pool tests passed\n";
         return 0;
     } catch (const std::exception& error) {

@@ -3,7 +3,7 @@
 # ============================================================================
 
 cmake_minimum_required(VERSION 3.14)
-project(MatchingEngine VERSION 2.0.0 LANGUAGES CXX)
+project(MatchingEngine VERSION 2.0.1 LANGUAGES CXX)
 
 execute_process(
     COMMAND git rev-parse --short=12 HEAD
@@ -301,6 +301,24 @@ add_executable(matching_engine_order_type_tests
 )
 
 # ============================================================================
+# Build Types
+# ============================================================================
+
+if(NOT CMAKE_BUILD_TYPE)
+    set(CMAKE_BUILD_TYPE Release)
+endif()
+
+if(MSVC)
+    set(CMAKE_CXX_FLAGS_DEBUG "/Od /DDEBUG /MDd")
+    set(CMAKE_CXX_FLAGS_RELEASE "/O2 /DNDEBUG /MD")
+    set(CMAKE_CXX_FLAGS_RELWITHDEBINFO "/O2 /Zi /MD")
+else()
+    set(CMAKE_CXX_FLAGS_DEBUG "-g -O0 -DDEBUG")
+    set(CMAKE_CXX_FLAGS_RELEASE "-O3 -DNDEBUG -march=native")
+    set(CMAKE_CXX_FLAGS_RELWITHDEBINFO "-O2 -g")
+endif()
+
+# ============================================================================
 # Benchmarks
 # ============================================================================
 
@@ -406,24 +424,6 @@ if(BUILD_TESTING)
     add_test(NAME matching_engine_order_types COMMAND matching_engine_order_type_tests)
     add_test(NAME matching_engine_demo_integration COMMAND matching_engine_demo)
     add_test(NAME matching_engine_v2_demo_integration COMMAND matching_engine_v2_demo)
-endif()
-
-# ============================================================================
-# Build Types
-# ============================================================================
-
-if(NOT CMAKE_BUILD_TYPE)
-    set(CMAKE_BUILD_TYPE Release)
-endif()
-
-if(MSVC)
-    set(CMAKE_CXX_FLAGS_DEBUG "/Od /DDEBUG /MDd")
-    set(CMAKE_CXX_FLAGS_RELEASE "/O2 /DNDEBUG /MD")
-    set(CMAKE_CXX_FLAGS_RELWITHDEBINFO "/O2 /Zi /MD")
-else()
-    set(CMAKE_CXX_FLAGS_DEBUG "-g -O0 -DDEBUG")
-    set(CMAKE_CXX_FLAGS_RELEASE "-O3 -DNDEBUG -march=native")
-    set(CMAKE_CXX_FLAGS_RELWITHDEBINFO "-O2 -g")
 endif()
 
 # ============================================================================

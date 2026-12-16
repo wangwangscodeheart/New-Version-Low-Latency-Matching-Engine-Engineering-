@@ -1,10 +1,10 @@
-# 老大｜确定性低延迟撮合引擎与行情研究基础设施（v2.0.0）
+# 老大｜确定性低延迟撮合引擎与行情研究基础设施（v2.0.1）
 
 ## 1. 项目简介
 
 本项目是一个基于成熟开源项目二次开发的 **C++17 确定性低延迟撮合引擎与行情研究基础设施**。项目起点为 [voyager-jhk/DeterministicMatchingEngine](https://github.com/voyager-jhk/DeterministicMatchingEngine)，保留原项目 MIT License 与来源说明；本仓库面向 C++ 量化开发、低延迟交易基础设施和高性能系统工程岗位，重点展示在已有系统上完成正确性补强、异常安全设计、可验证恢复链路、系统链路基准与工程验收的能力，不包装为从零原创。
 
-当前正式交付版本为 **v2.0.0**（正式封板提交与 Tag 见本仓库 `main` 历史）。系统给出一条可运行、可测试、可回放的工程链路：
+当前正式交付版本为 **v2.0.1**（在 v2.0.0 基础上完成全量源码终审、需求追溯、跨模块契约验证与正确性补强；v2.0.0 的正式封板提交、Tag 与历史证据完整保留）。本轮终审结论与证据见 [v2.0.1 终审报告](docs/validation/v2.0.1-final-audit/FINAL_SOURCE_AUDIT.md)。系统给出一条可运行、可测试、可回放的工程链路：
 
 - 单品种确定性 `OrderBook` 撮合核心（价格优先、同价 FIFO、撤单、IOC/Post Only、盘前风控可选包装）；
 - 多品种 `TradingEngine` / `MarketManager` 路由与统一事件信封；
@@ -19,50 +19,52 @@
 
 所有性能数字均来自 `Release` 构建并注明口径。**批量平均 ns/order 不是 P99 延迟**；采样延迟与吞吐、分配计数分开报告。
 
-### 2.1 核心撮合（事件记录关闭，官方最终基准，5 独立进程 × 7 次）
+### 2.1 核心撮合（事件记录关闭，v2.0.1 最终基准，10 独立进程 × 每进程 7 次）
 
-最终源码提交 `c6bd742e004b8b871bd3c332039ee18acb05bb8c` 的官方 `matching_engine_benchmarks` 完整执行并退出 0（5/5 进程），跨进程取进程中位数，记录全部轮次（原始数据见 [F4 证据](docs/validation/2026-12-16-f4/)）。环境：Intel i7-14650HX（16 核 / 24 线程）、16 GB、Windows 11、MSVC 19.44 Release `/O2 /DNDEBUG /MD`、Balanced 电源计划、未固定亲和性。
+最终 v2.0.1 源码的官方 `matching_engine_benchmarks` 完整执行并退出 0（10/10 独立进程，其中前 5 个为规定矩阵、后 5 个用于稳定性复核），跨进程取进程中位数，记录全部轮次（原始输出见 [v2.0.1 终审证据](docs/validation/v2.0.1-final-audit/evidence/perf/)）。环境：Intel i7-14650HX（16 核 / 24 线程）、16 GB、Windows 11 10.0.26300、MSVC 19.44 Release `/O2 /DNDEBUG /MD`、Balanced 电源计划、未固定亲和性。同机同 flags 构建的 v2.0.0 基线对照与完整 5 进程历史表见 [BENCHMARK](docs/BENCHMARK.md)；撮合热路径源码未改动，各场景差异均在进程波动范围内。
 
-| 场景 | 批量平均 ns/order（跨进程中位数） | 5 进程最小–最大 |
+| 场景 | 批量平均 ns/order（v2.0.1 跨进程中位数） | 10 进程最小–最大 |
 |---|---:|---:|
-| 已有价格层挂单 `same_price_existing_level` | **47.77** | 42.93–52.89 |
-| 已有多个价格层挂单 `multiple_existing_levels` | **45.59** | 40.18–54.93 |
-| 新建价格层挂单 `new_price_level` | **86.47** | 84.98–90.05 |
-| 立即成交 `immediate_match` | **45.34** | 37.55–46.66 |
-| 一笔扫四档 `four_level_sweep` | **182.96** | 168.95–195.67 |
-| 部分成交 `partial_fill` | **40.61** | 38.90–42.80 |
-| 中间订单撤单 `cancel_middle` | **30.15** | 28.10–31.07 |
-| 最后价格层撤单 `cancel_last_level` | **56.53** | 55.50–56.80 |
-| 重复单拒绝 `duplicate_reject` | **10.65** | 9.75–10.81 |
-| 非法单拒绝 `invalid_reject` | **10.68** | 10.04–11.07 |
-| 池耗尽拒绝 `pool_exhausted` | **14.48** | 14.03–14.81 |
+| 已有价格层挂单 `same_price_existing_level` | **45.15** | 39.81–50.08 |
+| 已有多个价格层挂单 `multiple_existing_levels` | **45.52** | 40.29–49.02 |
+| 新建价格层挂单 `new_price_level` | **87.02** | 86.34–96.68 |
+| 立即成交 `immediate_match` | **40.45** | 38.33–48.69 |
+| 一笔扫四档 `four_level_sweep` | **171.20** | 161.02–223.25 |
+| 部分成交 `partial_fill` | **38.96** | 37.29–44.54 |
+| 中间订单撤单 `cancel_middle` | **29.96** | 25.54–44.95 |
+| 最后价格层撤单 `cancel_last_level` | **57.12** | 56.32–59.30 |
+| 重复单拒绝 `duplicate_reject` | **10.53** | 10.09–10.85 |
+| 非法单拒绝 `invalid_reject` | **10.32** | 9.76–10.91 |
+| 池耗尽拒绝 `pool_exhausted` | **14.32** | 14.04–16.07 |
 
-口径：`benchmarks/perf.cpp` hot-path matrix，每进程 7 次重复取中位数，5 个全新独立进程，矩阵 checksum 5/5 一致。历史 `e4d59e2` 数据仅作为历史证据保留，环境不可复现且源码路径已演进，不做虚假精确百分比对比；详见 [BENCHMARK](docs/BENCHMARK.md)。
+口径：`benchmarks/perf.cpp` hot-path matrix，每进程 7 次重复取中位数，10 个全新独立进程，矩阵 checksum 全部一致（`17196510808551846197`）。v2.0.0 原始 F4 5 进程表（跨进程中位数 47.77 / 45.59 / 86.47 / 45.34 / 182.96 / 40.61 / 30.15 / 56.53 / 10.65 / 10.68 / 14.48 ns/order）保留在 [BENCHMARK](docs/BENCHMARK.md) 与 [F4 证据](docs/validation/2026-12-16-f4/)。历史 `e4d59e2` 数据仅作为历史证据保留，不做虚假精确百分比对比。
 
-### 2.2 V2 系统链路（事件开启，F3 正式基线，保留复用）
+### 2.2 V2 系统链路（事件开启，v2.0.1 最终复验）
 
-V2 基线来自 F3（源码内容对应 `b8cc638`，F4 仅消除 `PriceLadder` 构造重载歧义，未改变 V2 业务逻辑/热路径/测量设施；F4 已执行基准 smoke 通过）。5 独立进程、每场景 60,000 操作、单线程单写者；P50/P99 来自逐笔采样（Windows 时钟约 100 ns 粒度），P95 未由现有工具输出。完整表与队列/分配边界见 [BENCHMARK](docs/BENCHMARK.md)。
+v2.0.1 最终源码执行 5 独立进程 V2 系统链路基准（每场景 60,000 操作、单线程单写者），并与同机同 flags 的 v2.0.0 基线对照；两版本 legacy/public checksum 一致（`16435168435000393696` / `7785771781741965248`）。P50/P99 来自逐笔采样（Windows 时钟约 100 ns 粒度），P95 未由现有工具输出。完整表、v2.0.0 对照与队列/分配边界见 [BENCHMARK](docs/BENCHMARK.md)。
 
-| 典型场景 | 批量平均 ns/op | 吞吐 ops/s | 采样 P50 / P99 ns |
+| 典型场景 | 批量平均 ns/op（中位数） | 吞吐 ops/s | 采样 P50 / P99 ns |
 |---|---:|---:|---:|
-| `core_pre_resolved_instrument` | 52.68 | 18.98 M | 100 / 200 |
-| `dispatcher` | 135.58 | 7.38 M | 100 / 300 |
-| `dispatcher_monitor` | 185.16 | 5.40 M | 200 / 300 |
-| `dispatcher_async_logger` | 559.97 | 1.79 M | 300 / 1,600 |
-| `full_v2` | 829.38 | 1.21 M | 600 / 1,900 |
-| `journal_public_feed_sync` | 646.76 | 1.55 M | 600 / 1,400 |
-| `full_v2_public_feed_sync` | 1,150.11 | 0.87 M | 900 / 2,600 |
-| `full_v2_public_feed_burst16` | 1,117.28 | 0.90 M | 9,200 / 68,400 |
+| `core_pre_resolved_instrument` | 51.93 | 19.26 M | 100 / 200 |
+| `dispatcher` | 137.69 | 7.26 M | 100 / 200 |
+| `dispatcher_monitor` | 183.82 | 5.44 M | 200 / 300 |
+| `dispatcher_async_logger` | 556.49 | 1.80 M | 400 / 1,500 |
+| `dispatcher_async_journal` | 392.64 | 2.55 M | 300 / 1,100 |
+| `full_v2` | 858.70 | 1.16 M | 600 / 1,900 |
+| `journal_public_feed_sync` | 655.87 | 1.52 M | 600 / 1,400 |
+| `full_v2_public_feed_sync` | 1,165.85 | 0.86 M | 900 / 2,600 |
+| `full_v2_public_feed_burst16` | 1,121.89 | 0.89 M | 9,000 / 68,800 |
 
-公开行情链路为进程内合成模拟闭环（60,000 命令 / 67,500 消息 / 3,210,000 wire bytes）；Journal 计时仅到进程内整命令接受（非持久化 WAL/非 fsync）。独立分配探针（仅调用线程成功 C++ `new`，不计时、不含 worker/总堆）显示公开场景 run 阶段仍有大量分配（约每场景 27 万–44 万次调用），因此**不宣称全系统零分配**。
+公开行情链路为进程内合成模拟闭环（60,000 命令 / 67,500 消息 / 3,210,000 wire bytes）；Journal 计时仅到进程内整命令接受（非持久化 WAL/非 fsync）。v2.0.1 独立分配探针（仅调用线程成功 C++ `new`，不计时、不含 worker/总堆）run 阶段公开场景仍约 27 万–44 万次调用，因此**不宣称全系统零分配**；事件分发发布的输入校验未引入分配。
 
 ### 2.3 可靠性与测试成果
 
 - **确定性**：整数价格、显式 `CommandSequence`/`EventIndex`/`PrioritySequence`，相同输入重建相同订单簿状态与事件流。
-- **差分验证**：F3 历史验收运行 100 种子 × 100,000 命令 = **10,000,000 条确定性命令** 通过（`seed_base=0xD1FF0000`，`enum_boundary_v2`，逐命令与 Reference Engine 对照）；F4 最终源码回归重新执行 100 种子 × 10,000 命令 = 1,000,000 条通过（不将 F3 结果冒充 F4 新运行）。
-- **Windows 最终矩阵（F4，MSVC）**：Debug gzip OFF/ON 各 **44/44**；Release gzip OFF/ON 各 **44/44**；ASan gzip OFF 全量 **44/44**；Release NRVO-off 全量 **44/44**；Benchmark smoke 退出 0；Allocation Instrumentation 2/2。
-- **Linux CI 实际覆盖（GitHub Actions，最终源码）**：Release gzip OFF/ON 全量、ASan + UBSan gzip OFF/ON 全量、TSan 异步组件专项子集（async logger / async journal / command journal / monitor）、Benchmark Smoke、Allocation Instrumentation 全部通过；手动 `differential-stress` 仅 `workflow_dispatch` 触发。ASan/UBSan/TSan 覆盖范围不同，TSan 子集不代表多线程撮合已实现或验证。
-- **异常安全与移动契约**：`OrderBook`/`PriceLadder`/`FixedOrderIndex`/`PriceLevelStore`/`ObjectPool` 两阶段移动、staging 失败不修改源对象、提交阶段 no-throw swap、移动后源对象合法 `FAILED`/单槽配置，所有故障注入点资源平衡。
+- **差分验证**：v2.0.1 最终源码重新执行 100 种子 × 100,000 命令 = **10,000,000 条确定性命令** 通过（`seed_base=0xD1FF0000`，`enum_boundary_v2`，逐命令与 Reference Engine 对照，退出 0）；F3/F4 历史差分结果与证据保留。
+- **Windows 最终矩阵（v2.0.1，MSVC）**：Debug gzip OFF/ON 各 **44/44**；Release gzip OFF/ON 各 **44/44**；ASan gzip OFF 全量 **44/44**；Release NRVO-off 全量 **44/44**；Allocation Instrumentation 全量 **46/46**（含 2 个探针测试）；Benchmark smoke 退出 0；正式核心基准 10/10 进程退出 0。
+- **Linux CI 实际覆盖（GitHub Actions，最终源码）**：Release gzip OFF/ON 全量、ASan + UBSan gzip OFF/ON 全量、TSan 异步组件专项子集（async logger / async journal / command journal / monitor）、Benchmark Smoke、Allocation Instrumentation；手动 `differential-stress` 仅 `workflow_dispatch` 触发，本轮 10M 由本地最终源码重新执行。ASan/UBSan/TSan 覆盖范围不同，TSan 子集不代表多线程撮合已实现或验证；最终提交的 CI 结果记录见 [DELIVERY_REPORT](docs/DELIVERY_REPORT.md)。
+- **异常安全与移动契约**：`OrderBook`/`PriceLadder`/`FixedOrderIndex`/`PriceLevelStore`/`ObjectPool` 两阶段移动、staging 失败不修改源对象、提交阶段 no-throw swap、移动后源对象合法 `FAILED`/单槽配置，所有故障注入点资源平衡；`FixedOrderIndex` 公开构造对溢出容量明确抛 `length_error`（不再回绕或死循环）。
+- **v2.0.1 终审补强**：Replay 完整品种集合与逐字段状态验证、行情 Checkpoint 保留序号初始化语义、Snapshot 保持 `InstrumentId` 注册顺序映射、`PreTradeRisk` 非法配置/非法 Side/TIF 校验、订阅对象禁止移动与临时派发安全重检、`EventDispatcher` 非法枚举/载荷类型边界校验；详见 [终审报告](docs/validation/v2.0.1-final-audit/FINAL_SOURCE_AUDIT.md)。
 
 ## 3. 系统架构图
 
@@ -101,7 +103,7 @@ flowchart LR
 - **`PriceLadder`**：配置区间内密集 `LimitLevel*` 索引，区间外由 `std::map` 价格层存储兜底；支持极值配置校验、单槽合法 moved-from 配置与两阶段移动。花括号初始化 `PriceLadder({min,max,tick})` 与显式 `PriceLadderConfig` 构造均为合法形式。
 - **侵入式 FIFO**：`Order` 内嵌前后指针，同价队列 O(1) 入队/摘除；`Order::parent_level` 直接定位所属价格层。
 - **确定性 Command / Event**：`NewOrderCommand`/`CancelOrderCommand` 输入，`TradeEvent`/`OrderRestedEvent`/`OrderCancelledEvent`/`OrderRejectedEvent` 输出；支持 GTC、IOC、Post Only 与明确拒因。
-- **事件输出契约**：`TradingEngine` 注入 Event Sink，单命令事件批次预留有界容量；sink 拒收保留后缀并阻断新命令，`retry_pending_events()` 只续送未接受事件不重新撮合；sink 抛异常进入 FAILED，禁止自动重试/快照。
+- **事件输出契约**：`OrderBook::process(command, sink)` 单命令事件批次预留有界容量；sink 拒收时保留待发后缀并阻断该簿新命令，`OrderBook::retry_pending_events(sink)` 仅向同一逻辑输出流续送后缀、不重新撮合。`TradingEngine` 的 Committed Sink 拒收时返回 `OUTPUT_BLOCKED`/`event_output_complete=false`、中止当前 Journal 组并进入 FAILED，阻断后续命令与快照；`TradingEngine` 本身不提供 `retry_pending_events()` 接口，OrderBook 层重试能力不能表述为引擎级重试。sink 回调抛异常进入 FAILED，禁止自动重试与快照。
 - **Snapshot / Replay**：单品种与多品种一致性快照（版本、checksum、临时文件与原子替换/占位）、Journal 后缀 Replay 与状态核对；CSV/整命令 Journal 不是生产级 WAL。
 - **多品种管理**：`MarketManager` 维护独立 `OrderBook`、品种配置、策略/风控事件路由；事件统一带序列、索引和品种标识。
 - **两阶段资源所有权转移**：`OrderBook` 移动前置检查、O(1) staging 分配、no-throw swap 提交，失败保持源对象不变，成功移动保留池地址/FIFO/索引/价格层/事件游标与不变量，移动后源对象为合法 `FAILED` 空簿。
@@ -112,7 +114,7 @@ flowchart LR
 
 - **Reference Differential Testing**：`matching_engine_differential_tests` 以确定性 seed 生成命令，逐命令比较 Reference Engine 的业务状态、事件、FIFO 顺序与不变量，每 25 步及最终比较完整盘口；CTest 默认 25×4,000，命令行支持 `--seeds`、`--commands`、`--seed-base` 重放最短失败前缀。
 - **故障注入与异常安全**：`allocation_failure_tests` 在未修改 STL 分配点注入 `bad_alloc`，验证强异常保证、staging 清理、资源平衡、moved-from 契约与 `--book-move-only` / `--price-ladder-validation-only` 专项；`order_pool_tests` 验证槽位生命周期、重复/外来归还拒绝与移动后簿操作；`native_allocation_tests` 验证外部簿/重建路径故障。
-- **资源生命周期与事件契约**：ObjectPool/LimitLevelPool/FixedOrderIndex/PriceLadder/OrderBook 移动与析构测试；事件批次预留、sink 拒收续送、异常 FAILED、Journal 整组接收、Snapshot/Replay 一致性测试。
+- **资源生命周期与事件契约**：ObjectPool/LimitLevelPool/FixedOrderIndex/PriceLadder/OrderBook 移动与析构测试；OrderBook 事件批次预留/sink 拒收续送、TradingEngine 输出阻断与 FAILED、Journal 整组接收、Snapshot/Replay 一致性测试；订阅对象不可移动与临时派发销毁订阅者生命周期回归（ASan）。
 - **自动化验证**：CTest 44 项默认测试覆盖撮合、事件、Journal/Audit/Replay、异步日志、Monitor、行情数据、策略、风控、Feed/PublicFeed、ITCH、Snapshot、容量与 Demo 集成；`.github/workflows/ci.yml` 在 Linux runner 执行 Release OFF/ON、ASan+UBSan OFF/ON、TSan 异步子集、Benchmark Smoke、Allocation Instrumentation，并保留手动 1000 万差分压力入口。
 - **口径诚实**：故障注入测试中两个替换 `new/delete` 的独立程序对 ASan 分配族诊断覆盖有限，已在限制中说明；CI smoke 只证明可运行，不作为性能验收；合成行情不等于真实市场数据验收。
 
@@ -203,7 +205,8 @@ Linux 硬件性能采集可使用仓库脚本（需 `perf`/`lscpu`）：`bash sc
 - **不宣称全系统零分配**：订单与价格层对象池预分配，但 `std::map` 价格节点、事件/队列/编码器/解码器/监控/日志路径仍可能分配；独立探针仅统计调用线程成功 C++ `new`，不含 worker/CRT/总堆/峰值。
 - **不宣称任意 OOM 可恢复**：已对指定分配点与移动路径做故障注入和清理验证，但不等于全系统任意分配点 OOM 均可恢复；MSVC Debug `_ITERATOR_DEBUG_LEVEL=2` 下 STL 容器内部代理分配可能直接终止进程（已接受平台限制）。
 - **不提供生产级端到端延迟 SLA**：性能数字为指定机器/Release/固定口径的工程基线；Windows Balanced 未绑核存在明显波动；V2 采样时钟约 100 ns 粒度，P95 未输出；`TSan` 仅异步子集，MSVC 仅 ASan 且替换 `new/delete` 的故障程序覆盖有限。
-- **风控/监控为教学骨架**：`PreTradeRisk` 为可选上游包装器可被直接调用绕过；Monitor 每事件 mutex，仅保存运行统计，不是生产监控系统。
+- **风控/监控为教学骨架**：`PreTradeRisk` 为可选上游包装器可被直接调用绕过；Monitor 每事件 mutex，仅保存运行统计，不是生产监控系统。v2.0.1 起 `PreTradeRisk` 构造拒绝 NaN/负金额限额，允许 0 限额与 `+inf`（无限制语义），负 `max_absolute_position` 按既有 ADR 保守全拒；非法 Side/TIF 订单返回 `INVALID_ORDER`。
+- **v2.0.1 兼容性边界**：多品种 Snapshot manifest 按 `InstrumentId` 注册顺序写行以保持 ID 映射；v2.0.0 旧 manifest 按排序品种写行且未保存原始映射，加载时只能按文件中行顺序注册（无法恢复旧文件未保存的注册顺序）。旧 11 列 Journal 仍可重放，但缺少 outcome 记录时 `JournalReplayEngine::success()` 不会宣称完整验证成功。
 
 ## 8. 文档索引
 
@@ -218,6 +221,7 @@ Linux 硬件性能采集可使用仓库脚本（需 `perf`/`lscpu`）：`bash sc
 
 验收证据：
 
+- [v2.0.1 最终源码终审报告](docs/validation/v2.0.1-final-audit/FINAL_SOURCE_AUDIT.md) / [审查账本](docs/validation/v2.0.1-final-audit/SOURCE_AUDIT_LEDGER.json) / [需求追溯](docs/validation/v2.0.1-final-audit/REQUIREMENTS_TRACEABILITY.json) / [最终验收摘要](docs/validation/v2.0.1-final-audit/FINAL_ACCEPTANCE_SUMMARY.json)
 - [F3 最终独立验收与性能基线](docs/validation/2026-12-16-f3/F3_REPORT.md) / [F3 机器可读摘要](docs/validation/2026-12-16-f3/F3_SUMMARY.json)
 - [F4 最终验收证据](docs/validation/2026-12-16-f4/evidence/) / [F4 最终验收摘要](docs/validation/2026-12-16-f4/FINAL_ACCEPTANCE_SUMMARY.json)
 - [历史报告与原始证据归档](docs/archive/README.md)（M1/M2/M3、Batch/S2/F1–F3 历史文档与旧 validation 证据，原始路径可通过 Git 历史追溯）

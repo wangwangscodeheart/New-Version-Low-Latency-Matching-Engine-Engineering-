@@ -23,6 +23,7 @@ public:
         std::string line;
         size_t line_number = 0;
         if (!std::getline(file, line)) {
+            if (file.bad()) throw std::runtime_error("Cannot read market data: " + filename);
             throw std::runtime_error("Market data file is empty: " + filename);
         }
         ++line_number;
@@ -50,6 +51,7 @@ public:
                 ++result.rejected;
             }
         }
+        if (file.bad()) throw std::runtime_error("Cannot read market data: " + filename);
         return result;
     }
 };

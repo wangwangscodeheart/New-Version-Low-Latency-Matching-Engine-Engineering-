@@ -9,8 +9,8 @@ NC='\033[0m'
 
 echo -e "🚀 [Build] Starting incremental build..."
 
-mkdir -p $BUILD_DIR
-cd $BUILD_DIR
+mkdir -p "$BUILD_DIR"
+cd "$BUILD_DIR"
 
 # Silent build unless error
 if ! cmake .. -DCMAKE_BUILD_TYPE=Release > /dev/null 2>&1; then
@@ -42,12 +42,12 @@ run_test() {
 FAILED=0
 
 # Execute Suite
-run_test "Demo Integration" "./matching_engine_demo" || ((FAILED++))
-run_test "Unit Tests"       "./matching_engine_unit_tests" || ((FAILED++))
-run_test "Property Tests"   "./matching_engine_property_tests" || ((FAILED++))
+run_test "Demo Integration" "./matching_engine_demo" || FAILED=$((FAILED + 1))
+run_test "Unit Tests"       "./matching_engine_unit_tests" || FAILED=$((FAILED + 1))
+run_test "Property Tests"   "./matching_engine_property_tests" || FAILED=$((FAILED + 1))
 
 if [[ "${1:-}" != "--quick" ]]; then
-    run_test "Benchmarks" "./matching_engine_benchmarks" || ((FAILED++))
+    run_test "Benchmarks" "./matching_engine_benchmarks" || FAILED=$((FAILED + 1))
 fi
 
 echo ""

@@ -1,6 +1,8 @@
 #include "data_validator.hpp"
 #include "example_strategy.hpp"
+#include "strategy.hpp"
 #include <iostream>
+#include <type_traits>
 #include <stdexcept>
 #include <unordered_map>
 
@@ -82,6 +84,9 @@ void test_rejected_market_data_never_reaches_strategy() {
 
 int main() {
     try {
+        static_assert(!std::is_copy_constructible_v<StrategyHost> &&
+                      !std::is_move_constructible_v<StrategyHost>,
+                      "strategy subscription must not move");
         test_strategy_uses_normal_order_path();
         test_rejected_market_data_never_reaches_strategy();
         std::cout << "Strategy tests passed\n";

@@ -52,6 +52,7 @@ struct AuditRecord {
 };
 
 class AuditLog {
+private:
     struct OrderKey {
         std::string symbol;
         uint64_t order_id;
@@ -121,6 +122,12 @@ class AuditLog {
     }
 
 public:
+    AuditLog() = default;
+    AuditLog(const AuditLog&) = delete;
+    AuditLog& operator=(const AuditLog&) = delete;
+    AuditLog(AuditLog&&) = delete;
+    AuditLog& operator=(AuditLog&&) = delete;
+
     void attach(EventDispatcher& dispatcher) {
         subscription_ = dispatcher.subscribe_all(
             [this](const SystemEvent& event) { on_event(event); });

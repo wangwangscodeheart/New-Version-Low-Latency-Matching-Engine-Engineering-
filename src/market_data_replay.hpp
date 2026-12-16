@@ -5,6 +5,7 @@
 #include "market_data_gateway.hpp"
 #include <array>
 #include <istream>
+#include <stdexcept>
 
 struct MarketDataReplayResult { uint64_t decoded = 0; uint64_t applied = 0; };
 
@@ -24,6 +25,7 @@ public:
                 if (gateway.on_message(message)) ++result.applied;
             });
         }
+        if (input.bad()) throw std::runtime_error("Cannot read market data feed");
         decoder.finish();
         return result;
     }

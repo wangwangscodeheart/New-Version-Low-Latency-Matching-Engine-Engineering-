@@ -99,7 +99,10 @@ class FeedDecoder {
 public:
     template<typename Sink>
     void consume(const uint8_t* data, size_t size, Sink&& sink) {
-        pending_.insert(pending_.end(), data, data + size);
+        if (size != 0) {
+            if (!data) throw std::invalid_argument("Null feed data");
+            pending_.insert(pending_.end(), data, data + size);
+        }
         size_t offset = 0;
         while (pending_.size() - offset >= HEADER_SIZE) {
             const uint16_t body_length = u16(pending_.data() + offset + 2);

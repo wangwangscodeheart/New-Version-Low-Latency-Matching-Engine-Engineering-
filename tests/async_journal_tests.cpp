@@ -6,6 +6,7 @@
 #include <fstream>
 #include <iostream>
 #include <stdexcept>
+#include <type_traits>
 
 #define TEST_ASSERT(condition)                                                \
     do {                                                                      \
@@ -123,6 +124,9 @@ void test_middle_corruption_is_never_ignored() {
 
 int main() {
     try {
+        static_assert(!std::is_copy_constructible_v<AsyncJournalWriter> &&
+                      !std::is_move_constructible_v<AsyncJournalWriter>,
+                      "async journal worker must not move");
         test_async_journal_drain_and_replay();
         test_queue_overflow_is_terminal_and_visible();
         test_incomplete_tail_recovery_only();

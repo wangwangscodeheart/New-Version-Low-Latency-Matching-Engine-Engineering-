@@ -74,6 +74,12 @@ class Monitor {
     }
 
 public:
+    Monitor() = default;
+    Monitor(const Monitor&) = delete;
+    Monitor& operator=(const Monitor&) = delete;
+    Monitor(Monitor&&) = delete;
+    Monitor& operator=(Monitor&&) = delete;
+
     void attach(EventDispatcher& dispatcher, const MarketManager* markets = nullptr) {
         if (markets) {
             by_instrument_.resize(markets->symbol_count());

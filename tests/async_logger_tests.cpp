@@ -13,6 +13,7 @@
 #include <chrono>
 #include <limits>
 #include <algorithm>
+#include <type_traits>
 #include "audit_log.hpp"
 #include "command_journal.hpp"
 
@@ -329,6 +330,9 @@ void test_async_event_logging_and_drain() {
 
 int main(int argc, char** argv) {
     try {
+        static_assert(!std::is_copy_constructible_v<AsyncLogger> &&
+                      !std::is_move_constructible_v<AsyncLogger>,
+                      "async logger worker must not move");
         if (argc == 2 && std::string(argv[1]) == "--failed-stream-only") {
             test_failed_stream_is_not_counted_as_written();
             return 0;

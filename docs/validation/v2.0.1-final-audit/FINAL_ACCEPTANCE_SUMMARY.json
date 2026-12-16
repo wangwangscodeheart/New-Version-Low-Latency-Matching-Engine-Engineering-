@@ -1,0 +1,117 @@
+{
+  "schema_version": 1,
+  "project": "PROJECT 01 Low-Latency Matching Engine",
+  "round": "v2.0.1 Full Source Audit & Final Correctness Hardening",
+  "date": "2026-12-16",
+  "formal_version": "v2.0.1",
+  "repository": "git@github.com:wangwangscodeheart/New-Version-Low-Latency-Matching-Engine-Engineering-.git",
+  "branch": "main",
+  "base_commit": "8cf6532d8c8b2db37ca3179fc3e6e550aeee8a4b",
+  "base_v2_0_0_business_source_commit": "c6bd742e004b8b871bd3c332039ee18acb05bb8c",
+  "base_tag": "v2.0.0",
+  "base_tag_preserved": true,
+  "final_source_commit": "TO_BE_RECORDED_AFTER_COMMIT",
+  "final_delivery_commit": "TO_BE_RECORDED_AFTER_DELIVERY_COMMIT",
+  "final_tag": "v2.0.1",
+  "src_tree_fingerprint": "75772d4c4d7ffcef536ff4ebbcf6af6be0b103d78e354b56b08350350ff4cac3",
+  "source_audit": {
+    "source_files_total": 65,
+    "source_files_reviewed": 65,
+    "source_coverage_ratio": 1.0,
+    "unreviewed_source_files": [],
+    "tests_files_reviewed": 43,
+    "benchmarks_execution_sources_reviewed": 6,
+    "scripts_reviewed": 3,
+    "cmake_ci_reviewed": true,
+    "ledger": "docs/validation/v2.0.1-final-audit/SOURCE_AUDIT_LEDGER.json",
+    "requirements_traceability": "docs/validation/v2.0.1-final-audit/REQUIREMENTS_TRACEABILITY.json",
+    "requirements_entries": 46,
+    "requirements_implemented": 45,
+    "requirements_out_of_scope_summary": 1,
+    "final_source_audit_report": "docs/validation/v2.0.1-final-audit/FINAL_SOURCE_AUDIT.md",
+    "unresolved_audit_items": []
+  },
+  "r1_r6_disposition": {
+    "R1": {"status": "CLOSED", "file": "src/replay_v2.hpp", "tests": ["matching_engine_journal_replay", "matching_engine_command_journal", "matching_engine_market_snapshot"], "red_green": "evidence/red-green/probe_old_vs_new.txt"},
+    "R2": {"status": "CLOSED", "files": ["src/sequence_tracker.hpp", "src/market_data_gateway.hpp", "src/public_feed_publisher.hpp"], "tests": ["matching_engine_feed_gateway", "matching_engine_public_feed", "matching_engine_allocation_failure"], "red_green": "evidence/red-green/probe_old_vs_new.txt"},
+    "R3": {"status": "CLOSED", "files": ["src/market_snapshot.hpp"], "tests": ["matching_engine_market_snapshot"], "red_green": "evidence/red-green/probe_old_vs_new.txt", "compatibility_note": "Legacy v2.0.0 manifests do not store original registration order; restored IDs follow stored row order."},
+    "R4": {"status": "CLOSED", "files": ["src/risk_engine.hpp", "src/risk_checked_trading_engine.hpp"], "tests": ["matching_engine_risk_engine"], "red_green": "evidence/red-green/probe_old_vs_new.txt"},
+    "R5": {"status": "CLOSED", "files": ["src/event_dispatcher.hpp", "src/risk_checked_trading_engine.hpp", "src/strategy.hpp", "src/journal.hpp", "src/audit_log.hpp", "src/monitor.hpp", "src/async_logger.hpp", "src/async_journal.hpp"], "tests": ["matching_engine_event_system", "matching_engine_event_delivery", "matching_engine_strategy", "matching_engine_risk_engine", "matching_engine_journal_replay", "matching_engine_monitor", "matching_engine_async_logger", "matching_engine_async_journal"], "red_green": "evidence/red-green/r5_old_asan.txt vs r5_new_asan.txt"},
+    "R6": {"status": "CLOSED", "files": ["src/event_dispatcher.hpp", "src/system_events.hpp"], "tests": ["matching_engine_event_system"], "red_green": "evidence/red-green/probe_old_vs_new.txt"}
+  },
+  "new_defects": [
+    {"id": "N1", "severity": "P2", "status": "CLOSED", "summary": "FixedOrderIndex public constructor capacity overflow and next_power_of_two infinite loop guard"},
+    {"id": "N2", "severity": "P2", "status": "CLOSED", "summary": "Snapshot count underflow/capacity range/noexcept error allocation path/manifest strict parsing and read-error checks"},
+    {"id": "N3", "severity": "P2", "status": "CLOSED", "summary": "Market data loader/replay stream read-error vs EOF distinction"},
+    {"id": "N4", "severity": "P3", "status": "CLOSED", "summary": "Strict signed integer parsing and Journal/Replay file close/read error checks"},
+    {"id": "N5", "severity": "P2", "status": "CLOSED", "summary": "Synthetic generator long random walk positive/parseable quotes clamp"},
+    {"id": "N6", "severity": "P3", "status": "CLOSED", "summary": "FeedDecoder null/empty input boundary guard"},
+    {"id": "N7", "severity": "P2", "status": "CLOSED", "summary": "Docs corrected: OrderBook::retry_pending_events vs TradingEngine fail-closed OUTPUT_BLOCKED/FAILED"},
+    {"id": "N8", "severity": "P3", "status": "CLOSED", "summary": "test.sh failure counting under set -e fixed"},
+    {"id": "N9", "severity": "P3", "status": "CLOSED", "summary": "CMake default build type/flag metadata ordering fixed; project version 2.0.1"},
+    {"id": "N10", "severity": "P2", "status": "CLOSED", "summary": "EventDispatcher mutable snapshot active re-check prevents calling destroyed later subscriber"}
+  ],
+  "windows_test_matrix": {
+    "compiler": "MSVC 19.44.35228.0 toolset 14.44.35207",
+    "cmake": "4.4.2",
+    "generator": "Ninja",
+    "os": "Windows 11 10.0.26300",
+    "debug_gzip_off": {"tests": 44, "passed": 44, "failed": 0},
+    "debug_gzip_on": {"tests": 44, "passed": 44, "failed": 0},
+    "release_gzip_off": {"tests": 44, "passed": 44, "failed": 0},
+    "release_gzip_on": {"tests": 44, "passed": 44, "failed": 0},
+    "asan_gzip_off_full": {"tests": 44, "passed": 44, "failed": 0, "build_type": "RelWithDebInfo"},
+    "release_nrvo_off_full": {"tests": 44, "passed": 44, "failed": 0, "flags": "/DWIN32 /D_WINDOWS /W3 /GR /EHsc /O2 /DNDEBUG /MD /Zc:nrvo- /W4 /utf-8"},
+    "allocation_instrumentation_full": {"tests": 46, "passed": 46, "failed": 0, "note": "includes allocation_meter and public_feed_allocations"},
+    "benchmark_smoke": {"exit_code": 0, "build": "Release BENCHMARK_SMOKE=ON matching_engine_v2_benchmarks"},
+    "differential_final_source_10m": {"seeds": 100, "commands_per_seed": 100000, "total_commands": 10000000, "seed_base_hex": "0xD1FF0000", "generator": "enum_boundary_v2", "exit_code": 0, "failures": 0, "log": "evidence/logs/differential-10m.log"},
+    "evidence_ctest_xml": [
+      "evidence/ctest/debug-off-ctest.xml", "evidence/ctest/debug-on-ctest.xml",
+      "evidence/ctest/release-off-ctest.xml", "evidence/ctest/release-on-ctest.xml",
+      "evidence/ctest/asan-ctest.xml", "evidence/ctest/nrvo-off-ctest.xml", "evidence/ctest/alloc-probe-ctest.xml"
+    ]
+  },
+  "performance": {
+    "environment_file": "evidence/perf/environment.json",
+    "core_benchmark": {
+      "baseline_processes": 10,
+      "candidate_processes": 10,
+      "internal_repetitions_per_process": 7,
+      "matrix_checksum": "17196510808551846197",
+      "baseline_median_range_ns_per_order": {"min": 10.073, "max": 170.17},
+      "candidate_median_range_ns_per_order": {"min": 10.321, "max": 171.2},
+      "clear_regression_attributable_to_v2_0_1": false,
+      "raw_baseline": "evidence/perf/core-v200/",
+      "raw_candidate": "evidence/perf/core-v201/",
+      "summary_baseline": "evidence/perf/core-v200-summary.csv",
+      "summary_candidate": "evidence/perf/core-v201-summary.csv"
+    },
+    "v2_benchmark": {
+      "baseline_processes": 5,
+      "candidate_processes": 5,
+      "operations_per_scenario": 60000,
+      "legacy_checksum": "16435168435000393696",
+      "public_feed_checksum": "7785771781741965248",
+      "raw_baseline": "evidence/perf/v2-v200/",
+      "raw_candidate": "evidence/perf/v2-v201/",
+      "summary_baseline": "evidence/perf/v2-v200-summary.csv",
+      "summary_candidate": "evidence/perf/v2-v201-summary.csv"
+    },
+    "allocation_probe": {"exit_code": 0, "log": "evidence/logs/allocation-probe-run.log", "claimed_system_zero_allocation": false},
+    "hot_path_allocation_change": "none introduced; EventDispatcher validation adds no allocation",
+    "matching_core_object_layout_changed": false
+  },
+  "red_green_evidence": {
+    "probe_outputs": "evidence/red-green/probe_old_vs_new.txt",
+    "r5_old_asan_uaf": "evidence/red-green/r5_old_asan.txt",
+    "r5_new_asan_clean": "evidence/red-green/r5_new_asan.txt",
+    "probe_source": "evidence/red-green/audit_probe.cpp"
+  },
+  "accepted_limitations_doc": "docs/CURRENT_LIMITATIONS.md",
+  "linux_ci": {
+    "status": "TO_BE_VERIFIED_AFTER_PUSH",
+    "workflow": ".github/workflows/ci.yml",
+    "run_url": "TO_BE_RECORDED"
+  },
+  "final_conclusion": "FINAL AUDIT PASS — v2.0.1 SEALED (scoped to audited files, approved requirements and verified environments)"
+}

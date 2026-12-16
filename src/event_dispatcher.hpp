@@ -99,15 +99,27 @@ private:
         return static_cast<size_t>(type);
     }
 
+    static bool is_active_in(const std::vector<HandlerEntry>& entries,
+                             uint64_t id) noexcept {
+        const auto found = std::lower_bound(entries.begin(), entries.end(), id,
+            [](const HandlerEntry& entry, uint64_t value) { return entry.id < value; });
+        return found != entries.end() && found->id == id && found->active;
+    }
+
 public:
     EventDispatcher() = default;
     EventDispatcher(const EventDispatcher&) = delete;
     EventDispatcher& operator=(const EventDispatcher&) = delete;
 
-    // Subscription order is dispatch order. Mutable mode snapshots callbacks.
+    // Subscription order is dispatch order. Mutable mode snapshots callbacks and
+    // re-checks each subscription before invocation, so a subscriber unsubscribed
+    // (or destroyed) by an earlier callback is not invoked from the snapshot.
     // After freeze(), publish iterates stable storage directly and allocates no
     // callback vector; resetting a token merely marks its entry inactive.
     Subscription subscribe(SystemEventType type, Handler handler) {
+        if (!is_valid_system_event_type(type)) {
+            throw std::invalid_argument("Invalid SystemEventType");
+        }
         if (state_->frozen) throw std::logic_error("EventDispatcher is frozen");
         const uint64_t id = state_->next_id++;
         state_->handlers[index(type)].push_back(HandlerEntry{id, std::move(handler), true});
@@ -122,6 +134,9 @@ public:
     }
 
     void publish(const SystemEvent& event) const {
+        if (!is_valid_system_event(event)) {
+            throw std::invalid_argument("Invalid SystemEvent type or payload");
+        }
         if (state_->frozen) {
             for (const HandlerEntry& entry : state_->all_handlers) {
                 if (entry.active) entry.handler(event);
@@ -131,22 +146,38 @@ public:
             }
             return;
         }
-        std::vector<Handler> callbacks;
+        struct SnapshotEntry {
+            const std::vector<HandlerEntry>* entries;
+            uint64_t id;
+            Handler handler;
+        };
+        std::vector<SnapshotEntry> callbacks;
         callbacks.reserve(state_->all_handlers.size() +
                           state_->handlers[index(event.event_type)].size());
         for (const HandlerEntry& entry : state_->all_handlers) {
-            if (entry.active) callbacks.push_back(entry.handler);
+            if (entry.active) {
+                callbacks.push_back(SnapshotEntry{&state_->all_handlers, entry.id,
+                                                  entry.handler});
+            }
         }
         for (const HandlerEntry& entry : state_->handlers[index(event.event_type)]) {
-            if (entry.active) callbacks.push_back(entry.handler);
+            if (entry.active) {
+                callbacks.push_back(SnapshotEntry{&state_->handlers[index(event.event_type)],
+                                                  entry.id, entry.handler});
+            }
         }
-        for (const Handler& callback : callbacks) callback(event);
+        for (const SnapshotEntry& callback : callbacks) {
+            if (is_active_in(*callback.entries, callback.id)) {
+                callback.handler(event);
+            }
+        }
     }
 
     void freeze() noexcept { state_->frozen = true; }
     bool frozen() const noexcept { return state_->frozen; }
 
     size_t subscriber_count(SystemEventType type) const noexcept {
+        if (!is_valid_system_event_type(type)) return 0;
         return static_cast<size_t>(std::count_if(
             state_->handlers[index(type)].begin(), state_->handlers[index(type)].end(),
             [](const HandlerEntry& entry) { return entry.active; }));

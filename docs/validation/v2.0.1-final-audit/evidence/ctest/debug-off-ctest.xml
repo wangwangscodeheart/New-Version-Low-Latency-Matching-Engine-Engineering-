@@ -1,0 +1,389 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="Win32-ninja"
+	tests="44"
+	failures="0"
+	disabled="0"
+	skipped="0"
+	hostname="oink"
+	time="9"
+	timestamp="2026-12-16T22:24:12"
+	>
+	<testcase name="matching_engine_unit" classname="matching_engine_unit" time="1.94686" status="run">
+		<properties/>
+		<system-out>╔════════════════════════════════════════════════════════════╗
+║              UNIT TEST SUITE                               ║
+╚════════════════════════════════════════════════════════════╝
+
+Running Matching Engine Test Suite...
+
+Test 1: Simple Fill... Passed
+Test 2: Partial Fill... Passed
+Test 3: Multi-Level Sweep... Passed
+Test 4: Cancel Order... Passed
+Test 5: Price-Time Priority... Passed
+Test 6: Invariants... Passed
+Test 7: Replay Determinism... Passed
+Test 8: Empty Book Edge Case... Passed
+Test 9: Crossed Order Prevention... Passed
+Test 10: Input Validation... Passed
+Test 11: Duplicate Order ID... Passed
+Test 12: Command/EngineEvent Sequences... Passed
+Test: Deterministic Command Sequence... Passed
+Test 12: Pool Exhaustion... Passed
+Test 13: Price Ladder Fa...
+[This part of the test output was removed since it exceeds the threshold of 1024 bytes.]
+</system-out>
+	</testcase>
+	<testcase name="matching_engine_properties" classname="matching_engine_properties" time="0.361499" status="run">
+		<properties/>
+		<system-out>╔════════════════════════════════════════════════════════════╗
+║           PROPERTY-BASED TEST SUITE                        ║
+║   (QuickCheck-style randomized testing)                    ║
+╚════════════════════════════════════════════════════════════╝
+
+============================================================
+PROPERTY-BASED TEST SUITE
+============================================================
+
+🔬 Property Test 1: Book Never Crosses
+   ✓ Passed randomized crossing checks
+
+🔬 Property Test 2: Replay Idempotence
+   ✓ Passed 50 replay trials
+
+🔬 Property Test 3: Volume Conservation
+   ✓ Volume conservation verified
+
+🔬 Property Test 4: FIFO Priority
+   ✓ FIFO order maintained
+
+🔬 Property Test 5: Price Reasonableness
+   ✓ Price spread re...
+[This part of the test output was removed since it exceeds the threshold of 1024 bytes.]
+</system-out>
+	</testcase>
+	<testcase name="matching_engine_differential" classname="matching_engine_differential" time="1.97477" status="run">
+		<properties/>
+		<system-out>Differential tests passed: 25 seeds x 4000 commands, seed_base=3523149824, generator=enum_boundary_v2
+</system-out>
+	</testcase>
+	<testcase name="matching_engine_snapshot" classname="matching_engine_snapshot" time="0.106354" status="run">
+		<properties/>
+		<system-out>All snapshot tests passed
+</system-out>
+	</testcase>
+	<testcase name="matching_engine_market_snapshot" classname="matching_engine_market_snapshot" time="0.30054" status="run">
+		<properties/>
+		<system-out>reuse generation: save_threw=1 manifest_unchanged=1 books_unchanged=1 recovered_old_state=1
+Generation reuse refused; next generation restores updated state
+Legacy collision preflight passed: last final and temporary files preserved
+Reservation-only collisions refused without book writes
+New-generation late failure: old snapshot intact; attempt 61 consumed; 62 committed
+Invalid shapes rejected without consuming generation; zero cut still supported
+Snapshot InstrumentId registration order preserved across restore/replay/risk
+Market snapshot tests passed
+</system-out>
+	</testcase>
+	<testcase name="matching_engine_market_manager" classname="matching_engine_market_manager" time="0.0776556" status="run">
+		<properties/>
+		<system-out>MarketManager tests passed
+</system-out>
+	</testcase>
+	<testcase name="matching_engine_event_system" classname="matching_engine_event_system" time="0.064962" status="run">
+		<properties/>
+		<system-out>Event system tests passed
+</system-out>
+	</testcase>
+	<testcase name="matching_engine_event_delivery" classname="matching_engine_event_delivery" time="0.129737" status="run">
+		<properties/>
+		<system-out>Event delivery integration tests passed
+</system-out>
+	</testcase>
+	<testcase name="matching_engine_journal_replay" classname="matching_engine_journal_replay" time="0.134268" status="run">
+		<properties/>
+		<system-out>audit export: stream_failed=1 error_reported=1
+Audit CSV golden passed: 9 lifecycle records, owned/borrowed, empty header
+Audit write failures passed: 12 cases; failed sink retained; healthy re-export/continued lifecycle
+Audit flush failures passed: 4 cases; complete bytes do not imply successful export
+Audit filename failures passed: directory/missing parent, subsequent export succeeds
+Journal, audit and replay tests passed
+</system-out>
+	</testcase>
+	<testcase name="matching_engine_async_logger" classname="matching_engine_async_logger" time="0.0900381" status="run">
+		<properties/>
+		<system-out>failed stream: accepted=1 written=0
+Short/thrown write failures: successful prefix=1, failed tail=2
+Bounded queue saturation: dropped=1, admitted FIFO retained, producer no sink I/O
+Flush return/exception failures: written=accepted=1 but health failed
+Header write/flush failures and zero queue rejected before worker start
+Diagnostic logger failure isolated from canonical Journal and Audit lifecycle
+Async logger tests passed
+</system-out>
+	</testcase>
+	<testcase name="matching_engine_monitor" classname="matching_engine_monitor" time="0.0796676" status="run">
+		<properties/>
+		<system-out>Monitor tests passed
+</system-out>
+	</testcase>
+	<testcase name="matching_engine_market_data" classname="matching_engine_market_data" time="0.0427664" status="run">
+		<properties/>
+		<system-out>Market data tests passed
+</system-out>
+	</testcase>
+	<testcase name="matching_engine_strategy" classname="matching_engine_strategy" time="0.069019" status="run">
+		<properties/>
+		<system-out>Strategy tests passed
+</system-out>
+	</testcase>
+	<testcase name="matching_engine_async_journal" classname="matching_engine_async_journal" time="0.100536" status="run">
+		<properties/>
+		<system-out>Async journal tests passed
+</system-out>
+	</testcase>
+	<testcase name="matching_engine_command_journal" classname="matching_engine_command_journal" time="0.142399" status="run">
+		<properties/>
+		<system-out>Command journal tests passed
+</system-out>
+	</testcase>
+	<testcase name="matching_engine_allocation_failure" classname="matching_engine_allocation_failure" time="0.0775056" status="run">
+		<properties/>
+		<system-out>ladder validation allocations=0; construction OOM caught; restore OOM unpublished; FIFO/trades valid
+ordinary_store less capacity=0 failpoints=2 resources=2/2
+ordinary_store less capacity=2 failpoints=2 resources=2/2
+ordinary_store less capacity=8 failpoints=2 resources=2/2
+ordinary_store greater capacity=0 failpoints=2 resources=2/2
+ordinary_store greater capacity=2 failpoints=2 resources=2/2
+ordinary_store greater capacity=8 failpoints=2 resources=2/2
+ordinary_level_pool failpoints=3 resources=3/3
+ordinary_level_pool failpoints=6 resources=6/6
+ordinary_level_pool failpoints=6 resources=6/6
+ordinary_book failpoints=16 resources=16/16
+ordinary_book failpoints=17 resources=17/17
+ordinary_book failpoints=22 resources=22/22
+ordinary_book failpoints=23 resources=23/23
+ordinary_callers constructor_points=24 snapshot_preconstructor_prefix=15, no publication; retry valid
+new_level side=BUY record=1 indexed=0 free_levels=4
+new_level side=BUY record=0 indexed=0 free_levels=4
+new_level side=SELL record=1 indexed=0 free...
+[This part of the test output was removed since it exceeds the threshold of 1024 bytes.]
+</system-out>
+	</testcase>
+	<testcase name="matching_engine_price_ladder_oom" classname="matching_engine_price_ladder_oom" time="0.0197622" status="run">
+		<properties/>
+		<system-out>ladder validation allocations=0; construction OOM caught; restore OOM unpublished; FIFO/trades valid
+</system-out>
+	</testcase>
+	<testcase name="matching_engine_order_pool" classname="matching_engine_order_pool" time="0.0849844" status="run">
+		<properties/>
+		<system-out>duplicate return: free=1 capacity=2
+foreign return: free=0 capacity=1
+Empty/capacity/LIFO passed: capacities 0..8
+Invalid returns ignored: null/stack/interior/one-past
+Pool move passed: live pointers preserved, sources empty
+Partial construction: 8 element failures, no live objects lost
+Unique lifetime: source-first destruction, empty/live repeated moves, zero T moves
+Slot reuse passed: 500 rounds, 3500 activations
+Book move passed: match/cancel/refill/snapshot
+Book move FIFO/lifetime passed: source destroyed, priority and refill preserved
+Index/ladder move passed: moved-from metadata and range safe
+Order pool tests passed
+</system-out>
+	</testcase>
+	<testcase name="matching_engine_market_data_generator" classname="matching_engine_market_data_generator" time="0.614776" status="run">
+		<properties/>
+		<system-out></system-out>
+	</testcase>
+	<testcase name="matching_engine_feed_gateway" classname="matching_engine_feed_gateway" time="0.0871508" status="run">
+		<properties/>
+		<system-out>Feed gateway tests passed
+</system-out>
+	</testcase>
+	<testcase name="matching_engine_feed_encoder" classname="matching_engine_feed_encoder" time="0.0615951" status="run">
+		<properties/>
+		<system-out>Wire goldens passed: Add BUY/SELL 49, Cancel 32, Trade 56 bytes
+Invalid profile rejected without changing input: 37 cases
+Framing passed: 138 split points, bytewise, concatenated, truncated tail
+Matching-event codec integration passed: explicit test-only public references
+Feed encoder tests passed
+</system-out>
+	</testcase>
+	<testcase name="matching_engine_itch_binary_reader" classname="matching_engine_itch_binary_reader" time="0.0855577" status="run">
+		<properties/>
+		<system-out>Nasdaq BinaryFILE framing tests passed (synthetic bytes only).
+</system-out>
+	</testcase>
+	<testcase name="matching_engine_itch50_decoder" classname="matching_engine_itch50_decoder" time="0.0804053" status="run">
+		<properties/>
+		<system-out>ITCH 5.0 core decoder tests passed (synthetic only; 22 typed historical wire kinds)
+</system-out>
+	</testcase>
+	<testcase name="matching_engine_market_data_book_native" classname="matching_engine_market_data_book_native" time="0.0768233" status="run">
+		<properties/>
+		<system-out>MarketDataBook native lifecycle tests passed
+</system-out>
+	</testcase>
+	<testcase name="matching_engine_itch_book_rebuilder" classname="matching_engine_itch_book_rebuilder" time="0.161806" status="run">
+		<properties/>
+		<system-out>Native ITCH book reconstruction tests passed (synthetic bytes only).
+</system-out>
+	</testcase>
+	<testcase name="matching_engine_itch50_metadata_decoder" classname="matching_engine_itch50_metadata_decoder" time="0.0712558" status="run">
+		<properties/>
+		<system-out>ITCH 5.0 historical metadata decoder tests passed (synthetic bytes only; nine metadata kinds)
+</system-out>
+	</testcase>
+	<testcase name="matching_engine_itch_metadata_session" classname="matching_engine_itch_metadata_session" time="0.243219" status="run">
+		<properties/>
+		<system-out>ITCH metadata session tests passed (synthetic only; all 22 historical wire kinds).
+</system-out>
+	</testcase>
+	<testcase name="matching_engine_itch_trade_ledger" classname="matching_engine_itch_trade_ledger" time="0.0859389" status="run">
+		<properties/>
+		<system-out>ITCH trade ledger tests passed (synthetic reports only; E/C/P breaks, Q report-only).
+</system-out>
+	</testcase>
+	<testcase name="matching_engine_itch_session_validation" classname="matching_engine_itch_session_validation" time="0.0462319" status="run">
+		<properties/>
+		<system-out>ITCH session date and intraday timestamp validation tests passed (synthetic only).
+</system-out>
+	</testcase>
+	<testcase name="matching_engine_itch_report_session" classname="matching_engine_itch_report_session" time="0.122417" status="run">
+		<properties/>
+		<system-out>ITCH report/session validation tests passed (synthetic bytes only; seven groups).
+</system-out>
+	</testcase>
+	<testcase name="matching_engine_itch_inspect" classname="matching_engine_itch_inspect" time="0.112322" status="run">
+		<properties/>
+		<system-out>Offline ITCH inspector tests passed (gzip disabled; compressed success tests NOT EXECUTED; synthetic temporary files only).
+</system-out>
+	</testcase>
+	<testcase name="matching_engine_itch_inspect_help" classname="matching_engine_itch_inspect_help" time="0.0589078" status="run">
+		<properties/>
+		<system-out>Usage: matching_engine_itch_inspect --input FILE --date YYYY-MM-DD
+       --authorized-local-use [--max-reports N]
+       [--reject-time-regressions] [--allow-missing-system-phases]
+       [--compression auto|none|gzip] [--expected-sha256 HEX]
+       [--max-input-bytes N] [--max-decoded-bytes N] [--max-gzip-members N]
+Single-pass source SHA-256; no downloads or extracted output files.
+gzip_support=disabled
+Date is caller-supplied; authorization flag does not grant rights.
+</system-out>
+	</testcase>
+	<testcase name="matching_engine_sha256" classname="matching_engine_sha256" time="0.149915" status="run">
+		<properties/>
+		<system-out>Streaming SHA-256 tests passed (RFC6234 KATs and synthetic byte boundaries only).
+</system-out>
+	</testcase>
+	<testcase name="matching_engine_streaming_gzip" classname="matching_engine_streaming_gzip" time="0.0690708" status="run">
+		<properties/>
+		<system-out>Streaming gzip disabled-build guard passed; enabled CRC/member tests NOT EXECUTED.
+</system-out>
+	</testcase>
+	<testcase name="matching_engine_itch_verified_input" classname="matching_engine_itch_verified_input" time="0.098018" status="run">
+		<properties/>
+		<system-out>Verified ITCH source input tests passed (synthetic only; raw SHA, gzip disabled/rejection only).
+</system-out>
+	</testcase>
+	<testcase name="matching_engine_native_allocation" classname="matching_engine_native_allocation" time="0.110232" status="run">
+		<properties/>
+		<system-out>first directory raw=16 proxy=1 rollback=15
+second directory raw=16 proxy=1 rollback=15
+Second directory: failures=15 original book and indexes intact
+MarketDataBook native allocation tests passed: scans=20 injected_failures=38 growth_order_count=8 ordinary_replace_allocations=1 growth_replace_allocations=2
+Native ITCH session allocation tests passed: scans=3 injected_failures=23
+Participant metadata allocation tests passed: scans=1 injected_failures=1 existing_update_allocations=0
+Correlated execution allocation tests passed: scans=1 injected_failures=1 valid_break_allocations=0
+Allocator replacements are executable-local; this is not a global ASan/allocation-coverage claim.
+</system-out>
+	</testcase>
+	<testcase name="matching_engine_public_feed" classname="matching_engine_public_feed" time="0.102293" status="run">
+		<properties/>
+		<system-out>Public feed publisher tests passed
+</system-out>
+	</testcase>
+	<testcase name="matching_engine_committed_handoff" classname="matching_engine_committed_handoff" time="0.0950083" status="run">
+		<properties/>
+		<system-out>Committed handoff tests passed
+</system-out>
+	</testcase>
+	<testcase name="matching_engine_public_feed_benchmark" classname="matching_engine_public_feed_benchmark" time="0.375691" status="run">
+		<properties/>
+		<system-out>Public feed benchmark fixture tests passed
+</system-out>
+	</testcase>
+	<testcase name="matching_engine_capacity_metrics" classname="matching_engine_capacity_metrics" time="0.0774739" status="run">
+		<properties/>
+		<system-out>Capacity metrics tests passed
+</system-out>
+	</testcase>
+	<testcase name="matching_engine_risk_engine" classname="matching_engine_risk_engine" time="0.106458" status="run">
+		<properties/>
+		<system-out>position MAX-1 plus BUY 2: accepted=0
+Full-width position boundaries passed: 24 cases
+Exact price deviation passed: 15 extremes + 9150 small oracle cases
+MIN position exposure passed: pre/post bind
+Pending position passed: 24786 small oracle + 4 full-width cases
+Aggregate import passed: BUY/SELL overflow + exact maximum + rebind
+Aggregate callback failure passed: observer unavailable + engine FAILED
+Risk engine tests passed
+</system-out>
+	</testcase>
+	<testcase name="matching_engine_order_types" classname="matching_engine_order_types" time="0.108539" status="run">
+		<properties/>
+		<system-out>Order type tests passed
+</system-out>
+	</testcase>
+	<testcase name="matching_engine_demo_integration" classname="matching_engine_demo_integration" time="0.0993289" status="run">
+		<properties/>
+		<system-out>╔══════════════════════════════════╗
+║   DETERMINISTIC MATCHING ENGINE  ║
+╚══════════════════════════════════╝
+
+========== SCENARIO 1: Building Order Book ==========
+
+📝 Adding sell orders...
+   [Book State] Bid: -  |  Ask: 100.00
+
+📝 Adding buy orders...
+   [Book State] Bid: 99.50  |  Ask: 100.00
+
+========== SCENARIO 2: Aggressive Order ==========
+
+💥 Aggressive buy order (sweeps multiple levels)...
+   [Book State] Bid: 99.50  |  Ask: 101.00
+
+========== SCENARIO 3: Order Cancellation ==========
+
+🗑️  Cancelling order ID 4 (Buy @ 99.00)...
+   [Book State] Bid: 99.50  |  Ask: 101.00
+
+========== EVENT LOG ==========
+Total events: 9
+
+Recent events:
+  ORDER_RESTED,5,0,5,BUY,995000,35,35,5
+  TRADE,6,0,3,6,1000000,20
+  TRADE,6,1,2,6,1005000,30
+  TRADE,6,2,1,6,1010000,30
+  ORDER_CANCELLED,7,0,4,BUY,990000,40,4
+
+========== DETERMINISTIC REPLAY ==========
+
+💾 S...
+[This part of the test output was removed since it exceeds the threshold of 1024 bytes.]
+</system-out>
+	</testcase>
+	<testcase name="matching_engine_v2_demo_integration" classname="matching_engine_v2_demo_integration" time="0.0993908" status="run">
+		<properties/>
+		<system-out>Public feed: instruments=3 applied=5 pending_bytes=0 result=PASS
+=== Trading System Monitor ===
+Global: orders=4 trades=1 cancels=1 rejects=0 volume=40 avg_latency_ns=35940.00 max_latency_ns=45800 data_warnings=0 data_errors=0 dropped_logs=0 accepted_logs=75 written_logs=75 failed_logs=0 logger_health=STOPPED
+AAPL: orders=2 trades=1 cancels=1 rejects=0 volume=40 avg_latency_ns=41800.00 max_latency_ns=45800
+TSLA: orders=1 trades=0 cancels=0 rejects=0 volume=0 avg_latency_ns=29100.00 max_latency_ns=29100
+NVDA: orders=1 trades=0 cancels=0 rejects=0 volume=0 avg_latency_ns=25200.00 max_latency_ns=25200
+Replay: commands=5 expected_trades=1 actual_trades=1 result=PASS
+Market data: generated=60 published=60 rejected=0
+Files: synthetic_market_data.csv, trading_v2.journal.csv, trading_v2.audit.csv, trading_v2_async.log
+</system-out>
+	</testcase>
+</testsuite>

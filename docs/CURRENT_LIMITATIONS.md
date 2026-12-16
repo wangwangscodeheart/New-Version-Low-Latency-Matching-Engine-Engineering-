@@ -1,6 +1,6 @@
-# 当前限制与非目标（v2.0.0）
+# 当前限制与非目标（v2.0.1）
 
-本文件列出已经接受的产品/平台限制；它们不是通过本轮未完成的建设项，而是最终交付的明确边界。历史阶段细节与证据见 [archive](archive/README.md)。
+本文件列出已经接受的产品/平台限制；它们不是通过本轮未完成的建设项，而是最终交付的明确边界。历史阶段细节与证据见 [archive](archive/README.md) 与 [v2.0.1 终审报告](validation/v2.0.1-final-audit/FINAL_SOURCE_AUDIT.md)。
 
 ## 1. 产品与范围
 
@@ -17,7 +17,12 @@
 
 ## 2. 模块边界
 
-- `PreTradeRisk` 是可选上游教学包装器，直接调用 `TradingEngine` 可绕过；金额/敞口使用浮点估算，无完整账户/保证金/PnL 核算。
+- `PreTradeRisk` 是可选上游教学包装器，直接调用 `TradingEngine` 可绕过；金额/敞口使用浮点估算，无完整账户/保证金/PnL 核算。配置域：金额/敞口限额必须非 NaN 且非负（0 为合法零限额；`+inf` 表示无限制；负值/NaN 构造抛 `invalid_argument`）；负 `max_absolute_position` 按既有 ADR-012 保守拒绝所有新订单；非正参考价沿用既有契约禁用价格偏离检查；非法 Side/TIF 或空命令返回 `INVALID_ORDER`。
+- 订阅持有并捕获 `this` 的生命周期对象（`RiskCheckedTradingEngine`、`StrategyHost`、`Journal`、`AuditLog`、`Monitor`、`AsyncLogger`、`AsyncJournalWriter`）禁止复制/移动；需要转移控制权时由控制面保持对象地址稳定。`EventDispatcher::publish` 对 `SystemEventType` 非法枚举或 payload 类型不一致抛 `invalid_argument`，`subscriber_count` 对非法枚举返回 0；mutable 派发中由回调注销/销毁后续订阅者时该后续回调不会在当前派发中执行（与 frozen 模式一致）。
+- 多品种 Snapshot manifest 以行顺序表示 `InstrumentId` 注册顺序（v2.0.1 起按注册顺序写入）。v2.0.0 旧 manifest 按排序品种写入且格式中未存储原始注册顺序，因此旧文件恢复后只能按文件行顺序分配 `InstrumentId`，无法恢复文件未保存的映射；旧文件仍可读取但调用方需按恢复后的 `Symbol` 重新解析 ID/重绑定。单品种 Snapshot 不受影响。
+- 旧 11/12/13 列 Journal 保持读取与重放兼容；缺少 outcome 记录的旧文件仍可执行重放比较 trades/state，但 `outcome_comparison_performed=false`、`success()=false`，不宣称完整验证。新格式整命令 Journal 继续要求每命令完整组与 outcome 记录。
+- 行情检查点 `MarketDataCheckpoint` 增加 `sequence_initialized` 标记；未初始化品种恢复后保持未初始化（首条消息按 FIRST），`GatewayFeedSink` 显式建立零锚点要求首条为 1。`UINT64_MAX` 之后无更大序号；重复/乱序/缺口仍以 `DUPLICATE`/`OUT_OF_ORDER`/`GAP` 处理。不支持自动重传或真实网络接入。
+- 合成行情生成器对极端长随机游走做正价格边界钳制（价格至少为 2 个最小单位、买价/卖价保持正数），避免生成不可解析的负价 CSV；这不代表真实价格过程。
 - Monitor 每事件加 mutex，仅保存运行统计（样本数/总量/最大值），无运行时分位数直方图；不代表端到端延迟。
 - AsyncLogger 为有界互斥队列，不是 lock-free 或生产日志系统；健康状态不代表持久化或 dropped=0 的通用证明；不支持任意并发 stop 等待协议。
 - Audit 为订单生命周期导出接口，不承担恢复职责；filename 同步文本输出可能留下部分文件，不提供原子替换/断电保证。

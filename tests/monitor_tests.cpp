@@ -5,6 +5,7 @@
 #include <stdexcept>
 #include <string>
 #include <atomic>
+#include <type_traits>
 
 #define TEST_ASSERT(condition)                                                \
     do {                                                                      \
@@ -166,6 +167,9 @@ void test_unknown_symbol_and_monitor_without_registry() {
 
 int main() {
     try {
+        static_assert(!std::is_copy_constructible_v<Monitor> &&
+                      !std::is_move_constructible_v<Monitor>,
+                      "monitor subscription must not move");
         test_global_and_symbol_metrics();
         test_cli_output_and_logger_metric();
         test_logger_stream_failure_is_visible_in_snapshot_and_cli();

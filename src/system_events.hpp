@@ -72,6 +72,21 @@ enum class SystemEventType : uint8_t {
     DATA_QUALITY = 7
 };
 
+inline bool is_valid_system_event_type(SystemEventType type) noexcept {
+    switch (type) {
+        case SystemEventType::MARKET_DATA:
+        case SystemEventType::ORDER:
+        case SystemEventType::TRADE:
+        case SystemEventType::ORDER_RESTED:
+        case SystemEventType::CANCEL:
+        case SystemEventType::ORDER_REJECTED:
+        case SystemEventType::PROCESSING_LATENCY:
+        case SystemEventType::DATA_QUALITY:
+            return true;
+    }
+    return false;
+}
+
 inline SystemEventType to_system_event_type(const EngineEvent& event) noexcept {
     switch (get_event_type(event)) {
         case EventType::TRADE: return SystemEventType::TRADE;
@@ -122,5 +137,47 @@ struct SystemEvent {
                            std::move(symbol), std::move(event), InstrumentId{}};
     }
 };
+
+inline bool engine_event_matches_system_type(const EngineEvent& event,
+                                             SystemEventType type) noexcept {
+    switch (type) {
+        case SystemEventType::TRADE:
+            return std::holds_alternative<TradeEvent>(event) &&
+                   std::get<TradeEvent>(event).type == EventType::TRADE;
+        case SystemEventType::ORDER_RESTED:
+            return std::holds_alternative<OrderRestedEvent>(event) &&
+                   std::get<OrderRestedEvent>(event).type == EventType::ORDER_RESTED;
+        case SystemEventType::CANCEL:
+            return std::holds_alternative<OrderCancelledEvent>(event) &&
+                   std::get<OrderCancelledEvent>(event).type == EventType::ORDER_CANCELLED;
+        case SystemEventType::ORDER_REJECTED:
+            return std::holds_alternative<OrderRejectedEvent>(event) &&
+                   std::get<OrderRejectedEvent>(event).type == EventType::ORDER_REJECTED;
+        default:
+            return false;
+    }
+}
+
+inline bool is_valid_system_event(const SystemEvent& event) noexcept {
+    if (!is_valid_system_event_type(event.event_type)) return false;
+    switch (event.event_type) {
+        case SystemEventType::MARKET_DATA:
+            return std::holds_alternative<MarketDataEvent>(event.payload);
+        case SystemEventType::ORDER:
+            return std::holds_alternative<OrderEvent>(event.payload);
+        case SystemEventType::TRADE:
+        case SystemEventType::ORDER_RESTED:
+        case SystemEventType::CANCEL:
+        case SystemEventType::ORDER_REJECTED:
+            return std::holds_alternative<EngineEvent>(event.payload) &&
+                   engine_event_matches_system_type(std::get<EngineEvent>(event.payload),
+                                                    event.event_type);
+        case SystemEventType::PROCESSING_LATENCY:
+            return std::holds_alternative<ProcessingLatencyEvent>(event.payload);
+        case SystemEventType::DATA_QUALITY:
+            return std::holds_alternative<DataQualityEvent>(event.payload);
+    }
+    return false;
+}
 
 #endif

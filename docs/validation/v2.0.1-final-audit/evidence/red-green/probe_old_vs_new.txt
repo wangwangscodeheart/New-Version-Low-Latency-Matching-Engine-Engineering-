@@ -1,0 +1,12 @@
+﻿=== r1 === old(exit=0): R1_OLD extra_symbol_success=1 extra_states_equal=1 no_expected_success=1 no_expected_states_equal=1
+          new(exit=0): R1_OLD extra_symbol_success=0 extra_states_equal=0 no_expected_success=0 no_expected_states_equal=0
+=== r2 === old(exit=0): R2_OLD restored_uninitialized_accepts_seq10=0 state_stale=1
+          new(exit=0): R2_OLD restored_uninitialized_accepts_seq10=1 state_stale=0
+=== r3 === old(exit=0): R3_OLD restored_ZZZ_id=1 restored_AAA_id=0
+          new(exit=0): R3_OLD restored_ZZZ_id=0 restored_AAA_id=1
+=== r4 === old(exit=0): R4_OLD nan_constructor_threw=0 nan_order_accepted=1 invalid_side_accepted=1
+          new(exit=0): R4_OLD nan_constructor_threw=1 nan_order_accepted=0 invalid_side_accepted=0
+=== r5 === old(exit=0): R5_OLD post_publish_alive=1 victim_destroyed=1
+          new(exit=0): R5_OLD post_publish_alive=1 victim_destroyed=1
+=== r6 === old(exit=-1073741819): 
+          new(exit=0): R6_OLD invalid_subscriber_count=0

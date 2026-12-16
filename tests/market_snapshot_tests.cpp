@@ -1,6 +1,7 @@
 #include "market_snapshot.hpp"
 #include "journal.hpp"
 #include "replay_v2.hpp"
+#include "risk_engine.hpp"
 #include <filesystem>
 #include <iostream>
 #include <stdexcept>
@@ -315,6 +316,93 @@ void test_unloadable_market_shapes_are_rejected_before_any_output() {
 
 } // namespace
 
+void test_snapshot_preserves_instrument_id_registration_order() {
+    TemporaryDirectory directory;
+    const auto manifest = directory.path() / "ordered.snapshot";
+    MarketManager source(EmptyMarketManagerTag{});
+    auto add_symbol = [&source](const char* name) {
+        InstrumentRuntimeConfig config;
+        config.order_capacity = 16;
+        TEST_ASSERT(source.register_symbol(Symbol(name), config));
+    };
+    add_symbol("ZZZ");
+    add_symbol("AAA");
+    add_symbol("MMM");
+    TEST_ASSERT(source.resolve(Symbol("ZZZ")) == InstrumentId(0));
+    TEST_ASSERT(source.resolve(Symbol("AAA")) == InstrumentId(1));
+    TEST_ASSERT(source.resolve(Symbol("MMM")) == InstrumentId(2));
+
+    EventDispatcher dispatcher;
+    Journal journal;
+    journal.attach(dispatcher);
+    TradingEngine engine(source, dispatcher);
+    TEST_ASSERT(engine.submit(Timestamp(1), Symbol("ZZZ"),
+        NewOrderCommand(CommandSequence(1), OrderId(1), Side::SELL,
+                        from_double(100), Quantity(10))).process_result.applied());
+    TEST_ASSERT(engine.submit(Timestamp(2), InstrumentId(1),
+        NewOrderCommand(CommandSequence(1), OrderId(2), Side::BUY,
+                        from_double(150), Quantity(3))).process_result.applied());
+    const size_t prefix_records = journal.records().size();
+    const auto source_states = capture_books(source);
+
+    MarketSnapshotStore::save_atomic(manifest, 7, source);
+    const std::string manifest_text = read_bytes(manifest);
+    const size_t zzz_pos = manifest_text.find("\nZZZ,");
+    const size_t aaa_pos = manifest_text.find("\nAAA,");
+    const size_t mmm_pos = manifest_text.find("\nMMM,");
+    TEST_ASSERT(zzz_pos != std::string::npos && aaa_pos != std::string::npos &&
+                mmm_pos != std::string::npos);
+    TEST_ASSERT(zzz_pos < aaa_pos && aaa_pos < mmm_pos);
+
+    MarketSnapshotRecoveryResult recovered = MarketSnapshotStore::load(manifest);
+    TEST_ASSERT(recovered.success());
+    MarketManager& restored = *recovered.markets;
+    TEST_ASSERT(restored.symbol_count() == 3);
+    TEST_ASSERT(restored.resolve(Symbol("ZZZ")) == InstrumentId(0));
+    TEST_ASSERT(restored.resolve(Symbol("AAA")) == InstrumentId(1));
+    TEST_ASSERT(restored.resolve(Symbol("MMM")) == InstrumentId(2));
+    TEST_ASSERT(restored.symbol(InstrumentId(0)) &&
+                *restored.symbol(InstrumentId(0)) == Symbol("ZZZ"));
+    TEST_ASSERT(restored.symbol(InstrumentId(1)) &&
+                *restored.symbol(InstrumentId(1)) == Symbol("AAA"));
+    TEST_ASSERT(restored.symbol(InstrumentId(2)) &&
+                *restored.symbol(InstrumentId(2)) == Symbol("MMM"));
+    TEST_ASSERT(capture_books(restored) == source_states);
+
+    PreTradeRisk risk;
+    risk.set_position(Symbol("AAA"), 7);
+    risk.set_reference_price(Symbol("ZZZ"), from_double(100));
+    risk.bind(restored);
+    TEST_ASSERT(risk.state(InstrumentId(1)) &&
+                risk.state(InstrumentId(1))->position == 7);
+    TEST_ASSERT(risk.state(restored.resolve(Symbol("ZZZ"))) &&
+                risk.state(restored.resolve(Symbol("ZZZ")))->reference_price ==
+                    from_double(100));
+    TEST_ASSERT(risk.state(InstrumentId(0))->open_orders == 1);
+    TEST_ASSERT(risk.state(InstrumentId(1))->open_orders == 1);
+    TEST_ASSERT(risk.state(InstrumentId(2))->open_orders == 0);
+
+    // Post-restore submissions by Symbol and InstrumentId resolve to the same
+    // books, and the suffix replay compares the full symbol set state.
+    TEST_ASSERT(engine.submit(Timestamp(3), Symbol("ZZZ"),
+        NewOrderCommand(CommandSequence(2), OrderId(3), Side::BUY,
+                        from_double(100), Quantity(5))).process_result.applied());
+    TEST_ASSERT(engine.submit(Timestamp(4), InstrumentId(2),
+        NewOrderCommand(CommandSequence(1), OrderId(4), Side::BUY,
+                        from_double(200), Quantity(2))).process_result.applied());
+    std::vector<JournalRecord> suffix(journal.records().begin() + prefix_records,
+                                      journal.records().end());
+    EventDispatcher restored_dispatcher;
+    TradingEngine restored_engine(restored, restored_dispatcher);
+    const JournalReplayResult replay = JournalReplayEngine::replay(
+        suffix, restored_engine, restored_dispatcher, &source);
+    TEST_ASSERT(replay.success());
+    TEST_ASSERT(capture_books(restored) == capture_books(source));
+    TEST_ASSERT(restored.find_book(InstrumentId(2))->active_order_count() == 1);
+    TEST_ASSERT(restored.find_book(InstrumentId(1))->active_order_count() == 1);
+    std::cout << "Snapshot InstrumentId registration order preserved across restore/replay/risk\n";
+}
+
 int main(int argc, char** argv) {
     try {
         if (argc == 2 && std::string(argv[1]) == "--generation-reuse-only") {
@@ -330,6 +418,7 @@ int main(int argc, char** argv) {
         test_reservation_alone_prevents_generation_reuse();
         test_new_generation_late_failure_preserves_old_snapshot_and_consumes_attempt();
         test_unloadable_market_shapes_are_rejected_before_any_output();
+        test_snapshot_preserves_instrument_id_registration_order();
         std::cout << "Market snapshot tests passed\n";
         return 0;
     } catch (const std::exception& error) {

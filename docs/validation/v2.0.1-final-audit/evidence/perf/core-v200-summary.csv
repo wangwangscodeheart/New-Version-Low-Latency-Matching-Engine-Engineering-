@@ -1,0 +1,12 @@
+﻿scenario,operations,sample_count,median_ns,min_ns,max_ns
+cancel_last_level,10000,10,57.025,55.83,60.18
+cancel_middle,30000,10,28.81665,25.2667,36.0967
+duplicate_reject,100000,10,10.073,9.467,10.639
+four_level_sweep,10000,10,170.17,155.2,205.85
+immediate_match,100000,10,39.9865,38.475,48.129
+invalid_reject,100000,10,10.675,10.285,11.21
+multiple_existing_levels,100000,10,46.6175,42.82,50.732
+new_price_level,10000,10,86.22,84.6,95.68
+partial_fill,100000,10,39.062,37.129,44.696
+pool_exhausted,100000,10,14.5005,13.71,15.964
+same_price_existing_level,100000,10,44.411,40.573,53.038

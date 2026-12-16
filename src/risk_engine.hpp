@@ -16,7 +16,7 @@
 enum class RiskRejectReason : uint8_t {
     NONE = 0, QUANTITY_LIMIT, PRICE_DEVIATION, POSITION_LIMIT,
     NOTIONAL_LIMIT, TOO_MANY_OPEN_ORDERS, TOTAL_EXPOSURE_LIMIT,
-    KILL_SWITCH_ENABLED, UNKNOWN_SYMBOL, STATE_UNAVAILABLE
+    KILL_SWITCH_ENABLED, UNKNOWN_SYMBOL, STATE_UNAVAILABLE, INVALID_ORDER
 };
 
 struct RiskDecision {
@@ -156,8 +156,21 @@ class PreTradeRisk {
         }
     }
 
+    static void validate_limits(const RiskLimits& limits) {
+        const auto valid_notional = [](long double value) noexcept {
+            return !std::isnan(value) && value >= 0.0L;
+        };
+        if (!valid_notional(limits.max_symbol_notional) ||
+            !valid_notional(limits.max_total_exposure)) {
+            throw std::invalid_argument(
+                "Risk notional limits must be non-NaN and non-negative");
+        }
+    }
+
 public:
-    explicit PreTradeRisk(RiskLimits limits = {}) : limits_(limits) {}
+    explicit PreTradeRisk(RiskLimits limits = {}) : limits_(limits) {
+        validate_limits(limits_);
+    }
 
     void bind(const MarketManager& markets) {
         state_available_ = false; // A failed import must not expose partial state.
@@ -238,6 +251,9 @@ public:
         if (!id.valid()) {
             return RiskDecision::reject(RiskRejectReason::UNKNOWN_SYMBOL);
         }
+        if (command.valueless_by_exception()) {
+            return RiskDecision::reject(RiskRejectReason::INVALID_ORDER);
+        }
         if (std::holds_alternative<CancelOrderCommand>(command)) {
             return RiskDecision::accept();
         }
@@ -246,6 +262,12 @@ public:
         }
         if (kill_switch_) return RiskDecision::reject(RiskRejectReason::KILL_SWITCH_ENABLED);
         const NewOrderCommand& order = std::get<NewOrderCommand>(command);
+        if ((order.side != Side::BUY && order.side != Side::SELL) ||
+            (order.time_in_force != TimeInForce::GTC &&
+             order.time_in_force != TimeInForce::IOC &&
+             order.time_in_force != TimeInForce::POST_ONLY)) {
+            return RiskDecision::reject(RiskRejectReason::INVALID_ORDER);
+        }
         const InstrumentRiskState& state = states_[id.get()];
         if (order.quantity.get() > limits_.max_order_quantity) {
             return RiskDecision::reject(RiskRejectReason::QUANTITY_LIMIT);

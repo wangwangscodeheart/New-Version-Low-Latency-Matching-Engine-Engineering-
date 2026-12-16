@@ -334,6 +334,8 @@ public:
 
     AsyncJournalWriter(const AsyncJournalWriter&) = delete;
     AsyncJournalWriter& operator=(const AsyncJournalWriter&) = delete;
+    AsyncJournalWriter(AsyncJournalWriter&&) = delete;
+    AsyncJournalWriter& operator=(AsyncJournalWriter&&) = delete;
     ~AsyncJournalWriter() { stop(); }
 
     void attach(EventDispatcher& dispatcher) {

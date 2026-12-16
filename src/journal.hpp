@@ -126,8 +126,15 @@ class Journal {
     }
 
     static int64_t parse_i64(const std::string& text, size_t line) {
-        size_t consumed = 0;
         try {
+            const size_t start = !text.empty() && text[0] == '-' ? 1 : 0;
+            if (start == text.size()) throw std::invalid_argument("signed decimal required");
+            for (size_t i = start; i < text.size(); ++i) {
+                if (text[i] < '0' || text[i] > '9') {
+                    throw std::invalid_argument("signed decimal required");
+                }
+            }
+            size_t consumed = 0;
             const int64_t value = std::stoll(text, &consumed);
             if (consumed != text.size()) throw std::invalid_argument("trailing");
             return value;
@@ -224,7 +231,7 @@ class Journal {
                 matches("POST_ONLY");
             if (partial && token.empty()) return true;
             if (field == 7) {
-                if (partial && (token == "-" || token == "+")) return true;
+                if (partial && token == "-") return true;
                 (void)parse_i64(token, line_number);
                 return true;
             }
@@ -315,6 +322,12 @@ class Journal {
     };
 
 public:
+    Journal() = default;
+    Journal(const Journal&) = delete;
+    Journal& operator=(const Journal&) = delete;
+    Journal(Journal&&) = delete;
+    Journal& operator=(Journal&&) = delete;
+
     // Complete suffixes may start at any nonzero record sequence. File loading
     // separately requires sequence 1, because it reads a whole journal.
     static void validate_committed_records(const std::vector<JournalRecord>& records) {
@@ -349,6 +362,8 @@ public:
         }
         file.flush();
         if (!file) throw std::runtime_error("Cannot write journal: " + filename);
+        file.close();
+        if (file.fail()) throw std::runtime_error("Cannot close journal: " + filename);
     }
 
     static std::vector<JournalRecord> load(const std::string& filename,

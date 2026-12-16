@@ -195,6 +195,10 @@ public:
             event_to_buffer(event, buffer, sizeof(buffer));
             file << buffer << '\n';
         }
+        file.flush();
+        if (!file) throw std::runtime_error("Cannot write file: " + filename);
+        file.close();
+        if (file.fail()) throw std::runtime_error("Cannot close file: " + filename);
     }
 
     static std::vector<EngineEvent> load_log(const std::string& filename) {
@@ -269,6 +273,7 @@ public:
                                          std::to_string(line_number));
             }
         }
+        if (file.bad()) throw std::runtime_error("Cannot read file: " + filename);
         return log;
     }
 };

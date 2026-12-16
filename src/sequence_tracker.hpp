@@ -3,6 +3,7 @@
 
 #include "instrument_id.hpp"
 #include <cstdint>
+#include <limits>
 #include <unordered_map>
 
 enum class FeedSequenceStatus : uint8_t { FIRST, IN_ORDER, GAP, DUPLICATE, OUT_OF_ORDER };
@@ -18,9 +19,15 @@ public:
         }
         if (sequence == found->second) return FeedSequenceStatus::DUPLICATE;
         if (sequence < found->second) return FeedSequenceStatus::OUT_OF_ORDER;
-        if (sequence != found->second + 1) return FeedSequenceStatus::GAP;
+        if (found->second == std::numeric_limits<uint64_t>::max() ||
+            sequence != found->second + 1) {
+            return FeedSequenceStatus::GAP;
+        }
         found->second = sequence;
         return FeedSequenceStatus::IN_ORDER;
+    }
+    bool has_last(InstrumentId instrument) const noexcept {
+        return last_.find(instrument.get()) != last_.end();
     }
     uint64_t last(InstrumentId instrument) const noexcept {
         const auto found = last_.find(instrument.get());
@@ -29,6 +36,7 @@ public:
     void restore(InstrumentId instrument, uint64_t sequence) {
         last_[instrument.get()] = sequence;
     }
+    void swap_with(SequenceTracker& other) noexcept { last_.swap(other.last_); }
 };
 
 #endif

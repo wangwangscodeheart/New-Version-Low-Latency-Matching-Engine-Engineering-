@@ -1,6 +1,7 @@
 #include "trading_engine.hpp"
 #include "reference_engine.hpp"
 #include <iostream>
+#include <memory>
 #include <stdexcept>
 #include <utility>
 #include <vector>
@@ -142,7 +143,135 @@ void test_unsubscribe_during_dispatch_affects_next_event() {
         MarketDataEvent{Price(1), Quantity(1), Price(1), Price(1)});
     dispatcher.publish(event);
     dispatcher.publish(event);
-    TEST_ASSERT((calls == std::vector<int>{1, 2, 1}));
+    TEST_ASSERT((calls == std::vector<int>{1, 1}));
+}
+
+struct DestroyedSubscriber {
+    bool called = false;
+    EventDispatcher::Subscription subscription;
+};
+
+void test_destroy_subscriber_during_dispatch() {
+    const SystemEvent event = SystemEvent::market_data(Timestamp(1), Symbol("AAPL"),
+        MarketDataEvent{Price(1), Quantity(1), Price(1), Price(1)});
+    for (bool frozen : {false, true}) {
+        EventDispatcher dispatcher;
+        auto victim = std::make_unique<DestroyedSubscriber>();
+        int killer_calls = 0;
+        auto killer = dispatcher.subscribe(SystemEventType::MARKET_DATA,
+            [&](const SystemEvent&) {
+                ++killer_calls;
+                victim.reset();
+            });
+        victim->subscription = dispatcher.subscribe(SystemEventType::MARKET_DATA,
+            [raw = victim.get()](const SystemEvent&) { raw->called = true; });
+        if (frozen) dispatcher.freeze();
+        dispatcher.publish(event);
+        TEST_ASSERT(killer_calls == 1);
+        TEST_ASSERT(!victim);
+        TEST_ASSERT(dispatcher.subscriber_count(SystemEventType::MARKET_DATA) == 1);
+        (void)killer;
+    }
+}
+
+void test_invalid_event_boundaries() {
+    const SystemEvent valid_market_data = SystemEvent::market_data(Timestamp(1),
+        Symbol("AAPL"),
+        MarketDataEvent{Price(1), Quantity(1), Price(1), Price(1)});
+    const NewOrderCommand order(CommandSequence(1), OrderId(1), Side::BUY,
+                                Price(1), Quantity(1));
+    TradeEvent malformed_trade(CommandSequence(1), EventIndex(0), OrderId(1),
+                               OrderId(2), Price(1), Quantity(1));
+    malformed_trade.type = EventType::ORDER_REJECTED;
+
+    for (bool frozen : {false, true}) {
+        EventDispatcher dispatcher;
+        std::vector<int> calls;
+        auto all = dispatcher.subscribe_all(
+            [&](const SystemEvent&) { calls.push_back(1); });
+        auto typed = dispatcher.subscribe(SystemEventType::MARKET_DATA,
+            [&](const SystemEvent&) { calls.push_back(2); });
+        if (frozen) dispatcher.freeze();
+        const size_t all_before = dispatcher.all_event_subscriber_count();
+        const size_t typed_before =
+            dispatcher.subscriber_count(SystemEventType::MARKET_DATA);
+        const size_t trade_before = dispatcher.subscriber_count(SystemEventType::TRADE);
+
+        std::vector<SystemEvent> invalid_events;
+        invalid_events.push_back(SystemEvent{Timestamp(1),
+            static_cast<SystemEventType>(255), Symbol("AAPL"),
+            MarketDataEvent{Price(1), Quantity(1), Price(1), Price(1)}, InstrumentId{}});
+        invalid_events.push_back(SystemEvent{Timestamp(1), SystemEventType::MARKET_DATA,
+            Symbol("AAPL"), OrderEvent{order}, InstrumentId{}});
+        invalid_events.push_back(SystemEvent{Timestamp(1), SystemEventType::TRADE,
+            Symbol("AAPL"), OrderEvent{order}, InstrumentId{}});
+        invalid_events.push_back(SystemEvent{Timestamp(1), SystemEventType::ORDER,
+            Symbol("AAPL"), EngineEvent{TradeEvent(CommandSequence(1), EventIndex(0),
+                OrderId(1), OrderId(2), Price(1), Quantity(1))}, InstrumentId{}});
+        invalid_events.push_back(SystemEvent{Timestamp(1), SystemEventType::TRADE,
+            Symbol("AAPL"), EngineEvent{malformed_trade}, InstrumentId{}});
+
+        for (const SystemEvent& event : invalid_events) {
+            bool threw = false;
+            try {
+                dispatcher.publish(event);
+            } catch (const std::invalid_argument&) {
+                threw = true;
+            }
+            TEST_ASSERT(threw && calls.empty());
+            TEST_ASSERT(dispatcher.all_event_subscriber_count() == all_before);
+            TEST_ASSERT(dispatcher.subscriber_count(SystemEventType::MARKET_DATA) ==
+                        typed_before);
+            TEST_ASSERT(dispatcher.subscriber_count(SystemEventType::TRADE) == trade_before);
+        }
+        dispatcher.publish(valid_market_data);
+        TEST_ASSERT((calls == std::vector<int>{1, 2}));
+
+        bool invalid_subscribe_threw = false;
+        try {
+            auto invalid = dispatcher.subscribe(static_cast<SystemEventType>(255),
+                [&](const SystemEvent&) { calls.push_back(3); });
+            (void)invalid;
+        } catch (const std::invalid_argument&) {
+            invalid_subscribe_threw = true;
+        }
+        TEST_ASSERT(invalid_subscribe_threw);
+        TEST_ASSERT(dispatcher.all_event_subscriber_count() == all_before);
+        TEST_ASSERT(dispatcher.subscriber_count(SystemEventType::MARKET_DATA) ==
+                    typed_before);
+        if (frozen) {
+            bool frozen_threw = false;
+            try {
+                auto rejected = dispatcher.subscribe(SystemEventType::MARKET_DATA,
+                    [&](const SystemEvent&) {});
+                (void)rejected;
+            } catch (const std::logic_error&) {
+                frozen_threw = true;
+            }
+            TEST_ASSERT(frozen_threw);
+        }
+        (void)all;
+        (void)typed;
+    }
+
+    EventDispatcher invalid_queries;
+    TEST_ASSERT(invalid_queries.subscriber_count(static_cast<SystemEventType>(255)) == 0);
+    TEST_ASSERT(invalid_queries.subscriber_count(SystemEventType::MARKET_DATA) == 0);
+
+    EventDispatcher boundary;
+    size_t first_calls = 0;
+    size_t last_calls = 0;
+    auto first = boundary.subscribe(SystemEventType::MARKET_DATA,
+        [&](const SystemEvent&) { ++first_calls; });
+    auto last = boundary.subscribe(SystemEventType::DATA_QUALITY,
+        [&](const SystemEvent&) { ++last_calls; });
+    boundary.publish(valid_market_data);
+    boundary.publish(SystemEvent::data_quality(Timestamp(2), Symbol("AAPL"),
+        DataQualityEvent{DataQualitySeverity::WARNING,
+                         DataQualityCode::MISSING_FIELD, "warning"}));
+    TEST_ASSERT(first_calls == 1 && last_calls == 1);
+    (void)first;
+    (void)last;
 }
 
 void test_v2_sink_drains_order_book_history() {
@@ -646,6 +775,8 @@ int main() {
         test_market_data_does_not_mutate_book();
         test_subscription_lifetime();
         test_unsubscribe_during_dispatch_affects_next_event();
+        test_destroy_subscriber_during_dispatch();
+        test_invalid_event_boundaries();
         test_v2_sink_drains_order_book_history();
         test_fixed_sink_reports_overflow();
         test_pending_suffix_retries_are_ordered_and_block_both_inputs();

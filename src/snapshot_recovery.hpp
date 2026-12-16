@@ -34,7 +34,8 @@ private:
 
     static SnapshotRestoreError validate_orders(const OrderBookSnapshot& snapshot,
                                                 size_t capacity) {
-        if (capacity > (std::numeric_limits<size_t>::max() - 1) / 2) {
+        if (capacity > std::numeric_limits<uint32_t>::max() ||
+            capacity > (std::numeric_limits<size_t>::max() - 1) / 2) {
             return SnapshotRestoreError::CAPACITY_EXCEEDED;
         }
         if (snapshot.active_orders.size() > capacity) {

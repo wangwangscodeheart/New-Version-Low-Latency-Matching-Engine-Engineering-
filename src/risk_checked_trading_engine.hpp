@@ -15,6 +15,11 @@ class RiskCheckedTradingEngine {
     TradingEngine& engine_;
     EventDispatcher::Subscription risk_events_;
 public:
+    RiskCheckedTradingEngine(const RiskCheckedTradingEngine&) = delete;
+    RiskCheckedTradingEngine& operator=(const RiskCheckedTradingEngine&) = delete;
+    RiskCheckedTradingEngine(RiskCheckedTradingEngine&&) = delete;
+    RiskCheckedTradingEngine& operator=(RiskCheckedTradingEngine&&) = delete;
+
     RiskCheckedTradingEngine(PreTradeRisk& risk, TradingEngine& engine)
         : risk_(risk), engine_(engine) {
         risk_.bind(engine_.market_manager());

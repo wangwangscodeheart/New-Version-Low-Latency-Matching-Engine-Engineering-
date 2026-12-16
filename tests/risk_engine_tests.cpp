@@ -3,6 +3,7 @@
 #include <stdexcept>
 #include <limits>
 #include <string>
+#include <type_traits>
 
 #define TEST_ASSERT(x) do { if (!(x)) throw std::runtime_error("assertion failed: " #x); } while(false)
 
@@ -278,6 +279,124 @@ void test_aggregate_callback_failure_stops_engine() {
                 cancelled.matching->routing_status == RoutingStatus::SYSTEM_UNAVAILABLE);
     std::cout << "Aggregate callback failure passed: observer unavailable + engine FAILED\n";
 }
+
+void test_risk_limit_validation_and_edge_domains() {
+    MarketManager markets(16);
+    auto expect_invalid_limits = [](RiskLimits limits) {
+        bool threw = false;
+        try {
+            PreTradeRisk rejected(limits);
+            (void)rejected;
+        } catch (const std::invalid_argument&) {
+            threw = true;
+        }
+        TEST_ASSERT(threw);
+    };
+    RiskLimits limits;
+    limits.max_symbol_notional = std::numeric_limits<long double>::quiet_NaN();
+    expect_invalid_limits(limits);
+    limits = RiskLimits{};
+    limits.max_total_exposure = std::numeric_limits<long double>::quiet_NaN();
+    expect_invalid_limits(limits);
+    limits = RiskLimits{};
+    limits.max_symbol_notional = -1.0L;
+    expect_invalid_limits(limits);
+    limits = RiskLimits{};
+    limits.max_total_exposure = -0.001L;
+    expect_invalid_limits(limits);
+    limits = RiskLimits{};
+    limits.max_symbol_notional = -std::numeric_limits<long double>::infinity();
+    expect_invalid_limits(limits);
+
+    RiskLimits infinite_limits;
+    infinite_limits.max_symbol_notional = std::numeric_limits<long double>::infinity();
+    infinite_limits.max_total_exposure = std::numeric_limits<long double>::infinity();
+    PreTradeRisk infinite(infinite_limits);
+    infinite.bind(markets);
+    expect_decision(check_order(infinite, markets, Side::BUY, 5),
+                    RiskRejectReason::NONE);
+
+    RiskLimits zero_notional;
+    zero_notional.max_symbol_notional = 0.0L;
+    zero_notional.max_total_exposure = 0.0L;
+    PreTradeRisk zero_notional_risk(zero_notional);
+    zero_notional_risk.bind(markets);
+    expect_decision(check_order(zero_notional_risk, markets, Side::BUY, 1),
+                    RiskRejectReason::NOTIONAL_LIMIT);
+
+    RiskLimits zero_quantity;
+    zero_quantity.max_order_quantity = 0;
+    PreTradeRisk zero_quantity_risk(zero_quantity);
+    zero_quantity_risk.bind(markets);
+    expect_decision(check_order(zero_quantity_risk, markets, Side::BUY, 1),
+                    RiskRejectReason::QUANTITY_LIMIT);
+
+    RiskLimits zero_open_orders;
+    zero_open_orders.max_open_orders = 0;
+    PreTradeRisk zero_open_risk(zero_open_orders);
+    zero_open_risk.bind(markets);
+    expect_decision(check_order(zero_open_risk, markets, Side::BUY, 1),
+                    RiskRejectReason::TOO_MANY_OPEN_ORDERS);
+
+    RiskLimits zero_bps;
+    zero_bps.max_price_deviation_bps = 0;
+    PreTradeRisk zero_bps_risk(zero_bps);
+    zero_bps_risk.set_reference_price(Symbol("AAPL"), Price(1'000'000));
+    zero_bps_risk.bind(markets);
+    expect_decision(check_order(zero_bps_risk, markets, Side::BUY, 1, 1'000'000),
+                    RiskRejectReason::NONE);
+    expect_decision(check_order(zero_bps_risk, markets, Side::BUY, 1, 1'000'100),
+                    RiskRejectReason::PRICE_DEVIATION);
+
+    RiskLimits max_finite;
+    max_finite.max_symbol_notional = std::numeric_limits<long double>::max();
+    max_finite.max_total_exposure = std::numeric_limits<long double>::max();
+    PreTradeRisk max_finite_risk(max_finite);
+    max_finite_risk.bind(markets);
+    expect_decision(check_order(max_finite_risk, markets, Side::BUY, 5),
+                    RiskRejectReason::NONE);
+
+    RiskLimits extreme;
+    extreme.max_symbol_notional = std::numeric_limits<long double>::infinity();
+    extreme.max_total_exposure = std::numeric_limits<long double>::infinity();
+    extreme.max_absolute_position = signed_maximum;
+    PreTradeRisk extreme_risk(extreme);
+    extreme_risk.set_position(Symbol("AAPL"), signed_minimum);
+    extreme_risk.bind(markets);
+    expect_decision(check_order(extreme_risk, markets, Side::BUY,
+                                unsigned_maximum, signed_maximum),
+                    RiskRejectReason::NONE);
+
+    limits = RiskLimits{};
+    PreTradeRisk malformed_risk(limits);
+    malformed_risk.bind(markets);
+    const auto invalid_side = malformed_risk.check(Symbol("AAPL"),
+        NewOrderCommand(CommandSequence(1), OrderId(1),
+                        static_cast<Side>(7), Price(1'000'000), Quantity(1)),
+        markets);
+    expect_decision(invalid_side, RiskRejectReason::INVALID_ORDER);
+    const auto invalid_tif = malformed_risk.check(Symbol("AAPL"),
+        NewOrderCommand(CommandSequence(1), OrderId(1),
+                        Side::BUY, Price(1'000'000), Quantity(1),
+                        static_cast<TimeInForce>(7)),
+        markets);
+    expect_decision(invalid_tif, RiskRejectReason::INVALID_ORDER);
+
+    RiskLimits reference;
+    reference.max_price_deviation_bps = 0;
+    PreTradeRisk reference_risk(reference);
+    reference_risk.set_reference_price(Symbol("AAPL"), Price(0));
+    reference_risk.bind(markets);
+    expect_decision(check_order(reference_risk, markets, Side::BUY, 1, 123456),
+                    RiskRejectReason::NONE);
+    reference_risk.set_reference_price(Symbol("AAPL"), Price(-100));
+    expect_decision(check_order(reference_risk, markets, Side::BUY, 1, 123456),
+                    RiskRejectReason::NONE);
+
+    PreTradeRisk unavailable;
+    expect_decision(check_order(unavailable, markets, Side::BUY, 1),
+                    RiskRejectReason::STATE_UNAVAILABLE);
+}
 } // namespace
 
 int main(int argc, char** argv) {
@@ -291,6 +410,10 @@ int main(int argc, char** argv) {
         test_pending_position_small_oracle_and_full_width();
         test_aggregate_import_overflow_fails_closed_and_rebinds();
         test_aggregate_callback_failure_stops_engine();
+        test_risk_limit_validation_and_edge_domains();
+        static_assert(!std::is_copy_constructible_v<RiskCheckedTradingEngine> &&
+                      !std::is_move_constructible_v<RiskCheckedTradingEngine>,
+                      "risk wrapper callback subscription must not move");
         MarketManager markets(16);
         EventDispatcher dispatcher;
         TradingEngine engine(markets, dispatcher);

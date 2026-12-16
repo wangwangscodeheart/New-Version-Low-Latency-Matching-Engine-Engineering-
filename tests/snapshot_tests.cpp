@@ -137,6 +137,11 @@ void test_invalid_snapshots_are_atomic() {
 
     expect_failure(valid, valid.active_orders.size() - 1,
                    SnapshotRestoreError::CAPACITY_EXCEEDED);
+    const size_t beyond_event_index =
+        static_cast<size_t>(std::numeric_limits<uint32_t>::max()) + 1;
+    TEST_ASSERT(SnapshotRecovery::validate(valid, beyond_event_index) ==
+                SnapshotRestoreError::CAPACITY_EXCEEDED);
+    expect_failure(valid, beyond_event_index, SnapshotRestoreError::CAPACITY_EXCEEDED);
 
     OrderBookSnapshot duplicate_id = valid;
     duplicate_id.active_orders[1].order_id = duplicate_id.active_orders[0].order_id;

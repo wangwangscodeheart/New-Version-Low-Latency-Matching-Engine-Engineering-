@@ -1,4 +1,6 @@
 #include "market_data_loader.hpp"
+#include "market_data_replay.hpp"
+#include <sstream>
 #include "monitor.hpp"
 #include "temporary_test_directory.hpp"
 #include <filesystem>
@@ -89,10 +91,34 @@ void test_loader_validator_and_event_flow() {
     TEST_ASSERT(snapshot.by_symbol.at("UNKNOWN").data_errors == 1);
 }
 
+void test_replay_reports_stream_read_failure() {
+    std::istringstream input;
+    input.setstate(std::ios::badbit);
+    MarketDataGateway gateway(1);
+    bool rejected = false;
+    try {
+        (void)MarketDataReplay::replay(input, gateway);
+    } catch (const std::runtime_error& error) {
+        rejected = std::string(error.what()).find("read") != std::string::npos;
+    }
+    TEST_ASSERT(rejected);
+
+    FeedDecoder decoder;
+    bool null_rejected = false;
+    try {
+        decoder.consume(static_cast<const uint8_t*>(nullptr), 1,
+                        [](const FeedMessage&) {});
+    } catch (const std::invalid_argument&) {
+        null_rejected = true;
+    }
+    TEST_ASSERT(null_rejected);
+}
+
 int main() {
     try {
         test_exact_decimal_parser();
         test_loader_validator_and_event_flow();
+        test_replay_reports_stream_read_failure();
         std::cout << "Market data tests passed\n";
         return 0;
     } catch (const std::exception& error) {

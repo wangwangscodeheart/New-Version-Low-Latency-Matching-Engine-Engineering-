@@ -254,6 +254,29 @@ void test_new_format_corruption_is_not_a_tolerated_tail() {
     }
 }
 
+void test_signed_integer_strict_parse() {
+    TempFile file("m1_command_strict_i64.journal.csv");
+    for (const std::string& bad : std::vector<std::string>{
+             "+1000000", " 1000000", "1000000 "}) {
+        std::ostringstream rendered;
+        write_journal_record(rendered, input(1, 1));
+        std::string line = rendered.str();
+        const std::string needle = ",BUY,1000000,1,";
+        const size_t position = line.find(needle);
+        TEST_ASSERT(position != std::string::npos);
+        line.replace(position, needle.size(), ",BUY," + bad + ",1,");
+        {
+            std::ofstream out(file.path, std::ios::binary | std::ios::trunc);
+            write_command_journal_header(out);
+            out << line;
+        }
+        bool rejected = false;
+        try { (void)Journal::load(file.path.string()); }
+        catch (const std::runtime_error&) { rejected = true; }
+        TEST_ASSERT(rejected);
+    }
+}
+
 void test_queue_budget_includes_the_writer_owned_buffer() {
     JournalBatchQueue queue(4);
     std::vector<JournalRecord> records;
@@ -340,6 +363,7 @@ int main() {
         test_canonical_roundtrip_and_replay_preflight();
         test_incomplete_new_format_discards_whole_final_command();
         test_new_format_corruption_is_not_a_tolerated_tail();
+        test_signed_integer_strict_parse();
         test_queue_budget_includes_the_writer_owned_buffer();
         test_direct_v2_vectors_validate_before_replay();
         test_observer_compatibility_failure_is_not_silent_or_partly_queued();

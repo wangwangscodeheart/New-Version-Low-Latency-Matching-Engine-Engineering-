@@ -68,9 +68,34 @@ static void test_fixture_directory_isolation_and_ownership() {
     TEST_ASSERT(std::filesystem::remove(retained_path));
 }
 
+void test_long_random_walk_keeps_quotes_parseable_and_positive() {
+    matching_engine_test::TemporaryTestDirectory directory("generator_long_walk");
+    const auto path = directory.file("long_walk.csv");
+    MarketDataGeneratorConfig config;
+    config.seed = 7;
+    config.ticks_per_symbol = 20000;
+    config.symbols = {SyntheticSymbolConfig{Symbol("AAPL"), Price(11)}};
+    TEST_ASSERT(MarketDataGenerator::generate_csv(path.string(), config) == 20000);
+    std::ifstream input(path);
+    TEST_ASSERT(static_cast<bool>(input));
+    std::string line;
+    TEST_ASSERT(static_cast<bool>(std::getline(input, line)));
+    TEST_ASSERT(line == "timestamp,symbol,price,volume,bid,ask");
+    size_t rows = 0;
+    while (std::getline(input, line)) {
+        const ParsedMarketData parsed = MarketDataParser::parse(line);
+        TEST_ASSERT(parsed.data.price.get() > 0 && parsed.data.bid.get() > 0 &&
+                    parsed.data.ask.get() > 0);
+        TEST_ASSERT(parsed.timestamp.get() >= config.first_timestamp.get());
+        ++rows;
+    }
+    TEST_ASSERT(rows == 20000);
+}
+
 int main() {
     try {
         test_fixture_directory_isolation_and_ownership();
+        test_long_random_walk_keeps_quotes_parseable_and_positive();
         matching_engine_test::TemporaryTestDirectory directory("market_data_generator");
         const auto first = directory.file("synthetic_market_data_first.csv");
         const auto second = directory.file("synthetic_market_data_second.csv");

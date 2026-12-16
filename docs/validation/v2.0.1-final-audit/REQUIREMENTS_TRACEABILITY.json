@@ -1,0 +1,444 @@
+﻿{
+    "schema_version":  1,
+    "project":  "PROJECT 01 Low-Latency Matching Engine",
+    "round":  "v2.0.1 Full Source Audit \u0026 Final Correctness Hardening",
+    "date":  "2026-12-16",
+    "approved_requirement_sources_reviewed":  [
+                                                  "README.md",
+                                                  "docs/ARCHITECTURE.md",
+                                                  "docs/CURRENT_LIMITATIONS.md",
+                                                  "docs/RECOVERY.md",
+                                                  "docs/TESTING.md",
+                                                  "docs/BENCHMARK.md",
+                                                  "docs/DELIVERY_REPORT.md",
+                                                  "docs/archive/M1_BATCH_01.md..M1_BATCH_10.md",
+                                                  "docs/archive/M2_PUBLIC_FEED.md",
+                                                  "docs/archive/M3_NASDAQ_ITCH.md",
+                                                  "docs/archive/M3_NATIVE_REBUILD.md",
+                                                  "docs/archive/M3_ITCH_METADATA.md",
+                                                  "docs/archive/M3_ITCH_REPORT_VALIDATION.md",
+                                                  "docs/archive/M3_ITCH_INPUT_INTEGRITY.md",
+                                                  "docs/archive/M3_CI_AND_TEST_ISOLATION.md",
+                                                  "docs/archive/README_V2.md",
+                                                  "docs/archive/PUBLIC_FEED_ALLOCATIONS.md",
+                                                  "docs/validation/2026-12-16-f3/F3_REPORT.md",
+                                                  "docs/validation/2026-12-16-f4/FINAL_ACCEPTANCE_SUMMARY.json"
+                                              ],
+    "entries_total":  46,
+    "entries":  [
+                    {
+                        "requirement_id":  "M1-BATCH-01/CORE-ADMISSION",
+                        "requirement":  "Level volume admission, deterministic rejection priority, and monitor boundary per ADR-007",
+                        "source":  "docs/archive/M1_BATCH_01.md",
+                        "implementation":  "src/orderbook.hpp, src/limit_level_pool.hpp, src/monitor.hpp",
+                        "verification":  "matching_engine_unit, matching_engine_monitor, matching_engine_differential",
+                        "status":  "IMPLEMENTED",
+                        "notes":  "Crossing-order rest always creates a new own-side price level (uncrossed-book invariant), so overflow precheck applies only to non-crossing rests."
+                    },
+                    {
+                        "requirement_id":  "M1-BATCH-01/CORE-MATCHING",
+                        "requirement":  "Price-time priority, FIFO, passive-price trades, partial/full/cross-level fills, cancel, GTC/IOC/PostOnly, tick/lot/range/qty checks, command/event sequences, READY/PENDING/FAILED",
+                        "source":  "docs/archive/M1_BATCH_01.md, docs/archive/M1_BATCH_04.md, docs/validation/2026-12-16-f3/F3_REPORT.md",
+                        "implementation":  "src/orderbook.hpp, src/commands.hpp, src/events.hpp, src/instrument_config.hpp, src/reference_engine.hpp",
+                        "verification":  "matching_engine_unit, matching_engine_properties, matching_engine_differential, matching_engine_order_types",
+                        "status":  "IMPLEMENTED",
+                        "notes":  "Rejection precedence verified against approved contract; 10M final-source differential passed."
+                    },
+                    {
+                        "requirement_id":  "M1-BATCH-01/CORE-MONITOR",
+                        "requirement":  "Monitor event/statistics boundary with bounded per-event mutex snapshot semantics",
+                        "source":  "docs/archive/M1_BATCH_01.md",
+                        "implementation":  "src/monitor.hpp",
+                        "verification":  "matching_engine_monitor",
+                        "status":  "IMPLEMENTED",
+                        "notes":  "Non-movable subscription owner added under R5."
+                    },
+                    {
+                        "requirement_id":  "M1-BATCH-02/EVENT-OUTPUT",
+                        "requirement":  "Bounded pending event batch, explicit retry only when acceptance is known, failure barrier on unknown/exception acceptance",
+                        "source":  "docs/archive/M1_BATCH_02.md",
+                        "implementation":  "src/event_sink.hpp, src/orderbook.hpp, src/trading_engine.hpp",
+                        "verification":  "matching_engine_unit, matching_engine_event_delivery, matching_engine_order_pool, matching_engine_committed_handoff",
+                        "status":  "IMPLEMENTED",
+                        "notes":  "OrderBook::process(command,sink) owns suffix retention/retry_pending_events; TradingEngine has no retry_pending_events API and fails closed on OUTPUT_BLOCKED/exception. Documentation corrected in v2.0.1."
+                    },
+                    {
+                        "requirement_id":  "M1-BATCH-02/FIXED-BUFFER",
+                        "requirement":  "FixedEventBuffer / NullEventSink / VectorEventSink deterministic tests and capacity rejection",
+                        "source":  "docs/archive/M1_BATCH_02.md",
+                        "implementation":  "src/event_sink.hpp, src/orderbook.hpp",
+                        "verification":  "matching_engine_unit, matching_engine_public_feed_benchmark, matching_engine_committed_handoff",
+                        "status":  "IMPLEMENTED",
+                        "notes":  "Batch capacity proof max events \u003c= capacity for a capacity-N book."
+                    },
+                    {
+                        "requirement_id":  "M1-BATCH-03/JOURNAL-ACCEPT",
+                        "requirement":  "Whole-command reservation, apply, commit/abort; distinguish not-admitted vs applied-but-not-accepted; no false rollback claim",
+                        "source":  "docs/archive/M1_BATCH_03.md",
+                        "implementation":  "src/command_journal.hpp, src/committed_command_sink.hpp, src/journal.hpp, src/async_journal.hpp, src/journal_batch_queue.hpp, src/trading_engine.hpp",
+                        "verification":  "matching_engine_command_journal, matching_engine_async_journal, matching_engine_committed_handoff, matching_engine_allocation_failure",
+                        "status":  "IMPLEMENTED",
+                        "notes":  "Journal is logical acceptance only, not durable WAL/fsync."
+                    },
+                    {
+                        "requirement_id":  "M1-BATCH-03/JOURNAL-FORMAT",
+                        "requirement":  "v2 command format marker/header, complete command groups, strict unsigned/signed parse, legacy 11/12/13-column compatibility, tolerant/ignored tail boundaries",
+                        "source":  "docs/archive/M1_BATCH_03.md",
+                        "implementation":  "src/journal.hpp, src/replay_v2.hpp, src/replay.hpp",
+                        "verification":  "matching_engine_command_journal, matching_engine_journal_replay",
+                        "status":  "IMPLEMENTED",
+                        "notes":  "v2.0.1 tightens signed integers and adds replay preflight validation; R1 adds explicit incomplete legacy outcome handling without claiming full success."
+                    },
+                    {
+                        "requirement_id":  "M1-BATCH-03/REPLAY",
+                        "requirement":  "Replay regenerates trades from core and compares trades/outcomes/state; report first mismatched journal sequence",
+                        "source":  "docs/archive/M1_BATCH_03.md",
+                        "implementation":  "src/replay_v2.hpp, src/replay.hpp",
+                        "verification":  "matching_engine_journal_replay, matching_engine_command_journal",
+                        "status":  "IMPLEMENTED",
+                        "notes":  "R1 strengthened full symbol-set/field/hash comparison, blocked submit detection and diagnostic sequencing."
+                    },
+                    {
+                        "requirement_id":  "M1-BATCH-04/ENUM-VALIDATION",
+                        "requirement":  "Core validates Side and TimeInForce support sets before business acceptance; invalid enum cannot bypass as SELL/GTC; rejection priority preserved",
+                        "source":  "docs/archive/M1_BATCH_04.md",
+                        "implementation":  "src/orderbook.hpp, src/reference_engine.hpp, src/commands.hpp",
+                        "verification":  "matching_engine_unit, matching_engine_order_types, matching_engine_differential",
+                        "status":  "IMPLEMENTED",
+                        "notes":  "Exhaustive boundary coverage retained; v2.0.1 adds PreTradeRisk INVALID_ORDER and EventDispatcher boundary validation (R4/R6)."
+                    },
+                    {
+                        "requirement_id":  "M1-BATCH-05/LEVEL-ALLOC",
+                        "requirement":  "New price-level allocation failure cleans partial structure without pretending match rollback; structure cleanup scope explicit per ADR-011",
+                        "source":  "docs/archive/M1_BATCH_05.md",
+                        "implementation":  "src/orderbook.hpp, src/limit_level_pool.hpp, src/price_level_store.hpp, src/price_ladder.hpp",
+                        "verification":  "matching_engine_allocation_failure, matching_engine_price_ladder_oom, matching_engine_order_pool",
+                        "status":  "IMPLEMENTED",
+                        "notes":  "Cleanup occurs before commit boundary; accepted allocation scope remains bounded STL OOM semantics."
+                    },
+                    {
+                        "requirement_id":  "M1-BATCH-06/RISK-INTEGERS",
+                        "requirement":  "Risk integer exact full-width deviation/position checks, cumulative overflow checks, state invalidation and conservative negative position limit per ADR-012",
+                        "source":  "docs/archive/M1_BATCH_06.md",
+                        "implementation":  "src/risk_engine.hpp, src/risk_checked_trading_engine.hpp",
+                        "verification":  "matching_engine_risk_engine",
+                        "status":  "IMPLEMENTED",
+                        "notes":  "Negative max_absolute_position remains conservative reject-all per ADR-012; v2.0.1 adds notional NaN/negative constructor validation and invalid Side/TIF rejection (R4)."
+                    },
+                    {
+                        "requirement_id":  "M1-BATCH-07/OBJECT-POOL",
+                        "requirement":  "Bounded ownership-checked return, unique pool ownership, slot address stability, moved pool live pointers",
+                        "source":  "docs/archive/M1_BATCH_07.md",
+                        "implementation":  "src/order.hpp, src/orderbook.hpp, src/limit_level_pool.hpp, src/fixed_order_index.hpp, src/price_ladder.hpp, src/price_level_store.hpp",
+                        "verification":  "matching_engine_order_pool, matching_engine_allocation_failure, matching_engine_unit",
+                        "status":  "IMPLEMENTED",
+                        "notes":  "v2.0.1 closes FixedOrderIndex public-constructor capacity overflow/infinite-loop defect."
+                    },
+                    {
+                        "requirement_id":  "M1-BATCH-08/SNAPSHOT-GENERATIONS",
+                        "requirement":  "Multi-symbol generation reservation prevents reuse of same manifest generation after failure; preflight collisions before writes; reserved tombstone not auto-GC",
+                        "source":  "docs/archive/M1_BATCH_08.md",
+                        "implementation":  "src/market_snapshot.hpp, src/snapshot_file.hpp, src/snapshot_recovery.hpp",
+                        "verification":  "matching_engine_market_snapshot, matching_engine_snapshot",
+                        "status":  "IMPLEMENTED",
+                        "notes":  "v2.0.1 adds registration-order manifest rows for InstrumentId stability, strict manifest parse/read checks and transaction-safe load."
+                    },
+                    {
+                        "requirement_id":  "M1-BATCH-09/ASYNC-LOGGER",
+                        "requirement":  "Three logger/journal/audit responsibilities separated; async logger failure visibility, accepted/written/failed/dropped counters, stream/thread ownership and sequential stop contract per ADR-015",
+                        "source":  "docs/archive/M1_BATCH_09.md",
+                        "implementation":  "src/async_logger.hpp, src/bounded_queue.hpp",
+                        "verification":  "matching_engine_async_logger, matching_engine_public_feed_benchmark",
+                        "status":  "IMPLEMENTED",
+                        "notes":  "Non-movable subscription owner explicit; no concurrent stop or fsync claim."
+                    },
+                    {
+                        "requirement_id":  "M1-BATCH-10/AUDIT-ERRORS",
+                        "requirement":  "Audit synchronous export reports header/record/flush/close errors without rollback; borrowed ostream flush without close per ADR-016",
+                        "source":  "docs/archive/M1_BATCH_10.md",
+                        "implementation":  "src/audit_log.hpp",
+                        "verification":  "matching_engine_journal_replay, matching_engine_v2_demo_integration",
+                        "status":  "IMPLEMENTED",
+                        "notes":  "Non-movable subscription owner added under R5."
+                    },
+                    {
+                        "requirement_id":  "M2/PUBLIC-FEED-LOOP",
+                        "requirement":  "Journal-committed public projection, public order reference mapping, encoder/queue/decoder/sequence/local book closure with no cross-contamination of matching OrderBook",
+                        "source":  "docs/archive/M2_PUBLIC_FEED.md",
+                        "implementation":  "src/public_feed_publisher.hpp, src/feed_encoder.hpp, src/feed_decoder.hpp, src/market_data_gateway.hpp, src/sequence_tracker.hpp, src/market_data_book.hpp, src/trading_engine.hpp",
+                        "verification":  "matching_engine_public_feed, matching_engine_feed_encoder, matching_engine_feed_gateway, matching_engine_public_feed_benchmark, matching_engine_committed_handoff, matching_engine_allocation_failure",
+                        "status":  "IMPLEMENTED",
+                        "notes":  "Synthetic in-process scenario only; no network retransmission/durable prefix."
+                    },
+                    {
+                        "requirement_id":  "M2/PUBLIC-FEED-RECOVERY",
+                        "requirement":  "Sequence gap/duplicate/out-of-order -\u003e STALE, explicit checkpoint capture/restore, explicit zero anchor, equivalence before/after restore and allocation-failure atomicity",
+                        "source":  "docs/archive/M2_PUBLIC_FEED.md, docs/archive/PUBLIC_FEED_ALLOCATIONS.md",
+                        "implementation":  "src/sequence_tracker.hpp, src/market_data_gateway.hpp, src/public_feed_publisher.hpp",
+                        "verification":  "matching_engine_feed_gateway, matching_engine_public_feed, matching_engine_allocation_failure",
+                        "status":  "IMPLEMENTED",
+                        "notes":  "v2.0.1 R2 preserves uninitialized state across checkpoint restore while keeping GatewayFeedSink zero anchor semantics."
+                    },
+                    {
+                        "requirement_id":  "M2/ALLOCATION-PROBE",
+                        "requirement":  "Separate non-sanitizer Release allocation probe counts successful calling-thread C++ new requests per phase; not total heap or latency measurement",
+                        "source":  "docs/archive/PUBLIC_FEED_ALLOCATIONS.md",
+                        "implementation":  "benchmarks/allocation_meter.hpp, benchmarks/allocation_meter.cpp, benchmarks/public_feed_allocations.cpp",
+                        "verification":  "matching_engine_allocation_meter, matching_engine_public_feed_allocations",
+                        "status":  "IMPLEMENTED",
+                        "notes":  "Run in v2.0.1; full system is explicitly not claimed allocation-free."
+                    },
+                    {
+                        "requirement_id":  "M3/NASDAQ-ITCH-READER",
+                        "requirement":  "Synthetic ITCH BinaryFILE framing reader, core lifecycle message decoder, explicit supported profile and integrity failure boundaries",
+                        "source":  "docs/archive/M3_NASDAQ_ITCH.md",
+                        "implementation":  "src/itch_binary_reader.hpp, src/itch50_decoder.hpp, src/itch_verified_input.hpp",
+                        "verification":  "matching_engine_itch_binary_reader, matching_engine_itch50_decoder, matching_engine_itch_verified_input",
+                        "status":  "IMPLEMENTED",
+                        "notes":  "No real Nasdaq data used; synthetic verification only."
+                    },
+                    {
+                        "requirement_id":  "M3/NATIVE-REBUILD",
+                        "requirement":  "Stock Locate routing, visible order lifecycle, cross-symbol/reference validation, replace attribution inheritance, failed input STALE and no orphan order/aggregation pollution",
+                        "source":  "docs/archive/M3_NATIVE_REBUILD.md",
+                        "implementation":  "src/itch_book_rebuilder.hpp, src/market_data_book.hpp, src/itch_session_validation.hpp",
+                        "verification":  "matching_engine_itch_book_rebuilder, matching_engine_market_data_book_native, matching_engine_native_allocation, matching_engine_itch_session_validation",
+                        "status":  "IMPLEMENTED",
+                        "notes":  "All supported synthetic typed messages and error-recovery boundaries audited; no defect requiring source change found."
+                    },
+                    {
+                        "requirement_id":  "M3/ITCH-METADATA",
+                        "requirement":  "Metadata typed decoding (Y/L/V/W/K/J/h/I/N), metadata session state layering and display-book separation",
+                        "source":  "docs/archive/M3_ITCH_METADATA.md",
+                        "implementation":  "src/itch50_decoder.hpp, src/itch_book_rebuilder.hpp, src/itch_session_validation.hpp",
+                        "verification":  "matching_engine_itch50_metadata_decoder, matching_engine_itch_metadata_session",
+                        "status":  "IMPLEMENTED",
+                        "notes":  "22 wire kinds synthetic profile; no full business-day acceptance claimed."
+                    },
+                    {
+                        "requirement_id":  "M3/ITCH-REPORT-SESSION",
+                        "requirement":  "Explicit day/time/system/report session validation, trade ledger correlation, broken trade corrections and offline inspect CLI",
+                        "source":  "docs/archive/M3_ITCH_REPORT_VALIDATION.md",
+                        "implementation":  "src/itch_trade_ledger.hpp, src/itch_session_validation.hpp, src/itch_inspect.hpp, src/itch_inspect_main.cpp",
+                        "verification":  "matching_engine_itch_trade_ledger, matching_engine_itch_report_session, matching_engine_itch_inspect, matching_engine_itch_inspect_help",
+                        "status":  "IMPLEMENTED",
+                        "notes":  "Report correlation does not resurrect display orders; local use declaration/authorization boundary documented."
+                    },
+                    {
+                        "requirement_id":  "M3/INPUT-INTEGRITY",
+                        "requirement":  "Single-pass SHA-256, optional expected digest, optional streaming gzip CRC/ISIZE verification without extracting output copy; failure prevents COMPLETE commit",
+                        "source":  "docs/archive/M3_ITCH_INPUT_INTEGRITY.md",
+                        "implementation":  "src/sha256.hpp, src/streaming_gzip.hpp, src/itch_verified_input.hpp",
+                        "verification":  "matching_engine_sha256, matching_engine_streaming_gzip, matching_engine_itch_verified_input",
+                        "status":  "IMPLEMENTED",
+                        "notes":  "zlib OFF rejects gzip explicitly; ON runs positive decompression/CRC/truncation/multi-member tests."
+                    },
+                    {
+                        "requirement_id":  "M3/CI-ISOLATION",
+                        "requirement":  "Optional gzip cross-platform validation, test fixture ownership/isolation, CI coverage honest boundaries",
+                        "source":  "docs/archive/M3_CI_AND_TEST_ISOLATION.md",
+                        "implementation":  "CMakeLists.txt, .github/workflows/ci.yml, tests/temporary_test_directory.hpp, test.sh",
+                        "verification":  "CTest matrix, GitHub Actions",
+                        "status":  "IMPLEMENTED",
+                        "notes":  "v2.0.1 fixes test.sh failure counting and CMake build-type block ordering; platform limits retained."
+                    },
+                    {
+                        "requirement_id":  "V2/EVENT-SYSTEM",
+                        "requirement":  "Synchronous ordered EventDispatcher, movable RAII Subscription, freeze no-copy publish, subscriber counts, SystemEvent envelope",
+                        "source":  "docs/archive/README_V2.md",
+                        "implementation":  "src/event_dispatcher.hpp, src/system_events.hpp, src/events.hpp, src/commands.hpp",
+                        "verification":  "matching_engine_event_system, matching_engine_event_delivery, matching_engine_public_feed_benchmark",
+                        "status":  "IMPLEMENTED",
+                        "notes":  "v2.0.1 R5/R6/N10 harden mutable dispatch lifetime, invalid enum/payload boundaries and non-movable subscription owners."
+                    },
+                    {
+                        "requirement_id":  "V2/MARKET-MANAGER",
+                        "requirement":  "Default AAPL/TSLA/NVDA registration, per-symbol OrderBook and order-id spaces, InstrumentId routing, restored book installation",
+                        "source":  "docs/archive/README_V2.md",
+                        "implementation":  "src/market_manager.hpp, src/instrument_id.hpp, src/symbol.hpp",
+                        "verification":  "matching_engine_market_manager, matching_engine_market_snapshot, matching_engine_event_delivery",
+                        "status":  "IMPLEMENTED",
+                        "notes":  "v2.0.1 R3 preserves registration-order InstrumentId mapping through multi-symbol snapshots; legacy manifest limitation documented."
+                    },
+                    {
+                        "requirement_id":  "V2/EVENT-OUTPUT-BARRIER",
+                        "requirement":  "TradingEngine explicit output barrier: complete batch clears, sink rejection -\u003e OUTPUT_BLOCKED, exception -\u003e FAILED, no auto retry, Journal group semantics",
+                        "source":  "docs/archive/README_V2.md, docs/archive/M1_BATCH_02.md",
+                        "implementation":  "src/trading_engine.hpp, src/event_sink.hpp, src/committed_command_sink.hpp, src/process_status.hpp",
+                        "verification":  "matching_engine_event_delivery, matching_engine_committed_handoff, matching_engine_public_feed, matching_engine_allocation_failure",
+                        "status":  "IMPLEMENTED",
+                        "notes":  "Documentation corrected: retry_pending_events is OrderBook-scoped, not TradingEngine API."
+                    },
+                    {
+                        "requirement_id":  "V2/JOURNAL-AUDIT-REPLAY-SNAPSHOT",
+                        "requirement":  "Journal, Audit, Replay, single/multi Snapshot, generation reservation and journal suffix replay",
+                        "source":  "docs/archive/README_V2.md",
+                        "implementation":  "src/journal.hpp, src/audit_log.hpp, src/replay.hpp, src/replay_v2.hpp, src/snapshot.hpp, src/snapshot_file.hpp, src/snapshot_recovery.hpp, src/market_snapshot.hpp, src/async_journal.hpp",
+                        "verification":  "matching_engine_command_journal, matching_engine_journal_replay, matching_engine_snapshot, matching_engine_market_snapshot, matching_engine_async_journal",
+                        "status":  "IMPLEMENTED",
+                        "notes":  "v2.0.1 R1/R3/N2/N4 close replay completeness, registration mapping, snapshot validation and parse/error-path defects."
+                    },
+                    {
+                        "requirement_id":  "V2/RISK-STRATEGY-MONITOR",
+                        "requirement":  "Optional PreTradeRisk/RiskCheckedTradingEngine wrapper, StrategyHost context isolation, Monitor metrics, callback failure behavior",
+                        "source":  "docs/archive/README_V2.md",
+                        "implementation":  "src/risk_engine.hpp, src/risk_checked_trading_engine.hpp, src/strategy.hpp, src/example_strategy.hpp, src/monitor.hpp",
+                        "verification":  "matching_engine_risk_engine, matching_engine_strategy, matching_engine_monitor, matching_engine_event_delivery",
+                        "status":  "IMPLEMENTED",
+                        "notes":  "v2.0.1 R4/R5 close risk config/input validation and subscription lifetime defects."
+                    },
+                    {
+                        "requirement_id":  "V2/MARKET-DATA-CSV",
+                        "requirement":  "CSV parser exact decimal fixed-point, loader/validator quality events and publish flow, synthetic generator",
+                        "source":  "docs/archive/README_V2.md",
+                        "implementation":  "src/market_data_parser.hpp, src/market_data_loader.hpp, src/data_validator.hpp, src/market_data_generator.hpp, src/market_data_replay.hpp, src/market_data_generator_main.cpp",
+                        "verification":  "matching_engine_market_data, matching_engine_market_data_generator",
+                        "status":  "IMPLEMENTED",
+                        "notes":  "v2.0.1 distinguishes read errors from EOF and keeps long synthetic random walks parseable/positive."
+                    },
+                    {
+                        "requirement_id":  "S2-A/OWNERSHIP",
+                        "requirement":  "Two-phase OrderBook move ownership, pointer suitability, strong exception safety and moved-from contract",
+                        "source":  "docs/validation/2026-12-16-f3/F3_REPORT.md",
+                        "implementation":  "src/orderbook.hpp, src/objectpool(Order), src/limit_level_pool.hpp, src/price_level_store.hpp, src/fixed_order_index.hpp, src/price_ladder.hpp",
+                        "verification":  "matching_engine_order_pool, matching_engine_allocation_failure, matching_engine_differential",
+                        "status":  "IMPLEMENTED",
+                        "notes":  "F2 D1-D4 closed in F3; v2.0.1 re-audited and regression-verified including NRVO-off."
+                    },
+                    {
+                        "requirement_id":  "S2-B2/NATIVE-ALLOCATION",
+                        "requirement":  "Native market-data book/ITCH allocation failure isolation and batch/replay staging fault boundaries",
+                        "source":  "docs/archive/README_V2.md, tests/market_data_book_native_allocation_tests.cpp",
+                        "implementation":  "src/market_data_book.hpp, src/itch_book_rebuilder.hpp, src/market_data_gateway.hpp",
+                        "verification":  "matching_engine_native_allocation, matching_engine_itch_book_rebuilder, matching_engine_feed_gateway, matching_engine_allocation_failure",
+                        "status":  "IMPLEMENTED",
+                        "notes":  "Exclusion boundaries not expanded; v2.0.1 checkpoint staging preserves transactional behavior."
+                    },
+                    {
+                        "requirement_id":  "S2-C1/PUBLIC-FEED-CONTRACT",
+                        "requirement":  "PublicFeedPublisher projection/queue/backpressure/source config and independent local book consistency",
+                        "source":  "docs/archive/README_V2.md, tests/public_feed_publisher_tests.cpp",
+                        "implementation":  "src/public_feed_publisher.hpp, src/feed_encoder.hpp, src/feed_decoder.hpp, src/market_data_gateway.hpp, src/market_data_book.hpp",
+                        "verification":  "matching_engine_public_feed, matching_engine_committed_handoff, matching_engine_public_feed_benchmark",
+                        "status":  "IMPLEMENTED",
+                        "notes":  "v2.0.1 R2 preserves explicit zero anchor and initialization semantics."
+                    },
+                    {
+                        "requirement_id":  "S2-C2/DELIVERY-HANDOFF",
+                        "requirement":  "Committed handoff, event delivery and replay/snapshot consistency with exactly-once command path semantics",
+                        "source":  "docs/archive/README_V2.md, tests/committed_handoff_tests.cpp, tests/event_delivery_integration_tests.cpp",
+                        "implementation":  "src/trading_engine.hpp, src/committed_command_sink.hpp, src/journal.hpp, src/replay_v2.hpp, src/market_snapshot.hpp",
+                        "verification":  "matching_engine_committed_handoff, matching_engine_event_delivery, matching_engine_journal_replay, matching_engine_market_snapshot",
+                        "status":  "IMPLEMENTED",
+                        "notes":  "Failure barriers and journal commit/abort ordering verified."
+                    },
+                    {
+                        "requirement_id":  "F1/MARKET-DATA-QUALITY",
+                        "requirement":  "CSV market data parsing/validation/generation boundaries including malformed rows, timestamps, price anomalies, publish failures and read errors",
+                        "source":  "docs/validation/2026-12-16-f3/F3_REPORT.md, docs/archive/README_V2.md",
+                        "implementation":  "src/market_data_parser.hpp, src/market_data_loader.hpp, src/data_validator.hpp, src/market_data_generator.hpp, src/market_data_replay.hpp",
+                        "verification":  "matching_engine_market_data, matching_engine_market_data_generator",
+                        "status":  "IMPLEMENTED",
+                        "notes":  "v2.0.1 adds bad-stream/read-error distinction, null feed guard and generator positivity clamp."
+                    },
+                    {
+                        "requirement_id":  "F2/PUBLIC-FEED-HARDENING",
+                        "requirement":  "Public feed sequence/batch/backpressure/recovery and local book equivalence hardening",
+                        "source":  "docs/validation/2026-12-16-f3/F3_REPORT.md",
+                        "implementation":  "src/public_feed_publisher.hpp, src/feed_encoder.hpp, src/feed_decoder.hpp, src/market_data_gateway.hpp, src/sequence_tracker.hpp, src/market_data_book.hpp, src/journal_batch_queue.hpp, src/bounded_queue.hpp",
+                        "verification":  "matching_engine_public_feed, matching_engine_feed_encoder, matching_engine_feed_gateway, matching_engine_public_feed_benchmark, matching_engine_async_journal, matching_engine_async_logger",
+                        "status":  "IMPLEMENTED",
+                        "notes":  "v2.0.1 R2 adds checkpoint initialization-state equivalence and UINT64_MAX boundary tests."
+                    },
+                    {
+                        "requirement_id":  "F3/ITCH-INTEGRITY",
+                        "requirement":  "ITCH synthetic parsing/rebuild/session/trade ledger/SHA256/gzip integrity and offline inspect verified behavior",
+                        "source":  "docs/validation/2026-12-16-f3/F3_REPORT.md",
+                        "implementation":  "src/itch_binary_reader.hpp, src/itch50_decoder.hpp, src/itch_book_rebuilder.hpp, src/itch_session_validation.hpp, src/itch_trade_ledger.hpp, src/itch_verified_input.hpp, src/sha256.hpp, src/streaming_gzip.hpp, src/itch_inspect.hpp",
+                        "verification":  "matching_engine_itch_binary_reader, matching_engine_itch50_decoder, matching_engine_itch_book_rebuilder, matching_engine_itch_session_validation, matching_engine_itch_trade_ledger, matching_engine_itch_verified_input, matching_engine_sha256, matching_engine_streaming_gzip, matching_engine_itch_inspect",
+                        "status":  "IMPLEMENTED",
+                        "notes":  "Synthetic profile scope preserved; no real Nasdaq data acceptance claimed."
+                    },
+                    {
+                        "requirement_id":  "F4/FINAL-RELEASE-BASELINE",
+                        "requirement":  "v2.0.0 final release baseline: benchmark partial_fill assertion fix, PriceLadder brace construction, full matrix and 10M historical differential",
+                        "source":  "docs/validation/2026-12-16-f4/FINAL_ACCEPTANCE_SUMMARY.json",
+                        "implementation":  "benchmarks/perf.cpp, src/price_ladder.hpp, src/orderbook.hpp, tests/unit_tests.cpp",
+                        "verification":  "matching_engine_unit, matching_engine_benchmarks, CTest matrix",
+                        "status":  "IMPLEMENTED",
+                        "notes":  "v2.0.0 Tag and evidence preserved; v2.0.1 builds on it without rewriting history."
+                    },
+                    {
+                        "requirement_id":  "V201/R1-REPLAY-COMPLETENESS",
+                        "requirement":  "Replay verifies complete expected/actual symbol set and full field+hash book state; no expected_manager or missing outcome evidence cannot yield success; blocked submit detected; mismatch diagnostic sequence complete",
+                        "source":  "v2.0.1 independent audit R1",
+                        "implementation":  "src/replay_v2.hpp, src/journal.hpp",
+                        "verification":  "matching_engine_journal_replay, matching_engine_command_journal, matching_engine_market_snapshot, evidence/red-green",
+                        "status":  "IMPLEMENTED",
+                        "notes":  "CLOSED; red/green probe and regression tests pass."
+                    },
+                    {
+                        "requirement_id":  "V201/R2-SEQUENCE-CHECKPOINT",
+                        "requirement":  "SequenceTracker/checkpoint preserve initialization state without breaking GatewayFeedSink explicit sequence=0 anchor; atomic restore; UINT64_MAX boundary",
+                        "source":  "v2.0.1 independent audit R2",
+                        "implementation":  "src/sequence_tracker.hpp, src/market_data_gateway.hpp, src/public_feed_publisher.hpp",
+                        "verification":  "matching_engine_feed_gateway, matching_engine_public_feed, matching_engine_allocation_failure, evidence/red-green",
+                        "status":  "IMPLEMENTED",
+                        "notes":  "CLOSED; equivalence and allocation failure tests pass."
+                    },
+                    {
+                        "requirement_id":  "V201/R3-INSTRUMENT-MAPPING",
+                        "requirement":  "Multi-symbol snapshot save/restore preserves InstrumentId registration mapping; post-restore Symbol/InstrumentId submission, risk binding and replay verified; legacy manifest limitation explicit",
+                        "source":  "v2.0.1 independent audit R3",
+                        "implementation":  "src/market_snapshot.hpp, src/market_manager.hpp, src/risk_engine.hpp, src/trading_engine.hpp, src/public_feed_publisher.hpp",
+                        "verification":  "matching_engine_market_snapshot, matching_engine_risk_engine, matching_engine_event_delivery, evidence/red-green",
+                        "status":  "IMPLEMENTED",
+                        "notes":  "CLOSED; old manifests remain readable but cannot recover unrecorded original mapping (documented)."
+                    },
+                    {
+                        "requirement_id":  "V201/R4-RISK-VALIDATION",
+                        "requirement":  "RiskLimits legal domain validation (NaN/negative notional reject, zero legal, +inf unlimited), ADR-012 negative position fail-closed, nonpositive reference behavior, invalid Side/TIF rejection and state failure behavior",
+                        "source":  "v2.0.1 independent audit R4",
+                        "implementation":  "src/risk_engine.hpp, src/risk_checked_trading_engine.hpp",
+                        "verification":  "matching_engine_risk_engine, evidence/red-green",
+                        "status":  "IMPLEMENTED",
+                        "notes":  "CLOSED; extensive limit/extreme/input tests pass."
+                    },
+                    {
+                        "requirement_id":  "V201/R5-SUBSCRIPTION-LIFETIME",
+                        "requirement":  "No dangling captured-this after object movement; mutable dispatch active re-check prevents invoking destroyed later subscriber; frozen/mutable, unlink/destroy, dispatcher-first destruction and reattach contracts verified",
+                        "source":  "v2.0.1 independent audit R5",
+                        "implementation":  "src/event_dispatcher.hpp, src/risk_checked_trading_engine.hpp, src/strategy.hpp, src/journal.hpp, src/audit_log.hpp, src/monitor.hpp, src/async_logger.hpp, src/async_journal.hpp",
+                        "verification":  "matching_engine_event_system, matching_engine_event_delivery, all static_assert owners, ASan evidence",
+                        "status":  "IMPLEMENTED",
+                        "notes":  "CLOSED; ASan heap-use-after-free reproduced on v2.0.0 and eliminated on v2.0.1."
+                    },
+                    {
+                        "requirement_id":  "V201/R6-EVENT-API-BOUNDARY",
+                        "requirement":  "EventDispatcher rejects invalid enum and event_type/payload mismatch before dispatch/state mutation in both frozen and mutable modes; subscriber_count invalid enum safe; valid hot path preserved",
+                        "source":  "v2.0.1 independent audit R6",
+                        "implementation":  "src/event_dispatcher.hpp, src/system_events.hpp",
+                        "verification":  "matching_engine_event_system, evidence/red-green",
+                        "status":  "IMPLEMENTED",
+                        "notes":  "CLOSED; v2.0.0 out-of-bounds access conflict reproduced, v2.0.1 safely rejects."
+                    },
+                    {
+                        "requirement_id":  "V201/NEW-DEFECTS",
+                        "requirement":  "Additional audit-confirmed fixes: FixedOrderIndex capacity overflow, snapshot count/capacity/noexcept-error boundaries, loader/replay read errors, strict journal/manifest signed integers, decoder null guard, generator quote positivity, docs retry-API accuracy, test.sh and CMake build-type ordering",
+                        "source":  "v2.0.1 full source audit",
+                        "implementation":  "src/fixed_order_index.hpp, src/snapshot_file.hpp, src/snapshot_recovery.hpp, src/market_snapshot.hpp, src/market_data_loader.hpp, src/market_data_replay.hpp, src/journal.hpp, src/replay.hpp, src/feed_decoder.hpp, src/market_data_generator.hpp, doc updates, test.sh, CMakeLists.txt",
+                        "verification":  "all CTest configs, benchmark matrix, red/green probe",
+                        "status":  "IMPLEMENTED",
+                        "notes":  "CLOSED; regression tests added for each software defect."
+                    },
+                    {
+                        "requirement_id":  "SCOPE/EXCLUSIONS",
+                        "requirement":  "Explicit non-goals remain out of scope: FOK, Replace matching command, STP, real exchange network/Nasdaq data, UDP multicast, multi-threaded matching, NUMA, production WAL/HA, full account/margin system, production risk platform, arbitrary OOM recovery, new large dependencies, matching core rewrite",
+                        "source":  "Task scope section 18; v2.0.0 limitations",
+                        "implementation":  "N/A",
+                        "verification":  "N/A",
+                        "status":  "OUT_OF_SCOPE",
+                        "notes":  "Preserved; ITCH existing Replace message processing is in scope and audited."
+                    }
+                ]
+}
