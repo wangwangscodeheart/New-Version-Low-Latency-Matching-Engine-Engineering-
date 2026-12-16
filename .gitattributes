@@ -13,3 +13,6 @@ docs/validation/2026-12-08-m3-batch-b-s2a/** -text
 
 # Preserve S2-C1/S2-B2 validation evidence byte-for-byte.
 docs/validation/2026-12-16-s2c1-s2b2/** -text
+
+# Preserve F3 validation evidence byte-for-byte.
+docs/validation/2026-12-16-f3/** -text

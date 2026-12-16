@@ -1,0 +1,47 @@
+╔════════════════════════════════════════════════════════════╗
+║           PERFORMANCE BENCHMARK SUITE                      ║
+╚════════════════════════════════════════════════════════════╝
+
+========== PERFORMANCE BENCHMARKS ==========
+
+Benchmark 1: Throughput Test
+   Processed: 100000 orders
+   Time: 11579 μs
+   Throughput: 8636324 orders/sec
+   Avg latency: 0.11579 μs/order
+
+Benchmark 2: Latency Distribution
+   Workload: 1,000 asks at 100.0-199.9, then 10,000 buys at 105.0 (rest-heavy after sweep)
+   Samples: 10000
+   P50: 0 ns
+   P90: 100 ns
+   P99: 200 ns
+   P99.9: 4400 ns
+   Max: 12200 ns
+
+Benchmark 3: Core Path Latency (event recording disabled)
+   Same workload as full path, without event-log writes
+   P50: 0 ns
+   P99: 100 ns
+   P99.9: 100 ns
+
+Benchmark 4: Core Batch Average Latency
+   Orders per repetition: 100000
+   Repetitions: 7
+   Min: 34.658 ns/order
+   Median: 36.678 ns/order
+   Max: 57.146 ns/order
+
+Benchmark 5: Hot-Path Scenario Matrix (events disabled)
+   Timings exclude setup and invariant checks.
+   same_price_existing_level: min=30.457 ns, median=34.592 ns, max=45.574 ns/order
+RESULT_CSV,same_price_existing_level,100000,7,30.457,34.592,45.574
+   multiple_existing_levels: min=31.707 ns, median=41.882 ns, max=58.606 ns/order
+RESULT_CSV,multiple_existing_levels,100000,7,31.707,41.882,58.606
+   new_price_level: min=78.04 ns, median=83.67 ns, max=90.24 ns/order
+RESULT_CSV,new_price_level,10000,7,78.04,83.67,90.24
+   immediate_match: min=35.467 ns, median=38.123 ns, max=40.199 ns/order
+RESULT_CSV,immediate_match,100000,7,35.467,38.123,40.199
+   four_level_sweep: min=139.42 ns, median=164.83 ns, max=206.95 ns/order
+RESULT_CSV,four_level_sweep,10000,7,139.42,164.83,206.95
+Benchmark failed with exception: partial-fill benchmark state failure

@@ -1,0 +1,22 @@
+﻿{
+    "captured_at_utc":  "2026-12-16T12:12:40.6460390Z",
+    "cpu":  "Intel(R) Core(TM) i7-14650HX",
+    "physical_cores":  16,
+    "logical_threads":  24,
+    "memory_gb":  16,
+    "os":  "Microsoft Windows 11 家庭版 中文版 10.0.26300",
+    "build_os":  "Microsoft Windows NT 10.0.26300.0",
+    "compiler":  "MSVC 19.44.35228.0 (toolset 14.44.35207)",
+    "cmake":  "cmake version 4.4.2",
+    "release_compile_flags":  "/DWIN32 /D_WINDOWS /W3 /GR /EHsc /O2 /DNDEBUG /MD -std:c++17 /W4 /utf-8",
+    "power_plan":  "电源方案 GUID: 381b4222-f694-41f0-9685-ff5bb260df2e  (平衡)",
+    "cpu_affinity":  "not set/frozen; no taskset/start affinity used",
+    "background_load":  "snapshot: no build/test/benchmark process; inspect top processes at capture",
+    "worktree_status":  " M src/fixed_order_index.hpp\r\n M src/limit_level_pool.hpp\r\n M src/order.hpp\r\n M src/orderbook.hpp\r\n M src/price_ladder.hpp\r\n M src/price_level_store.hpp\r\n M tests/allocation_failure_tests.cpp\r\n M tests/event_system_tests.cpp\r\n M tests/order_pool_tests.cpp\r\n",
+    "binary_core_sha256":  "b20284b18331a6e15b913aef2e51dd0e31bad6ec2fcc5efff5afe67f5df93004",
+    "binary_v2_sha256":  "85a72c18e8bc97f6b06d43633d63cc25507ba43c16869e094db4c6d0bd3becd3",
+    "src_fingerprint":  "812f4fbdab68db5f3f1083319c567defa4c863dea9ed3c770d7029fdc0c2cefe",
+    "core_workload":  "benchmarks/perf.cpp Benchmark 5 hot-path matrix, 7 repetitions/process, 5 independent processes",
+    "v2_workload":  "benchmarks/v2_perf.cpp, 5 batch fixtures + sampled per process, 5 independent processes",
+    "rng_seed":  "n/a for deterministic benchmark sequences"
+}

@@ -1,0 +1,5 @@
+run=1 exit=0 wall_s=0.818 bytes=4344
+run=2 exit=0 wall_s=0.824 bytes=4342
+run=3 exit=0 wall_s=0.868 bytes=4345
+run=4 exit=0 wall_s=0.821 bytes=4354
+run=5 exit=0 wall_s=0.878 bytes=4348

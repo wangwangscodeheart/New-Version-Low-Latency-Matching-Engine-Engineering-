@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="Win32-ninja"
+	tests="2"
+	failures="0"
+	disabled="0"
+	skipped="0"
+	hostname="oink"
+	time="7"
+	timestamp="2026-12-16T21:09:20"
+	>
+	<testcase name="matching_engine_allocation_meter" classname="matching_engine_allocation_meter" time="0.149357" status="run">
+		<properties/>
+		<system-out>PASS allocation_meter_tests (8 original groups; 24 deterministic failure/handler cases)
+</system-out>
+	</testcase>
+	<testcase name="matching_engine_public_feed_allocations" classname="matching_engine_public_feed_allocations" time="6.99954" status="run">
+		<properties/>
+		<system-out>METADATA_JSON,{"schema_version":1,"git_commit":"c930e842da95","compiler":"MSVC-19.44.35228.0","compiler_flags":"/DWIN32 /D_WINDOWS /W3 /GR /EHsc /O2 /DNDEBUG /MD /W4 /utf-8","build_type":"Release","os":"Windows-10.0.26300","measurement_scope":"successful_cpp_new_requests","compiler_flags_scope":"cmake_global_release_and_directory_options_excludes_definitions_and_includes","cxx_standard":17,"counter_scope":"successful_cpp_new_requests","thread_scope":"calling_thread_only","timing_reported":false,"workload":"synthetic_mixed_visible_v1","cycles_per_symbol":2500,"scenarios":3,"phases":4,"setup_includes_fixture_owner":true,"worker_threads_excluded":true,"total_heap_not_measured":true,"latency_samples_collected":false,"workload_counters":"full_scenario_context_repeated_per_phase"}
+ALLOCATION_CSV,scenario,phase,commands,public_messages,wire_bytes,allocation_calls,requested_bytes,aligned_calls,zero_size_calls,overflowed,thread_scope,counter_scope,timing_reported
+ALLOCATION_CSV,journal_public_feed_sync,setup,60000,675...
+[This part of the test output was removed since it exceeds the threshold of 1024 bytes.]
+</system-out>
+	</testcase>
+</testsuite>
