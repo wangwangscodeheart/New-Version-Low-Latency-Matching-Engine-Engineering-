@@ -6,8 +6,11 @@
 #include <cstdint>
 #include <limits>
 #include <memory>
+#include <utility>
 #include <vector>
 #include <stdexcept>
+
+class OrderBook;
 
 // Hybrid price index: dense O(1) lookup inside a configured range, with the
 // caller falling back to std::map for prices outside that range.
@@ -28,6 +31,25 @@ private:
     int64_t max_price_;
     int64_t tick_;
     std::vector<LimitLevel*> levels_;
+
+    struct EmptyForMove {
+        PriceLadderConfig config;
+    };
+
+    // A valid ladder always has at least one slot. The single staging slot is
+    // constant-size, independent of the source range, and gives the moved-from
+    // ladder a valid one-slot empty configuration.
+    explicit PriceLadder(EmptyForMove stage)
+        : min_price_(stage.config.min_price), max_price_(stage.config.max_price),
+          tick_(stage.config.tick), levels_(size_t{1}, nullptr) {}
+
+    void swap_with(PriceLadder& other) noexcept {
+        levels_.swap(other.levels_);
+        other.min_price_ = 0;
+        other.max_price_ = 0;
+        other.tick_ = 1;
+    }
+    friend class OrderBook;
 
     static size_t level_count(const PriceLadderConfig& config) {
         if (!valid_config(config)) {
@@ -65,6 +87,14 @@ public:
     explicit PriceLadder(const PriceLadderConfig& config = {})
         : min_price_(config.min_price), max_price_(config.max_price), tick_(config.tick),
           levels_(level_count(config), nullptr) {}
+
+    // Staging construction can allocate (Debug proxy and one pointer slot);
+    // the source is unchanged if it throws. Commit is a no-throw swap and
+    // leaves the source with a consistent valid one-slot empty ladder.
+    PriceLadder(PriceLadder&& other) : PriceLadder(EmptyForMove{other.config()}) {
+        swap_with(other);
+    }
+    PriceLadder& operator=(PriceLadder&&) = delete;
 
     LimitLevel* find(int64_t price) const {
         if (price < min_price_ || price > max_price_) return nullptr;

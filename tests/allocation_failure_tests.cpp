@@ -5,6 +5,7 @@
 #include "market_data_gateway.hpp"
 #include "event_sink.hpp"
 #include "price_level_store.hpp"
+#include "replay.hpp"
 #include "snapshot_recovery.hpp"
 #include "trading_engine.hpp"
 #include "hash_exception_boundary.hpp"
@@ -179,10 +180,25 @@ void test_ordinary_store_construction(const char* label) {
     using Map = std::map<int64_t, LimitLevel*, Compare>;
     static_assert(std::is_nothrow_constructible_v<Store, LimitLevelPool&> ==
                   std::is_nothrow_default_constructible_v<Map>);
-    static_assert(std::is_nothrow_move_constructible_v<Store>);
-    static_assert(std::is_nothrow_move_assignable_v<Store>);
-    static_assert(std::is_nothrow_move_constructible_v<OrderBook>);
+    static_assert(std::is_move_constructible_v<Store>);
+    static_assert(!std::is_move_assignable_v<Store>);
+    static_assert(std::is_nothrow_move_constructible_v<Store> ==
+                  (std::is_nothrow_default_constructible_v<Map> &&
+                   std::is_nothrow_swappable_v<Map>));
+    static_assert(std::is_move_constructible_v<OrderBook>);
+    static_assert(!std::is_nothrow_move_constructible_v<OrderBook>);
+    static_assert(!std::is_copy_constructible_v<OrderBook>);
     static_assert(!std::is_move_assignable_v<OrderBook>);
+    static_assert(!std::is_copy_constructible_v<LimitLevelPool>);
+    static_assert(!std::is_copy_assignable_v<LimitLevelPool>);
+    static_assert(!std::is_move_constructible_v<LimitLevelPool>);
+    static_assert(!std::is_move_assignable_v<LimitLevelPool>);
+    static_assert(std::is_move_constructible_v<FixedOrderIndex>);
+    static_assert(!std::is_nothrow_move_constructible_v<FixedOrderIndex>);
+    static_assert(!std::is_move_assignable_v<FixedOrderIndex>);
+    static_assert(std::is_move_constructible_v<PriceLadder>);
+    static_assert(!std::is_nothrow_move_constructible_v<PriceLadder>);
+    static_assert(!std::is_move_assignable_v<PriceLadder>);
     for (size_t capacity : {size_t{0}, size_t{2}, size_t{8}}) {
         LimitLevelPool pool(capacity);
         PriceLevelStore<Compare> existing(pool);
@@ -937,6 +953,373 @@ void test_checkpoint_book_vector_failure() {
               << " old gap and book unchanged, retry valid\n";
 }
 
+struct BookMoveSnapshot {
+    OrderBookState state;
+    uint64_t hash = 0;
+    std::vector<EngineEvent> events;
+    std::optional<Price> bid;
+    std::optional<Price> ask;
+    CapacityMetrics metrics{};
+    EventOutputState output_state = EventOutputState::READY;
+    bool ready = false;
+    size_t active_orders = 0;
+    size_t capacity = 0;
+    size_t pending = 0;
+    size_t event_capacity = 0;
+    size_t bid_levels = 0;
+    size_t ask_levels = 0;
+    size_t level_capacity = 0;
+    size_t available_levels = 0;
+    CommandSequence sequence{0};
+    PriceLadderConfig ladder{};
+    InstrumentConfig instrument{};
+};
+
+BookMoveSnapshot snapshot_book(const OrderBook& book) {
+    BookMoveSnapshot result;
+    result.state = book.capture_state();
+    result.hash = book.state_hash();
+    result.events = book.engine_events();
+    result.bid = book.best_bid();
+    result.ask = book.best_ask();
+    result.metrics = book.capacity_metrics();
+    result.output_state = book.event_output_state();
+    result.ready = book.ready_for_commands();
+    result.active_orders = book.active_order_count();
+    result.capacity = book.capacity();
+    result.pending = book.pending_event_count();
+    result.event_capacity = book.event_log_capacity();
+    result.bid_levels = book.bid_level_count();
+    result.ask_levels = book.ask_level_count();
+    result.level_capacity = book.level_pool_capacity();
+    result.available_levels = book.available_level_slots();
+    result.sequence = book.last_applied_command_sequence();
+    result.ladder = book.price_ladder_config();
+    result.instrument = book.instrument_config();
+    return result;
+}
+
+void assert_same_metrics(const CapacityMetrics& a, const CapacityMetrics& b) {
+    TEST_ASSERT(a.active_orders == b.active_orders &&
+                a.peak_active_orders == b.peak_active_orders &&
+                a.active_levels == b.active_levels &&
+                a.peak_active_levels == b.peak_active_levels &&
+                a.index_load == b.index_load &&
+                a.index_capacity == b.index_capacity &&
+                a.order_capacity == b.order_capacity &&
+                a.level_capacity == b.level_capacity &&
+                a.event_size == b.event_size &&
+                a.event_capacity == b.event_capacity);
+}
+
+void assert_book_matches(const OrderBook& book, const BookMoveSnapshot& before) {
+    TEST_ASSERT(book.capture_state() == before.state);
+    TEST_ASSERT(book.state_hash() == before.hash);
+    TEST_ASSERT(book.engine_events() == before.events);
+    TEST_ASSERT(book.best_bid() == before.bid && book.best_ask() == before.ask);
+    assert_same_metrics(book.capacity_metrics(), before.metrics);
+    TEST_ASSERT(book.event_output_state() == before.output_state);
+    TEST_ASSERT(book.ready_for_commands() == before.ready);
+    TEST_ASSERT(book.active_order_count() == before.active_orders);
+    TEST_ASSERT(book.capacity() == before.capacity);
+    TEST_ASSERT(book.pending_event_count() == before.pending);
+    TEST_ASSERT(book.event_log_capacity() == before.event_capacity);
+    TEST_ASSERT(book.bid_level_count() == before.bid_levels &&
+                book.ask_level_count() == before.ask_levels);
+    TEST_ASSERT(book.level_pool_capacity() == before.level_capacity &&
+                book.available_level_slots() == before.available_levels);
+    TEST_ASSERT(book.last_applied_command_sequence() == before.sequence);
+    TEST_ASSERT(book.price_ladder_config() == before.ladder);
+    TEST_ASSERT(book.instrument_config() == before.instrument);
+    TEST_ASSERT(book.check_invariants());
+}
+
+void assert_moved_from_contract(OrderBook& source) {
+    TEST_ASSERT(source.event_output_state() == EventOutputState::FAILED);
+    TEST_ASSERT(!source.ready_for_commands());
+    TEST_ASSERT(source.active_order_count() == 0);
+    TEST_ASSERT(source.capacity() == 0);
+    TEST_ASSERT(source.pending_event_count() == 0);
+    TEST_ASSERT(!source.best_bid() && !source.best_ask());
+    TEST_ASSERT(source.bid_level_count() == 0 && source.ask_level_count() == 0);
+    TEST_ASSERT(source.level_pool_capacity() == 0 && source.available_level_slots() == 0);
+    TEST_ASSERT(source.event_log_capacity() == 0);
+    TEST_ASSERT(source.engine_events().empty());
+    TEST_ASSERT(source.last_applied_command_sequence() == CommandSequence(0));
+    TEST_ASSERT(source.check_invariants());
+    TEST_ASSERT(PriceLadder::valid_config(source.price_ladder_config()));
+    const auto state = source.capture_state();
+    TEST_ASSERT(state.active_order_count == 0 && state.bid_levels.empty() &&
+                state.ask_levels.empty() && !state.best_bid && !state.best_ask);
+    const auto metrics = source.capacity_metrics();
+    TEST_ASSERT(metrics.active_orders == 0 && metrics.peak_active_orders == 0 &&
+                metrics.active_levels == 0 && metrics.peak_active_levels == 0 &&
+                metrics.index_load == 0 && metrics.index_capacity == 0 &&
+                metrics.order_capacity == 0 && metrics.level_capacity == 0 &&
+                metrics.event_size == 0 && metrics.event_capacity == 0);
+    assert_failed_and_blocked(source, 1);
+}
+
+void build_ready_move_source(OrderBook& book) {
+    TEST_ASSERT(book.process(order(1, Side::SELL, 1'000'000, 2)).applied());
+    TEST_ASSERT(book.process(order(2, Side::BUY, 1'000'000, 1)).applied());
+    TEST_ASSERT(book.process(order(3, Side::BUY, 995'000, 3)).applied());
+    TEST_ASSERT(book.process(order(4, Side::BUY, 990'000, 2)).applied());
+    TEST_ASSERT(book.process(order(5, Side::SELL, 1'005'000, 4)).applied());
+    TEST_ASSERT(book.process(order(6, Side::BUY, 995'000, 1)).applied());
+    TEST_ASSERT(book.ready_for_commands() && book.check_invariants());
+    TEST_ASSERT(book.active_order_count() == 5);
+    TEST_ASSERT(book.bid_level_count() == 2 && book.ask_level_count() == 2);
+    TEST_ASSERT(book.engine_events().size() == 6);
+}
+
+void build_pending_move_source(OrderBook& book) {
+    TEST_ASSERT(book.process(order(1, Side::SELL, 1'000'000, 1)).applied());
+    TEST_ASSERT(book.process(order(2, Side::SELL, 1'010'000, 1)).applied());
+    TEST_ASSERT(book.process(order(3, Side::SELL, 1'020'000, 1)).applied());
+    FixedEventBuffer<1> prefix;
+    const auto result = book.process(NewOrderCommand(CommandSequence(4), OrderId(4),
+        Side::BUY, Price(1'030'000), Quantity(4), TimeInForce::GTC), prefix);
+    TEST_ASSERT(result.applied() && !result.event_output_complete);
+    TEST_ASSERT(book.event_output_state() == EventOutputState::PENDING);
+    TEST_ASSERT(book.pending_event_count() == 3);
+    TEST_ASSERT(book.active_order_count() == 1 && book.check_invariants());
+}
+
+struct MoveThrowingSink {
+    size_t calls = 0;
+    bool push(const EngineEvent&) {
+        ++calls;
+        throw std::runtime_error("injected sink failure");
+    }
+};
+
+void build_failed_move_source(OrderBook& book) {
+    MoveThrowingSink sink;
+    bool propagated = false;
+    try {
+        (void)book.process(order(1, Side::BUY, 1'000'000, 2), sink);
+    } catch (const std::runtime_error&) {
+        propagated = true;
+    }
+    TEST_ASSERT(propagated && sink.calls == 1);
+    TEST_ASSERT(book.event_output_state() == EventOutputState::FAILED);
+    TEST_ASSERT(!book.ready_for_commands());
+    TEST_ASSERT(book.pending_event_count() == 1);
+    TEST_ASSERT(book.active_order_count() == 1 && book.check_invariants());
+}
+
+void assert_moved_target_behavior(OrderBook& target, const BookMoveSnapshot& before) {
+    assert_book_matches(target, before);
+    if (before.output_state == EventOutputState::READY) {
+        TEST_ASSERT(target.ready_for_commands());
+        const auto snapshot = target.create_snapshot();
+        TEST_ASSERT(snapshot.active_orders.size() == before.active_orders);
+        // Existing order index still resolves the resting ID; releasing the
+        // now-empty level must reuse transferred free_slots_ capacity without
+        // allocating, and the reserved event buffer must be inherited intact.
+        const auto cancel = allocation_fault::inject(0, [&] {
+            const auto result = target.process(CancelOrderCommand(
+                CommandSequence(before.sequence.get() + 1), OrderId(4)));
+            TEST_ASSERT(result.applied());
+        });
+        TEST_ASSERT(!cancel.threw && !cancel.hit && cancel.allocations == 0);
+        TEST_ASSERT(target.active_order_count() == before.active_orders - 1);
+        TEST_ASSERT(target.check_invariants());
+    } else if (before.output_state == EventOutputState::PENDING) {
+        TEST_ASSERT(!target.ready_for_commands());
+        bool snapshot_blocked = false;
+        try { (void)target.create_snapshot(); }
+        catch (const std::logic_error&) { snapshot_blocked = true; }
+        TEST_ASSERT(snapshot_blocked);
+        FixedEventBuffer<8> suffix;
+        TEST_ASSERT(target.retry_pending_events(suffix));
+        TEST_ASSERT(suffix.size() == before.pending);
+        TEST_ASSERT(target.ready_for_commands() && target.pending_event_count() == 0);
+        TEST_ASSERT(target.engine_events().empty() && target.check_invariants());
+    } else {
+        TEST_ASSERT(before.output_state == EventOutputState::FAILED);
+        assert_failed_and_blocked(target, before.sequence.get() + 1);
+        TEST_ASSERT(target.engine_events() == before.events);
+        TEST_ASSERT(target.pending_event_count() == before.pending);
+    }
+}
+
+template <typename Configure>
+void test_book_move_exception_safety_scenario(
+    const char* label, EventOutputState expected_state, Configure&& configure) {
+    bool completed = false;
+    for (size_t budget = 0; budget < 64; ++budget) {
+        OrderBook source(8, true, {}, 2);
+        configure(source);
+        const BookMoveSnapshot before = snapshot_book(source);
+        TEST_ASSERT(before.output_state == expected_state);
+        std::optional<OrderBook> target;
+        allocation_fault::Observation observed{};
+        allocation_fault::ResourceCounts resource_counts{};
+        {
+            allocation_fault::ResourceScope resources;
+            observed = allocation_fault::inject(budget, [&] {
+                target.emplace(std::move(source));
+            });
+            if (observed.hit) resource_counts = resources.counts;
+        }
+        if (observed.hit) {
+            TEST_ASSERT(observed.threw && observed.allocations == budget + 1);
+            TEST_ASSERT(!target.has_value());
+            TEST_ASSERT(resource_counts.allocated == resource_counts.released);
+            assert_book_matches(source, before);
+            // A failed staged move leaves the original fully usable and retryable.
+            std::optional<OrderBook> retry;
+            retry.emplace(std::move(source));
+            assert_moved_target_behavior(*retry, before);
+            assert_moved_from_contract(source);
+            continue;
+        }
+        TEST_ASSERT(!observed.threw && observed.allocations == budget);
+        TEST_ASSERT(target.has_value());
+        assert_moved_target_behavior(*target, before);
+        assert_moved_from_contract(source);
+        target.reset();
+        std::cout << "book_move " << label << " staging_failpoints=" << budget
+                  << " raw=" << observed.counts.raw
+                  << " proxy=" << observed.counts.metadata << '\n';
+        completed = true;
+        break;
+    }
+    TEST_ASSERT(completed);
+}
+
+void test_book_move_exception_safety() {
+    test_book_move_exception_safety_scenario("ready", EventOutputState::READY, [] (OrderBook& book) {
+        build_ready_move_source(book);
+    });
+    test_book_move_exception_safety_scenario("pending", EventOutputState::PENDING, [] (OrderBook& book) {
+        build_pending_move_source(book);
+    });
+    test_book_move_exception_safety_scenario("failed", EventOutputState::FAILED, [] (OrderBook& book) {
+        build_failed_move_source(book);
+    });
+
+    // Full successful move resource balance with source and target in one scope.
+    allocation_fault::ResourceCounts totals;
+    {
+        allocation_fault::ResourceScope resources;
+        {
+            OrderBook source(8, true, {}, 2);
+            build_ready_move_source(source);
+            const BookMoveSnapshot before = snapshot_book(source);
+            OrderBook moved(std::move(source));
+            assert_book_matches(moved, before);
+            assert_moved_from_contract(source);
+            // Re-moving a moved-from book is defined and keeps both sides coherent.
+            OrderBook empty_moved(std::move(source));
+            TEST_ASSERT(empty_moved.event_output_state() == EventOutputState::FAILED);
+            TEST_ASSERT(empty_moved.capacity() == 0 && empty_moved.active_order_count() == 0);
+            TEST_ASSERT(empty_moved.pending_event_count() == 0);
+            TEST_ASSERT(empty_moved.check_invariants());
+            assert_moved_from_contract(source);
+        }
+        totals = resources.counts;
+    }
+    TEST_ASSERT(totals.allocated == totals.released);
+    std::cout << "book_move resource_balance=" << totals.allocated << '/'
+              << totals.released << " moved-from coherent\n";
+}
+
+template <typename Compare>
+void test_store_move_construction(const char* label) {
+    using Store = PriceLevelStore<Compare>;
+    bool completed = false;
+    for (size_t budget = 0; budget < 32; ++budget) {
+        LimitLevelPool pool(4);
+        Store source(pool);
+        LimitLevel* low = source.get_or_create(100).first;
+        LimitLevel* high = source.get_or_create(200).first;
+        TEST_ASSERT(low && high && pool.available() == 2);
+        std::optional<Store> target;
+        allocation_fault::Observation observed{};
+        allocation_fault::ResourceCounts resource_counts{};
+        {
+            allocation_fault::ResourceScope resources;
+            observed = allocation_fault::inject(budget, [&] {
+                target.emplace(std::move(source));
+            });
+            if (observed.hit) resource_counts = resources.counts;
+        }
+        if (observed.hit) {
+            TEST_ASSERT(observed.threw && observed.allocations == budget + 1);
+            TEST_ASSERT(!target.has_value());
+            TEST_ASSERT(resource_counts.allocated == resource_counts.released);
+            TEST_ASSERT(source.size() == 2 && source.find(100) == low &&
+                        source.find(200) == high && pool.available() == 2);
+            Store retry(std::move(source));
+            TEST_ASSERT(source.empty());
+            TEST_ASSERT(retry.size() == 2 && retry.find(100) == low &&
+                        retry.find(200) == high && pool.available() == 2);
+            TEST_ASSERT(retry.erase(100) == 1 && retry.erase(200) == 1);
+            TEST_ASSERT(pool.available() == 4 && retry.empty());
+            continue;
+        }
+        TEST_ASSERT(!observed.threw && observed.allocations == budget);
+        TEST_ASSERT(target.has_value());
+        TEST_ASSERT(source.empty());
+        TEST_ASSERT(target->size() == 2 && target->find(100) == low &&
+                    target->find(200) == high && pool.available() == 2);
+        TEST_ASSERT(target->erase(100) == 1 && target->erase(200) == 1);
+        TEST_ASSERT(pool.available() == 4 && target->empty());
+        std::cout << "store_move " << label << " staging_failpoints=" << budget
+                  << " raw=" << observed.counts.raw
+                  << " proxy=" << observed.counts.metadata << '\n';
+        completed = true;
+        break;
+    }
+    TEST_ASSERT(completed);
+}
+
+void test_replay_commands_exception_propagation_and_return_move() {
+    const std::vector<Command> commands{
+        order(1, Side::SELL, 1'000'000, 2),
+        order(2, Side::BUY, 1'000'000, 1),
+        order(3, Side::BUY, 990'000, 3),
+        CancelOrderCommand(CommandSequence(4), OrderId(3))
+    };
+    const OrderBook baseline = ReplayEngine::replay_commands(commands);
+    const auto baseline_state = baseline.capture_state();
+    const auto baseline_events = baseline.engine_events();
+    bool completed = false;
+    size_t hits = 0;
+    for (size_t budget = 0; budget < 128; ++budget) {
+        std::optional<OrderBook> produced;
+        allocation_fault::Observation observed{};
+        allocation_fault::ResourceCounts resource_counts{};
+        {
+            allocation_fault::ResourceScope resources;
+            observed = allocation_fault::inject(budget, [&] {
+                produced.emplace(ReplayEngine::replay_commands(commands));
+            });
+            if (observed.hit) resource_counts = resources.counts;
+        }
+        if (observed.hit) {
+            ++hits;
+            TEST_ASSERT(observed.threw && observed.allocations == budget + 1);
+            TEST_ASSERT(!produced.has_value());
+            TEST_ASSERT(resource_counts.allocated == resource_counts.released);
+            continue;
+        }
+        TEST_ASSERT(!observed.threw && observed.allocations == budget);
+        TEST_ASSERT(produced.has_value());
+        TEST_ASSERT(produced->capture_state() == baseline_state);
+        TEST_ASSERT(produced->engine_events() == baseline_events);
+        TEST_ASSERT(produced->check_invariants() && produced->ready_for_commands());
+        std::cout << "replay_commands staging_failpoints=" << budget
+                  << " rollback=" << hits << " returned_state_preserved\n";
+        completed = true;
+        break;
+    }
+    TEST_ASSERT(completed && hits != 0);
+}
+
 void test_consumer_checkpoint_allocation_failures_are_transactional() {
     MarketDataGateway source(3);
     TEST_ASSERT(source.on_message(consumer_add(0, 30, 11, 110, 8, Side::SELL)));
@@ -1226,6 +1609,13 @@ int main(int argc, char** argv) {
         if (argc == 2 && std::string(argv[1]) == "--checkpoint-vector-only") {
             test_checkpoint_book_vector_failure(); return 0;
         }
+        if (argc == 2 && std::string(argv[1]) == "--book-move-only") {
+            test_book_move_exception_safety();
+            test_store_move_construction<std::less<int64_t>>("less");
+            test_store_move_construction<std::greater<int64_t>>("greater");
+            test_replay_commands_exception_propagation_and_return_move();
+            return 0;
+        }
         if (argc == 2 && std::string(argv[1]) == "--feed-consumer-only") {
             test_feed_encoder_success_uses_only_fixed_storage();
             test_consumer_add_allocation_failures_roll_back();
@@ -1255,6 +1645,10 @@ int main(int argc, char** argv) {
         test_consumer_gateway_allocation_exceptions_fail_closed();
         test_hash_failure_boundaries();
         test_checkpoint_book_vector_failure();
+        test_book_move_exception_safety();
+        test_store_move_construction<std::less<int64_t>>("less");
+        test_store_move_construction<std::greater<int64_t>>("greater");
+        test_replay_commands_exception_propagation_and_return_move();
         test_consumer_checkpoint_allocation_failures_are_transactional();
         test_engine_aborts_uncommitted_journal_after_internal_allocation_failure();
         test_manager_new_symbol_failures_are_transactional(false);

@@ -85,11 +85,16 @@ private:
     }
 
     // Moving during a command/callback would invalidate the owner's live stack.
-    // Check before the first member is moved; idle READY/PENDING/FAILED books
-    // can transfer their state, including an unfinished output batch.
+    // Check before the first member is staged or moved; idle READY/PENDING/FAILED
+    // books can transfer their state, including an unfinished output batch.
     static OrderBook& checked_move_source(OrderBook& other) noexcept {
         if (other.processing_) std::terminate();
         return other;
+    }
+
+    static ObjectPool<Order>::EmptyForMove stage_order_pool(OrderBook& other) noexcept {
+        (void)checked_move_source(other);
+        return {};
     }
 
     class ProcessingScope {
@@ -138,14 +143,21 @@ public:
     OrderBook(const OrderBook&) = delete;
     OrderBook& operator=(const OrderBook&) = delete;
 
-    OrderBook(OrderBook&& other) noexcept
-        : order_pool_(std::move(checked_move_source(other).order_pool_)),
-          level_pool_(std::move(other.level_pool_)),
-          bids_(std::move(other.bids_)),
-          asks_(std::move(other.asks_)),
-          order_index_(std::move(other.order_index_)),
-          price_ladder_(std::move(other.price_ladder_)),
-          event_log_(std::move(other.event_log_)),
+    // Two-phase move: every potentially allocating staging construction happens
+    // first and leaves the source untouched if it throws. Ownership is then
+    // committed only by noexcept swaps. A source moved from successfully becomes
+    // an empty FAILED book: capacity/active/pending are 0, invariants hold, and
+    // commands/snapshots remain blocked while destruction and read diagnostics
+    // stay safe. Moving during processing is rejected before any staging.
+    OrderBook(OrderBook&& other)
+        : order_pool_(stage_order_pool(other)),
+          level_pool_(size_t{0}),
+          bids_(level_pool_),
+          asks_(level_pool_),
+          order_index_(FixedOrderIndex::EmptyForMove{}),
+          price_ladder_(PriceLadder::EmptyForMove{other.price_ladder_.config()}),
+          event_log_(std::make_move_iterator(std::vector<EngineEvent>::iterator{}),
+                     std::make_move_iterator(std::vector<EngineEvent>::iterator{})),
           event_capture_limit_(other.event_capture_limit_),
           command_event_limit_(other.command_event_limit_),
           next_delivery_cursor_(other.next_delivery_cursor_),
@@ -163,14 +175,43 @@ public:
           cached_ask_price_(other.cached_ask_price_),
           peak_active_orders_(other.peak_active_orders_),
           peak_active_levels_(other.peak_active_levels_) {
-        bids_.rebind_pool(level_pool_);
-        asks_.rebind_pool(level_pool_);
+        static_assert(noexcept(std::declval<ObjectPool<Order>&>().swap_with(
+                          std::declval<ObjectPool<Order>&>())));
+        static_assert(noexcept(std::declval<LimitLevelPool&>().swap_with(
+                          std::declval<LimitLevelPool&>())));
+        static_assert(noexcept(std::declval<decltype(bids_)&>().swap_levels(
+                          std::declval<decltype(bids_)&>())));
+        static_assert(noexcept(std::declval<decltype(asks_)&>().swap_levels(
+                          std::declval<decltype(asks_)&>())));
+        static_assert(noexcept(std::declval<FixedOrderIndex&>().swap_with(
+                          std::declval<FixedOrderIndex&>())));
+        static_assert(noexcept(std::declval<PriceLadder&>().swap_with(
+                          std::declval<PriceLadder&>())));
+        static_assert(noexcept(std::declval<std::vector<EngineEvent>&>().swap(
+                          std::declval<std::vector<EngineEvent>&>())));
+        order_pool_.swap_with(other.order_pool_);
+        level_pool_.swap_with(other.level_pool_);
+        bids_.swap_levels(other.bids_);
+        asks_.swap_levels(other.asks_);
+        order_index_.swap_with(other.order_index_);
+        price_ladder_.swap_with(other.price_ladder_);
+        event_log_.swap(other.event_log_);
+
         other.cached_bid_level_ = nullptr;
         other.cached_ask_level_ = nullptr;
-        other.event_log_.clear();
+        other.cached_bid_price_ = 0;
+        other.cached_ask_price_ = 0;
+        other.event_capture_limit_ = 0;
+        other.command_event_limit_ = 0;
         other.next_delivery_cursor_ = 0;
+        other.command_event_capture_complete_ = true;
         other.command_batch_mode_ = false;
         other.event_output_state_ = EventOutputState::FAILED;
+        other.last_applied_command_sequence_ = CommandSequence(0);
+        other.current_command_sequence_ = CommandSequence(0);
+        other.next_event_index_ = 0;
+        other.peak_active_orders_ = 0;
+        other.peak_active_levels_ = 0;
     }
 
     OrderBook& operator=(OrderBook&&) = delete;

@@ -383,12 +383,77 @@ void test_move_preserves_pending_batch_and_delivery_cursor() {
     TEST_ASSERT(moved.capture_state() == state_before);
     TEST_ASSERT(moved.event_log_capacity() == buffer_capacity);
     assert_snapshot_blocked(moved);
+    TEST_ASSERT(original.event_output_state() == EventOutputState::FAILED);
+    TEST_ASSERT(!original.ready_for_commands() && original.active_order_count() == 0);
+    TEST_ASSERT(original.capacity() == 0 && original.pending_event_count() == 0);
+    TEST_ASSERT(original.engine_events().empty() && !original.best_bid() && !original.best_ask());
+    TEST_ASSERT(original.check_invariants() &&
+                PriceLadder::valid_config(original.price_ladder_config()));
+    const auto source_state = original.capture_state();
+    TEST_ASSERT(source_state.active_order_count == 0 && source_state.bid_levels.empty() &&
+                source_state.ask_levels.empty() && !source_state.best_bid && !source_state.best_ask);
+    assert_snapshot_blocked(original);
+    assert_command_blocked(original.process(sweep_command()));
+    CountingSink no_delivery;
+    TEST_ASSERT(!original.retry_pending_events(no_delivery) && no_delivery.calls == 0);
     VectorEventSink suffix;
     TEST_ASSERT(moved.retry_pending_events(suffix));
     auto delivered = prefix.accepted;
     delivered.insert(delivered.end(), suffix.events().begin(), suffix.events().end());
     TEST_ASSERT(delivered == expected);
     TEST_ASSERT(moved.ready_for_commands() && moved.check_invariants());
+}
+
+void test_move_preserves_failed_state_without_recovery() {
+    OrderBook original(4);
+    ThrowingSink throwing{true};
+    bool propagated = false;
+    try {
+        (void)original.process(NewOrderCommand(CommandSequence(1), OrderId(1), Side::BUY,
+            from_double(100), Quantity(2)), throwing);
+    } catch (const std::runtime_error&) {
+        propagated = true;
+    }
+    TEST_ASSERT(propagated && throwing.accepted.size() == 1);
+    TEST_ASSERT(original.event_output_state() == EventOutputState::FAILED);
+    TEST_ASSERT(!original.ready_for_commands());
+    const auto state_before = original.capture_state();
+    const auto events_before = original.engine_events();
+    const size_t pending_before = original.pending_event_count();
+    const size_t event_capacity_before = original.event_log_capacity();
+    TEST_ASSERT(pending_before == 1 && events_before.size() == 1);
+
+    OrderBook moved(std::move(original));
+    TEST_ASSERT(moved.event_output_state() == EventOutputState::FAILED);
+    TEST_ASSERT(!moved.ready_for_commands());
+    TEST_ASSERT(moved.capture_state() == state_before &&
+                moved.engine_events() == events_before);
+    TEST_ASSERT(moved.pending_event_count() == pending_before);
+    TEST_ASSERT(moved.event_log_capacity() == event_capacity_before);
+    TEST_ASSERT(moved.check_invariants());
+    assert_snapshot_blocked(moved);
+    CountingSink no_delivery;
+    TEST_ASSERT(!moved.retry_pending_events(no_delivery));
+    const Command next = CancelOrderCommand(CommandSequence(2), OrderId(1));
+    assert_command_blocked(moved.process(next));
+    assert_command_blocked(moved.process(next, no_delivery));
+    TEST_ASSERT(no_delivery.calls == 0);
+    TEST_ASSERT(moved.capture_state() == state_before &&
+                moved.engine_events() == events_before &&
+                moved.pending_event_count() == pending_before);
+
+    TEST_ASSERT(original.event_output_state() == EventOutputState::FAILED);
+    TEST_ASSERT(!original.ready_for_commands() && original.capacity() == 0 &&
+                original.active_order_count() == 0 && original.pending_event_count() == 0);
+    TEST_ASSERT(original.check_invariants() &&
+                PriceLadder::valid_config(original.price_ladder_config()));
+    const auto source_state = original.capture_state();
+    TEST_ASSERT(source_state.active_order_count == 0 && source_state.bid_levels.empty() &&
+                source_state.ask_levels.empty() && !source_state.best_bid && !source_state.best_ask);
+    assert_snapshot_blocked(original);
+    CountingSink source_sink;
+    assert_command_blocked(original.process(next));
+    TEST_ASSERT(!original.retry_pending_events(source_sink) && source_sink.calls == 0);
 }
 
 void test_sink_exceptions_fail_closed_without_ambiguous_retries() {
@@ -586,6 +651,7 @@ int main() {
         test_pending_suffix_retries_are_ordered_and_block_both_inputs();
         test_zero_capacity_sink_retains_the_entire_batch();
         test_move_preserves_pending_batch_and_delivery_cursor();
+        test_move_preserves_failed_state_without_recovery();
         test_sink_exceptions_fail_closed_without_ambiguous_retries();
         test_exception_while_retrying_pending_batch_is_terminal();
         test_sink_reentrancy_cannot_mutate_or_redeliver_a_batch();

@@ -14,6 +14,7 @@
 // ============================================================================
 
 struct LimitLevel;
+class OrderBook;
 
 struct Order {
     OrderId id;
@@ -94,6 +95,11 @@ private:
         }
     };
     std::unique_ptr<Storage> storage_;
+
+    struct EmptyForMove {};
+    explicit ObjectPool(EmptyForMove) noexcept : storage_() {}
+    void swap_with(ObjectPool& other) noexcept { storage_.swap(other.storage_); }
+    friend class OrderBook;
 
 public:
     explicit ObjectPool(size_t capacity) : storage_(std::make_unique<Storage>(capacity)) {}

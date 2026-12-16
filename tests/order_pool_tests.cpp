@@ -3,6 +3,7 @@
 #include <stdexcept>
 #include <string>
 #include <array>
+#include <limits>
 #include <optional>
 #include <type_traits>
 #include <utility>
@@ -17,6 +18,20 @@ static_assert(!std::is_move_assignable_v<ObjectPool<Order>>);
 static_assert(noexcept(std::declval<ObjectPool<Order>&>().allocate()));
 static_assert(noexcept(std::declval<ObjectPool<Order>&>().deallocate(nullptr)));
 static_assert(std::is_nothrow_destructible_v<ObjectPool<Order>>);
+static_assert(!std::is_copy_constructible_v<LimitLevelPool>);
+static_assert(!std::is_copy_assignable_v<LimitLevelPool>);
+static_assert(!std::is_move_constructible_v<LimitLevelPool>);
+static_assert(!std::is_move_assignable_v<LimitLevelPool>);
+static_assert(!std::is_copy_constructible_v<OrderBook>);
+static_assert(std::is_move_constructible_v<OrderBook>);
+static_assert(!std::is_nothrow_move_constructible_v<OrderBook>);
+static_assert(!std::is_move_assignable_v<OrderBook>);
+static_assert(std::is_move_constructible_v<FixedOrderIndex>);
+static_assert(!std::is_nothrow_move_constructible_v<FixedOrderIndex>);
+static_assert(!std::is_move_assignable_v<FixedOrderIndex>);
+static_assert(std::is_move_constructible_v<PriceLadder>);
+static_assert(!std::is_nothrow_move_constructible_v<PriceLadder>);
+static_assert(!std::is_move_assignable_v<PriceLadder>);
 
 struct ElementConstructionFailure {};
 struct TrackedOrder {
@@ -226,7 +241,34 @@ void test_book_move_then_match_cancel_and_refill() {
     const auto before = original.capture_state();
     OrderBook moved(std::move(original));
     TEST_ASSERT(moved.capture_state() == before && moved.check_invariants());
-    TEST_ASSERT(!original.ready_for_commands() && original.capacity() == 0);
+    TEST_ASSERT(original.event_output_state() == EventOutputState::FAILED &&
+                !original.ready_for_commands() && original.capacity() == 0);
+    TEST_ASSERT(original.active_order_count() == 0 && original.pending_event_count() == 0);
+    TEST_ASSERT(!original.best_bid() && !original.best_ask());
+    TEST_ASSERT(original.bid_level_count() == 0 && original.ask_level_count() == 0);
+    TEST_ASSERT(original.level_pool_capacity() == 0 && original.available_level_slots() == 0);
+    TEST_ASSERT(original.event_log_capacity() == 0 && original.engine_events().empty());
+    TEST_ASSERT(original.last_applied_command_sequence() == CommandSequence(0));
+    TEST_ASSERT(original.check_invariants());
+    TEST_ASSERT(PriceLadder::valid_config(original.price_ladder_config()));
+    const auto source_state = original.capture_state();
+    TEST_ASSERT(source_state.active_order_count == 0 && source_state.bid_levels.empty() &&
+                source_state.ask_levels.empty() && !source_state.best_bid && !source_state.best_ask);
+    bool source_snapshot_blocked = false;
+    try { (void)original.create_snapshot(); }
+    catch (const std::logic_error&) { source_snapshot_blocked = true; }
+    TEST_ASSERT(source_snapshot_blocked);
+    TEST_ASSERT(original.process(CancelOrderCommand(CommandSequence(10), OrderId(999))).status ==
+                ProcessStatus::OUTPUT_BLOCKED);
+    FixedEventBuffer<1> no_sink;
+    TEST_ASSERT(!original.retry_pending_events(no_sink));
+    OrderBook moved_again(std::move(original));
+    TEST_ASSERT(moved_again.event_output_state() == EventOutputState::FAILED &&
+                moved_again.capacity() == 0 && moved_again.active_order_count() == 0 &&
+                moved_again.check_invariants());
+    TEST_ASSERT(original.event_output_state() == EventOutputState::FAILED &&
+                original.capacity() == 0 && original.active_order_count() == 0 &&
+                original.check_invariants());
     TEST_ASSERT(moved.process(NewOrderCommand(CommandSequence(3), OrderId(3), Side::SELL,
         Price(1'000'000), Quantity(1)), sink).applied());
     TEST_ASSERT(moved.check_invariants());
@@ -240,6 +282,89 @@ void test_book_move_then_match_cancel_and_refill() {
     TEST_ASSERT(moved.active_order_count() == 4 && moved.check_invariants());
     TEST_ASSERT(moved.create_snapshot().active_orders.size() == 4);
     std::cout << "Book move passed: match/cancel/refill/snapshot\n";
+}
+
+void test_book_move_preserves_priority_and_outlives_source() {
+    std::optional<OrderBook> survivor;
+    OrderBookState before;
+    {
+        OrderBook source(8);
+        TEST_ASSERT(source.process(NewOrderCommand(CommandSequence(1), OrderId(1), Side::BUY,
+            Price(1'000'000), Quantity(2))).applied());
+        TEST_ASSERT(source.process(NewOrderCommand(CommandSequence(2), OrderId(2), Side::BUY,
+            Price(1'000'000), Quantity(3))).applied());
+        TEST_ASSERT(source.process(NewOrderCommand(CommandSequence(3), OrderId(3), Side::BUY,
+            Price(990'000), Quantity(1))).applied());
+        TEST_ASSERT(source.process(NewOrderCommand(CommandSequence(4), OrderId(4), Side::SELL,
+            Price(1'010'000), Quantity(2))).applied());
+        before = source.capture_state();
+        survivor.emplace(std::move(source));
+        TEST_ASSERT(survivor->capture_state() == before && survivor->check_invariants());
+    }
+    // Source is destroyed here; target owns all pool/level/FIFO/index storage.
+    TEST_ASSERT(survivor->capture_state() == before && survivor->check_invariants());
+    const size_t history_before = survivor->engine_events().size();
+    TEST_ASSERT(history_before == 4);
+    TEST_ASSERT(survivor->process(NewOrderCommand(CommandSequence(5), OrderId(5), Side::SELL,
+        Price(1'000'000), Quantity(3))).applied());
+    const auto& events = survivor->engine_events();
+    TEST_ASSERT(events.size() == history_before + 2);
+    const auto& first = std::get<TradeEvent>(events[history_before]);
+    const auto& second = std::get<TradeEvent>(events[history_before + 1]);
+    TEST_ASSERT(first.passive_order_id == OrderId(1) && first.aggressive_order_id == OrderId(5) &&
+                first.price == Price(1'000'000) && first.quantity == Quantity(2));
+    TEST_ASSERT(second.passive_order_id == OrderId(2) && second.aggressive_order_id == OrderId(5) &&
+                second.price == Price(1'000'000) && second.quantity == Quantity(1));
+    TEST_ASSERT(survivor->active_order_count() == 3 && survivor->check_invariants());
+    TEST_ASSERT(survivor->process(CancelOrderCommand(CommandSequence(6), OrderId(2))).applied());
+    TEST_ASSERT(survivor->active_order_count() == 2 && survivor->check_invariants());
+    size_t sequence = 7;
+    for (uint64_t id = 7; id <= 12; ++id, ++sequence) {
+        TEST_ASSERT(survivor->process(NewOrderCommand(CommandSequence(sequence), OrderId(id),
+            Side::BUY, Price(980'000 - static_cast<int64_t>(id) * 1'000), Quantity(1))).applied());
+    }
+    TEST_ASSERT(survivor->active_order_count() == 8 && survivor->capacity() == 8 &&
+                survivor->check_invariants());
+    TEST_ASSERT(survivor->create_snapshot().active_orders.size() == 8);
+    std::cout << "Book move FIFO/lifetime passed: source destroyed, priority and refill preserved\n";
+}
+
+void test_fixed_index_and_ladder_move_contract() {
+    Order first(OrderId(1), PrioritySequence(1), Side::BUY, Price(1'000'000), Quantity(1));
+    Order second(OrderId(2), PrioritySequence(2), Side::BUY, Price(1'000'000), Quantity(1));
+    FixedOrderIndex index(4);
+    TEST_ASSERT(index.insert(1, &first) && index.insert(2, &second));
+    const size_t index_capacity = index.capacity();
+    FixedOrderIndex moved_index(std::move(index));
+    TEST_ASSERT(moved_index.size() == 2 && moved_index.capacity() == index_capacity &&
+                moved_index.find(1) == &first && moved_index.find(2) == &second);
+    TEST_ASSERT(index.size() == 0 && index.capacity() == 0);
+    TEST_ASSERT(index.find(1) == nullptr);
+    TEST_ASSERT(index.prepare_insert(3).status == FixedOrderIndex::InsertStatus::FULL);
+    TEST_ASSERT(!index.insert(3, &first) && index.erase(1) == false);
+
+    PriceLadderConfig config{1'000'000, 1'100'000, 100};
+    PriceLadder ladder(config);
+    LimitLevel level(Price(1'050'000));
+    ladder.set(1'050'000, &level);
+    const size_t ladder_size = ladder.size();
+    const auto original_config = ladder.config();
+    PriceLadder moved_ladder(std::move(ladder));
+    TEST_ASSERT(moved_ladder.config() == original_config &&
+                moved_ladder.size() == ladder_size &&
+                moved_ladder.find(1'050'000) == &level &&
+                moved_ladder.active_count() == 1);
+    const auto moved_config = ladder.config();
+    TEST_ASSERT(PriceLadder::valid_config(moved_config));
+    TEST_ASSERT(moved_config.min_price == 0 && moved_config.max_price == 0 &&
+                moved_config.tick == 1);
+    TEST_ASSERT(ladder.size() == 1 && ladder.active_count() == 0);
+    TEST_ASSERT(ladder.find(1'050'000) == nullptr && ladder.find(0) == nullptr &&
+                ladder.find(std::numeric_limits<int64_t>::min()) == nullptr &&
+                ladder.find(std::numeric_limits<int64_t>::max()) == nullptr);
+    ladder.set(1'050'000, &level);
+    TEST_ASSERT(ladder.find(1'050'000) == nullptr);
+    std::cout << "Index/ladder move passed: moved-from metadata and range safe\n";
 }
 } // namespace
 
@@ -263,6 +388,8 @@ int main(int argc, char** argv) {
         test_unique_lifetime_when_source_dies_before_target();
         test_repeated_slot_reuse_and_activation();
         test_book_move_then_match_cancel_and_refill();
+        test_book_move_preserves_priority_and_outlives_source();
+        test_fixed_index_and_ladder_move_contract();
         std::cout << "Order pool tests passed\n";
         return 0;
     } catch (const std::exception& error) {

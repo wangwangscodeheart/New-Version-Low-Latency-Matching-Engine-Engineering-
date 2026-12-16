@@ -5,7 +5,10 @@
 #include <cstddef>
 #include <cstdint>
 #include <limits>
+#include <utility>
 #include <vector>
+
+class OrderBook;
 
 // Fixed-capacity open-addressing index for live orders.
 // The table is allocated once and never grows during matching.
@@ -19,6 +22,16 @@ private:
     std::vector<Slot> slots_;
     size_t mask_ = 0;
     size_t size_ = 0;
+
+    struct EmptyForMove {};
+    explicit FixedOrderIndex(EmptyForMove) : slots_(size_t{0}) {}
+
+    void swap_with(FixedOrderIndex& other) noexcept {
+        slots_.swap(other.slots_);
+        std::swap(mask_, other.mask_);
+        std::swap(size_, other.size_);
+    }
+    friend class OrderBook;
 
     static size_t next_power_of_two(size_t value) {
         size_t result = 1;
@@ -50,8 +63,12 @@ public:
 
     FixedOrderIndex(const FixedOrderIndex&) = delete;
     FixedOrderIndex& operator=(const FixedOrderIndex&) = delete;
-    FixedOrderIndex(FixedOrderIndex&&) noexcept = default;
-    FixedOrderIndex& operator=(FixedOrderIndex&&) noexcept = default;
+    // A zero-count staging vector can throw before the source table changes.
+    // The swap is no-throw and resets the moved-from mask/size metadata.
+    FixedOrderIndex(FixedOrderIndex&& other) : slots_(size_t{0}) {
+        swap_with(other);
+    }
+    FixedOrderIndex& operator=(FixedOrderIndex&&) = delete;
 
     Order* find(uint64_t key) const {
         size_t index = static_cast<size_t>(hash_key(key)) & mask_;
