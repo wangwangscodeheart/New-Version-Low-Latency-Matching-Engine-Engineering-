@@ -1,46 +1,79 @@
-# 当前测试体系（V2）
+# 测试体系与最终验证（v2.0.0）
 
-2026-11-24发布后：`bef3124`的新增Linux独立计数工具2/2通过（非sanitizer、cycles25），原Release OFF/ON与ASan+UBSan OFF/ON均43/43，额外完整性五项各5/5，TSan仅子集4/4，普通smoke通过，手动差分跳过。Windows完整采集、Linux正确性小负载、原生sanitizer验证严格分开；七份job日志及检出后checksum结果见[本轮证据](validation/2026-11-24-public-feed-allocations/README.md)。
+本文描述最终版本的测试结构、F4 最终回归结果与验证边界。详细历史批次记录归档于 [docs/archive](archive/README.md)，F3 独立验收证据见 [F3 报告](validation/2026-12-16-f3/F3_REPORT.md)，F4 原始证据（CTest XML、日志、基准）见 [F4 证据](validation/2026-12-16-f4/evidence/)。
 
-2026-11-24：默认构建仍43项；显式`ENABLE_ALLOCATION_PROBE=ON`仅非sanitizer单配置Release增加meter与companion两项。本机全新98步45/45，补Flags元数据口径后最终45/45；默认Release43/43、默认ASan（gzip ON）43/43。meter保留8组并补24个确定性失败/handler组合，collector可复现14个协议夹具，四种不适当配置明确拒绝。独立工具不纳入普通ASan验证、不混入延迟基准；实际3进程计数和后续新Linux job结果按提交区分，见[本轮范围](PUBLIC_FEED_ALLOCATIONS.md)。
+## 1. CTest 测试组成（默认 44 项）
 
-第六批发布后：`6183893`真实Linux矩阵已完成，Release OFF/ON与ASan+UBSan OFF/ON四种模式均43/43，额外完整性五项各5/5；ON七组gzip正向测试实际执行，OFF不冒充正向覆盖。TSan仍仅异步子集4/4，Benchmark smoke成功，手动10M差分跳过。源码提交与后续纯文档归档分开，系统zlib不含本项目sanitizer插桩，见[验证记录](VALIDATION.md)。
+- **核心撮合与规则**：`matching_engine_unit`（含 FIFO、部分/跨档成交、撤单、价格时间优先、不变量、Replay、盘口规则、价格层回退/极值/非法配置、**PriceLadder 花括号构造回归**、高频撤单复用、容量指标等）、`matching_engine_properties`、`matching_engine_order_types`（IOC/Post Only）。
+- **Reference Differential**：`matching_engine_differential`，默认 25 个固定种子 × 4,000 命令，`enum_boundary_v2` 注入非法枚举边界；逐命令比较业务状态、事件、FIFO、不变量，每 25 步及最终状态比对完整盘口；支持 `--seeds/--commands/--seed-base`。
+- **对象池/索引/移动/异常安全**：`matching_engine_order_pool`（ObjectPool 槽位、重复/外来归还、移动存活槽位转移、OrderBook 移动后成交/撤单/补满、FixedOrderIndex/PriceLadder moved-from 契约）、`matching_engine_allocation_failure`（新价格节点/事件批次/Journal 等定点 `bad_alloc`、清理与 FAILED 状态、`--book-move-only` 两阶段移动故障扫描）、`matching_engine_price_ladder_oom`（`--price-ladder-validation-only` 极值/非法配置）、`matching_engine_native_allocation`、`matching_engine_capacity_metrics`。
+- **事件与输出契约**：`matching_engine_event_system`、`matching_engine_event_delivery`、`matching_engine_risk_engine`、`matching_engine_strategy`、`matching_engine_monitor`。
+- **Journal / Replay / Snapshot**：`matching_engine_journal_replay`、`matching_engine_command_journal`、`matching_engine_async_journal`、`matching_engine_async_logger`、`matching_engine_snapshot`、`matching_engine_market_snapshot`、`matching_engine_market_manager`。
+- **模拟公开行情 / 独立本地簿**：`matching_engine_public_feed`、`matching_engine_committed_handoff`、`matching_engine_feed_encoder`、`matching_engine_feed_gateway`、`matching_engine_public_feed_benchmark`（合成公开消息数/字节/队列高水位/逐批状态与生命周期）。
+- **行情数据与合成数据**：`matching_engine_market_data`、`matching_engine_market_data_generator`。
+- **ITCH 离线合成模块**：`matching_engine_itch_binary_reader`、`matching_engine_itch50_decoder`、`matching_engine_market_data_book_native`、`matching_engine_itch_book_rebuilder`、`matching_engine_itch50_metadata_decoder`、`matching_engine_itch_metadata_session`、`matching_engine_itch_trade_ledger`、`matching_engine_itch_session_validation`、`matching_engine_itch_report_session`、`matching_engine_itch_inspect` / `_help`、`matching_engine_sha256`、`matching_engine_streaming_gzip`（ON 验证正向解压/CRC/ISIZE，OFF 仅验证禁用拒绝，不冒充正向覆盖）、`matching_engine_itch_verified_input`。
+- **集成**：`matching_engine_demo_integration`、`matching_engine_v2_demo_integration`。
 
-2026-11-23第六批：仅改八份旧测试夹具与CI，新增原子预留/登记清理辅助类，CTest仍43项。本机三配置在不分离每配置TEMP时并行复验均43/43；八程序`/W4 /WX`通过；三配置×八程序×两份共48个独立进程共享同一个专用临时根，全部exit0且无夹具残留。首次直接启动ASan因未进入MSVC环境有16个进程报缺DLL（未执行测试）；原输出保留，修正启动环境后48/48，不改源码规避。该证据不是并行撮合或性能测试。`05f003b`实际Linux默认OFF已取得43/43、ASan+UBSan43/43、TSan子集4/4；新增ON/OFF矩阵按后续提交分别记录，见[第六批](M3_CI_AND_TEST_ISOLATION.md)。
+`ENABLE_ALLOCATION_PROBE=ON` 为独立非 sanitizer Release 配置，额外构建/注册 `matching_engine_allocation_meter` 与 `matching_engine_public_feed_allocations` 两项（默认构建不链接探针、不混入延迟基准）。
 
-2026-11-23第五批：新增SHA、可选gzip和单遍输入协调器三个CTest，保留原40项并扩展CLI测试。最终默认无zlib Release、启用zlib Release、启用zlib ASan均43/43；新三个测试及CLI以`/W4 /WX`独立编译执行通过（gzip相关分别ON/OFF）。默认构建只执行禁用拒绝测试，不能冒称CRC测试通过。覆盖原始hash域、独立向量、拼接/可选头/截断/CRC/ISIZE、限额、晚到IO/吞异常重入、预先消费前缀不能冒充fresh、输出失败；七种实际CLI退出已验证，输入全为自造。两次并行配置复验中旧固定临时文件冲突的失败原始输出保留；最终为各配置隔离TEMP/TMP后结果。zlib C静态库未插桩，两项new/delete替换程序原有限制保留，其余41项无该替换；没有真实文件、新Linux/UBSan/TSan或性能验收，见[第五批说明](M3_ITCH_INPUT_INTEGRITY.md)。
+## 2. F4 最终验证矩阵（源码提交 `c6bd742`）
 
-2026-11-22第四批：新增报告ledger、日期/时间、严格会话、离线入口四个测试程序及CLI help，最终MSVC Release/ASan均40/40。原35项继续保留；默认兼容与显式检查分开验证，CLI默认严格关联/日内域/六阶段且要求本地使用声明。新时间5组、ledger6组、关联7组、CLI2组覆盖时间/身份/不可逆B、界限/溢出、分片、权限声明前置、gzip拒绝及输出write/flush/异常；中文合成路径实际exe验证通过。独立程序现25组扫描56次失败，含报告节点失败不扣量及合法B无分配；两个替换new/delete的程序ASan限制保留，其余38个CTest不带替换。无真实源/新Linux/性能验收，见[第四批说明](M3_ITCH_REPORT_VALIDATION.md)。
+Windows / MSVC 19.44.35228.0 / CMake 4.4.2 / Ninja，干净构建目录：
 
-2026-11-22第三批：新增`matching_engine_itch50_metadata_decoder`和`matching_engine_itch_metadata_session`，最终MSVC Release/ASan均35/35。新decoder四组、元数据会话七组合成测试覆盖22种历史类型混合流、K/V/W特殊路由、h按场所保存、零/全宽值、MPID容量与未知/非法消息失效；更新原核心测试，不删除先前订单生命周期测试。定向L节点失败/已有MPID无分配更新通过；当前独立故障程序共24组扫描55次注入，R构造含新增map后其分配点随STL实现变化，不沿用上轮53次作为当前计数。两项带new/delete替换程序的ASan局限保留，其他33个CTest不带替换。没有真实行情或新Linux/性能证据，见[第三批范围](M3_ITCH_METADATA.md)与[验证记录](VALIDATION.md)。
+| 配置 | 结果 | 证据 |
+|---|---|---|
+| Debug gzip OFF 全量 | **44/44 passed** | `evidence/ctest/debug-off-ctest.xml` |
+| Debug gzip ON 全量（本地 zlib） | **44/44 passed** | `evidence/ctest/debug-on-ctest.xml` |
+| Release gzip OFF 全量 | **44/44 passed** | `evidence/ctest/release-off-ctest.xml` |
+| Release gzip ON 全量（本地 zlib） | **44/44 passed** | `evidence/ctest/release-on-ctest.xml` |
+| ASan gzip OFF 全量（RelWithDebInfo + ASan） | **44/44 passed** | `evidence/ctest/asan-ctest.xml` |
+| Release NRVO-off 全量（`/Zc:nrvo-`） | **44/44 passed** | `evidence/ctest/nrvo-off-ctest.xml` |
+| Allocation Instrumentation（`ENABLE_ALLOCATION_PROBE=ON`） | **2/2 passed** | `evidence/ctest/alloc-probe-ctest.xml` |
+| Benchmark Smoke（`BENCHMARK_SMOKE=ON`，V2） | **退出 0** | `evidence/logs/bench-smoke-run.log` |
 
-2026-11-22：M3第二批新增原生簿、ITCH重建、独立分配故障三个CTest；MSVC Release/ASan最终均33/33，三份新增测试均以`/W4 /WX`独立编译运行通过。合成数据覆盖跨品种目录/引用、A/F/E/C/X/D/U、MPID、H状态、零量Cross、结束/失效；故障程序23组扫描捕获53次bad_alloc并检查回滚/STALE。当前共有两个带new/delete替换的独立故障程序，其ASan分配族覆盖局限须保留，其他31个CTest不带这些替换。没有本批Linux/UBSan/TSan、真实行情或性能结论，见[第二批范围](M3_NATIVE_REBUILD.md)和[验证记录](VALIDATION.md)。下面30/28项均为历史批次。
+针对 Phase A/B 修改的专项结果：
 
-2026-11-21：M3首批新增`matching_engine_itch_binary_reader`和`matching_engine_itch50_decoder`，最终MSVC Release/ASan均30/30；另以`/W4 /WX`独立重编译并运行两项新测试通过。覆盖13种typed消息、9种长度识别、精确短缓冲区、逐切点/逐字节、流EOF/异常和重入失效；所有字节为自造。没有真实ITCH回放、原生簿应用、Linux/UBSan/TSan新结果或性能结论，见[M3范围](M3_NASDAQ_ITCH.md)和[本轮验证](VALIDATION.md)。下面28项为11月20日历史批次，不覆盖本批新增代码。
+- **OrderBook Move / PriceLadder / ObjectPool / Allocation Failure**：`--book-move-only` 再次确认 Release book_move ready/pending/failed 各 3 个 staging 失败点、resource_balance=35/35、store_move=1、replay_commands=17 回滚；NRVO-off replay 20 回滚（相对普通 Release 多 3 次移动 staging 分配，证明真实移动路径）；Debug（11 点/116-116）；PriceLadder moved-from 单槽配置/极值边界与新增花括号构造测试通过。
+- **B3 模拟行情与恢复能力**：仍由全量矩阵覆盖（Journal 接受后公开投影、独立本地簿一致性、缺口/STALE 边界、Snapshot 恢复、Replay 确定性、ITCH 合成输入解析/完整性校验）；全部为合成数据，不冒充真实 Nasdaq 数据验收。
+- **F4 差分回归**：最终 Release 执行 `--seeds 100 --commands 10000 --seed-base 0xD1FF0000` = **1,000,000 命令**，退出 0（`evidence/logs/differential-1m.log`）。这是 F4 新运行结果；F3 的 **10,000,000 命令**差分验收（100×100,000，同 seed_base，源码 `b8cc638`）作为历史验收保留在 [F3 报告](validation/2026-12-16-f3/F3_REPORT.md)，不冒充 F4 新运行。
+- **不机械重复**：F3 已完成的完整 10M 压力、V2 完整多进程基线、历史历史批次证据不重复刷取或改写；F4 仅验证本轮两项修改的必要回归、官方最终基准与 CI 全矩阵。
 
-后续合成公开行情Benchmark增量的本机Release/ASan均28/28通过；新增`matching_engine_public_feed_benchmark`测试混合成交/挂撤负载、公开消息数/字节/队列高水位、逐批可见状态、采样/批量checksum一致性及生命周期/溢出参数，不断言机器相关耗时阈值。源码`src/`未改；新目标尚未取得Linux runner复验，不能把下面`b889136`的27项CI证据扩大成28项，见[本轮验证](VALIDATION.md)。
+## 3. 平台与 Sanitizer 真实覆盖
 
-2026-11-20补充：`b889136`已在真实GitHub runner通过Linux Release 27/27、ASan+UBSan 27/27、异步组件TSan子集4/4及benchmark smoke，手动差分压力任务未触发，见[VALIDATION](VALIDATION.md)。下文“本机未执行Linux”保留为此前Windows本机/历史口径，不表示没有这次runner证据；不据此宣称多线程撮合、故障重同步或新公开链路性能已验收。
+- **Windows 本机（F4）**：MSVC Debug/Release × gzip OFF/ON 全量 44/44；MSVC ASan gzip OFF 全量 44/44；MSVC 不支持 UBSan/TSan，因此 Windows 未执行 UBSan/TSan；NRVO-off 44/44 为独立额外专项。
+- **GitHub Actions Linux（源码提交 `c6bd742`，run [49797447441](https://github.com/wangwangscodeheart/New-Version-Low-Latency-Matching-Engine-Engineering-/actions/runs/49797447441)）**：
+  - Release gzip OFF / ON：全量成功；
+  - ASan + UBSan gzip OFF / ON：全量成功（Debug，`detect_leaks=1`，UBSan `halt_on_error`，ON 使用系统 zlib）；
+  - TSan：仅异步组件专项 `matching_engine_(async_logger|async_journal|command_journal|monitor)` 成功；**不是完整引擎并发/多线程撮合验证**；
+  - Benchmark Smoke：成功（缩小工作负载，不作为正式性能）；
+  - Allocation Instrumentation：2/2 成功（非 sanitizer Release，仅独立计数工具）；
+  - `differential-stress` 100×100,000 任务仅 `workflow_dispatch` 手动触发，push 事件 skipped；本轮未冒充其 CI 通过，本地 F3 已通过同规模 10M。
+- **已知覆盖边界**：`matching_engine_allocation_failure` 与 `matching_engine_native_allocation` 等独立程序替换全局 `new/delete` 做故障注入，该替换对 ASan 分配族诊断有固有限制（其余测试不带替换）；MSVC Debug `_ITERATOR_DEBUG_LEVEL=2` STL 容器内部代理分配 OOM 可能终止进程，属已接受平台限制。
 
-2026-11-19最新验证为M2公开行情闭环：新增encoder、committed_handoff、public_feed三个CTest，最终MSVC Release/ASan均27/27，额外100万命令差分通过；消费者分配扫描50次失败注入通过，见[M2记录](M2_PUBLIC_FEED.md)及[原始证据](validation/2026-11-19-m2-public-feed/)。独立allocation_failure程序带new/delete替换的ASan限制继续保留，其余26个程序不受该替换影响。下文24/24是11月18日历史口径。
+## 4. 运行命令
 
-- Public Feed：手写大端黄金、137字节帧串的138个切点、非法输出、提交后完整批次、多品种投影、公开引用、部分/全部成交/IOC/Post-Only/撤单、队列满及消费异常失效。
-- Consumer Allocation：两侧新/已有档位Add回滚、sequence observe/apply异常后STALE、检查点全部分配点的事务恢复；不声称已穷尽Publisher及全系统分配故障。
+```bash
+cmake -S . -B build/release -G Ninja -DCMAKE_BUILD_TYPE=Release
+cmake --build build/release
+ctest --test-dir build/release --output-on-failure
+```
 
-2026-11-18最新验证补Audit冷路径导出错误报告，Journal/Audit/Replay target由5组增至10组；MSVC Release/ASan仍各24/24通过，enum_boundary_v2生成器100万命令差分通过，详见[M1第十批与原始记录](M1_BATCH_10.md)。前批Logger、快照、池和风险回归保留。[第五批](M1_BATCH_05.md)引入的独立分配故障程序含new/delete替换，ASan分配族诊断覆盖有限；其余23个程序不受替换影响。历史结果保留原口径；Linux/UBSan/TSan本机未执行。
+完整 ASan（MSVC 用 `-DENABLE_ASAN=ON`；Linux GCC/Clang 可同时 `-DENABLE_UBSAN=ON`）：
 
-- Unit 与属性测试：交易规则、FIFO、撮合、撤单、容量和不变量。
-- Reference Differential：默认25个固定种子×4,000条命令，enum_boundary_v2从原GTC分段中取部分输入注入非法Side/TIF；逐命令比较状态、事件、不变量，每25步及最终比较完整盘口。旧80%/10%/10%为此前未注入非法枚举的分布口径。
-- Recovery：Journal、单品种磁盘 Snapshot、多品种一致性 Snapshot、损坏拒绝和增量 Replay。
-- Snapshot Generation：同代拒绝、legacy最后路径碰撞、占位独占、manifest提交前失败保留旧代、失败代不复用；不等于强杀/断电验收。
-- Infrastructure：事件订阅、异步 Journal/Logger、Monitor、风控、Feed Decoder、Sequence Gap、Trade 扣减和行情检查点。
-- Logger Failure：门控短写/抛异常、flush/header失败、精确满队列、借用流/关闭职责、生产者复制bad_alloc、Monitor错误状态；不等于真实磁盘满或并发stop验收。
-- Audit Export：原生命周期CSV黄金输出，12种写入/4种flush错误、open错误、重新导出及后续撤单；实际close失败未注入，不等于原子保存或持久化验收。
-- Risk Boundaries：精确整数bps/仓位区间、MIN绝对值与敞口重算、同侧跨档累计量、状态失效及可信来源完整重绑。
-- Allocation Failure：新价格节点定点bad_alloc、池/索引清理、部分成交保留与FAILED、Journal abort，以及预留事件批次/续送不分配。
-- Order Pool：重复/跨池/非槽位归还、容量与LIFO、不可拷贝、带活动槽位移动，以及Book移动后成交/撤单/补满容量。
-- CI 配置：Linux Release、ASan+UBSan、TSan 子集及 benchmark smoke；只有实际 runner 结果才算 CI 证据。
+```bash
+cmake -S . -B build/asan -G Ninja -DCMAKE_BUILD_TYPE=Debug -DENABLE_ASAN=ON -DENABLE_UBSAN=ON
+cmake --build build/asan
+ctest --test-dir build/asan --output-on-failure
+```
 
-2026-08-07 已实际运行 MSVC ASan RelWithDebInfo 全量测试并通过 20/20。Linux Release、UBSan 与 TSan 因本机没有 Linux 发行版或容器工具而未执行，详见 [`VALIDATION.md`](VALIDATION.md)。
+长差分压力（手动）：
 
-本地基线以根 README 中最近一次明确记录为准，不沿用 V1 历史文档中的 4/4 结果。
+```bash
+./build/release/matching_engine_differential_tests --seeds 100 --commands 100000 --seed-base 0xD1FF0000
+```
+
+## 5. 证据索引
+
+- F4：`docs/validation/2026-12-16-f4/evidence/ctest/`（7 份 JUnit XML）、`evidence/logs/`（环境、源码指纹、专项日志、CI 状态、benchmark smoke、差分）、`evidence/perf/`（正式核心基准 5 进程原始输出与汇总）、`FINAL_ACCEPTANCE_SUMMARY.json`。
+- F3：`docs/validation/2026-12-16-f3/`（完整报告、摘要、CTest 证据、性能原始数据、F3 诊断副本历史记录）。
+- 历史：`docs/archive/README.md` 与 `docs/archive/validation/`（旧 checksums 清单保持可校验）；`benchmarks/results/`（历史性能原始数据）。

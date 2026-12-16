@@ -1,0 +1,18 @@
+﻿{
+    "captured_at_utc":  "2026-12-16T12:36:54.9866534Z",
+    "git_commit":  "c6bd742e004b8b871bd3c332039ee18acb05bb8c",
+    "git_branch":  "main",
+    "cpu":  "Intel(R) Core(TM) i7-14650HX",
+    "physical_cores":  16,
+    "logical_threads":  24,
+    "memory_gb":  16,
+    "os":  "Microsoft Windows 11 家庭版 中文版 10.0.26300",
+    "compiler":  "MSVC 19.44.35228.0 (toolset 14.44.35207)",
+    "cmake":  "cmake version 4.4.2",
+    "release_compile_flags":  "/DWIN32 /D_WINDOWS /W3 /GR /EHsc /O2 /DNDEBUG /MD -std:c++17 /W4 /utf-8",
+    "power_plan":  "电源方案 GUID: 381b4222-f694-41f0-9685-ff5bb260df2e  (平衡)",
+    "cpu_affinity":  "not set/frozen",
+    "binary_core_sha256":  "31b9ac078f43937137a5051f2e0dbdfec0de567a835038e3a829aa77c4a94475",
+    "src_tree_fingerprint":  "209bf8cfed956ed237fa7a816a1c8108607e89e9c2a6c1e5c733956044df76c9",
+    "benchmark_params":  "benchmarks/perf.cpp full official suite; 5 independent processes x 7 repetitions per process; deterministic fixed workload, no RNG seed"
+}

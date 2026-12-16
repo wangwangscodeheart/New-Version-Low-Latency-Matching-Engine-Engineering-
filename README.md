@@ -1,285 +1,230 @@
-# 低延迟撮合引擎工程
+# 老大｜确定性低延迟撮合引擎与行情研究基础设施（v2.0.0）
 
-这是一个面向量化开发学习、订单簿回测和确定性撮合研究的 C++17 项目。
+## 1. 项目简介
 
-项目以开源仓库 [voyager-jhk/DeterministicMatchingEngine](https://github.com/voyager-jhk/DeterministicMatchingEngine) 为起点。原项目提供了整数价格、订单对象池、同价 FIFO 队列和价格优先撮合等教学骨架。本仓库在保留 MIT 许可证和来源说明的前提下，对它进行了跨平台修复、正确性补强、热路径改造和最小架构重构。
+本项目是一个基于成熟开源项目二次开发的 **C++17 确定性低延迟撮合引擎与行情研究基础设施**。项目起点为 [voyager-jhk/DeterministicMatchingEngine](https://github.com/voyager-jhk/DeterministicMatchingEngine)，保留原项目 MIT License 与来源说明；本仓库面向 C++ 量化开发、低延迟交易基础设施和高性能系统工程岗位，重点展示在已有系统上完成正确性补强、异常安全设计、可验证恢复链路、系统链路基准与工程验收的能力，不包装为从零原创。
 
-本项目不把“在开源代码上继续开发”包装成从零原创。它想展示的是另一种同样重要的能力：读懂已有系统，找出宣传、实现和真实场景之间的差距，用测试约束改动，再把原型整理成结构清楚、可以运行、可以解释的工程。
+当前正式交付版本为 **v2.0.0**（正式封板提交与 Tag 见本仓库 `main` 历史）。系统给出一条可运行、可测试、可回放的工程链路：
 
-## 当前定位
+- 单品种确定性 `OrderBook` 撮合核心（价格优先、同价 FIFO、撤单、IOC/Post Only、盘前风控可选包装）；
+- 多品种 `TradingEngine` / `MarketManager` 路由与统一事件信封；
+- 整命令 `CommandJournal`、`Audit`、`Replay`、单品种/多品种 `Snapshot`、`AsyncLogger`、`Monitor`；
+- Journal 接受后的模拟公开行情投影、二进制编码、有界队列、`FeedDecoder` 与独立 `MarketDataBook` 本地簿；
+- 离线 Nasdaq ITCH 5.0 合成解析/完整性校验/可见簿重建实验模块（仅合成验证）；
+- CTest 自动化验证、故障注入、差分测试、ASan/UBSan/TSan、分配探针与可复现正式基准。
 
-2026-11-24：接通独立、默认关闭的C++分配计数companion，复用三个既有合成公开行情场景；三进程工程采集显示调用线程run阶段存在大量new请求，不再把wire预算或旧ns成绩暗示为零分配。计数不包含worker/CRT/总堆，也不测延迟；核心及原延迟可执行文件不链接探针，见[测量口径与证据](docs/PUBLIC_FEED_ALLOCATIONS.md)。
+工程边界：这不是生产交易所，不接入真实交易所网络，不提供生产级 WAL、完整断电一致性、高可用复制、多线程撮合或生产级端到端延迟 SLA。
 
-2026-11-23第六批：补可选gzip的Linux OFF/ON CI矩阵，并隔离八份旧测试的临时文件；不改生产撮合/接入算法。源码提交`6183893`的Release OFF/ON、ASan+UBSan OFF/ON已各43/43，正向gzip分支实际执行；TSan仍仅异步子集，smoke不是性能验收。完整证据及纯文档归档的提交边界见[第六批说明](docs/M3_CI_AND_TEST_ISOLATION.md)。
+## 2. 核心性能与可靠性成果
 
-2026-11-23第五批：离线检查器增加单遍原始源SHA-256、可选预期摘要比较及显式启用的流式gzip完整性检查（默认无zlib依赖）。全部尾部/物理EOF通过后才完成，晚到错误整体STALE；不等于来源认证。没有真实市场数据或M3整体验收，见[第五批说明](docs/M3_ITCH_INPUT_INTEGRITY.md)。
+所有性能数字均来自 `Release` 构建并注明口径。**批量平均 ns/order 不是 P99 延迟**；采样延迟与吞吐、分配计数分开报告。
 
-2026-11-22第四批：新增可选时间范围/系统阶段/成交报告关联检查和本地`matching_engine_itch_inspect`入口，默认CLI启用这些检查并要求明确本地使用声明。旧重建API默认行为保留，不能混称所有入口已严格化；真实数据及独立参考仍未通过门禁。详见[第四批说明](docs/M3_ITCH_REPORT_VALIDATION.md)。
+### 2.1 核心撮合（事件记录关闭，官方最终基准，5 独立进程 × 7 次）
 
-2026-11-22：M3已用自造数据接通原始BinaryFILE、22种历史ITCH消息、日内路由、独立可见簿和最新元数据状态。未知类型仍拒绝；真实文件未下载，完整业务语义、独立参考及真实交易日尚未验收，不能宣称完整ITCH或Nasdaq撮合复现。详见[第二批可见簿](docs/M3_NATIVE_REBUILD.md)与[第三批元数据](docs/M3_ITCH_METADATA.md)。
+最终源码提交 `c6bd742e004b8b871bd3c332039ee18acb05bb8c` 的官方 `matching_engine_benchmarks` 完整执行并退出 0（5/5 进程），跨进程取进程中位数，记录全部轮次（原始数据见 [F4 证据](docs/validation/2026-12-16-f4/)）。环境：Intel i7-14650HX（16 核 / 24 线程）、16 GB、Windows 11、MSVC 19.44 Release `/O2 /DNDEBUG /MD`、Balanced 电源计划、未固定亲和性。
 
-当前仓库是一个用于量化开发学习的 C++17 交易基础设施项目。V1 提供单品种、单写者、进程内运行的确定性限价订单簿与撮合核心；V2 保留该核心，在外层增加多品种路由、统一事件、Journal、Audit、Replay、异步日志、行情校验、简化二进制 feed handler、容量指标、盘前风控和监控。它适合：
+| 场景 | 批量平均 ns/order（跨进程中位数） | 5 进程最小–最大 |
+|---|---:|---:|
+| 已有价格层挂单 `same_price_existing_level` | **47.77** | 42.93–52.89 |
+| 已有多个价格层挂单 `multiple_existing_levels` | **45.59** | 40.18–54.93 |
+| 新建价格层挂单 `new_price_level` | **86.47** | 84.98–90.05 |
+| 立即成交 `immediate_match` | **45.34** | 37.55–46.66 |
+| 一笔扫四档 `four_level_sweep` | **182.96** | 168.95–195.67 |
+| 部分成交 `partial_fill` | **40.61** | 38.90–42.80 |
+| 中间订单撤单 `cancel_middle` | **30.15** | 28.10–31.07 |
+| 最后价格层撤单 `cancel_last_level` | **56.53** | 55.50–56.80 |
+| 重复单拒绝 `duplicate_reject` | **10.65** | 9.75–10.81 |
+| 非法单拒绝 `invalid_reject` | **10.68** | 10.04–11.07 |
+| 池耗尽拒绝 `pool_exhausted` | **14.48** | 14.03–14.81 |
 
-- 学习交易所撮合的价格优先和同价 FIFO；
-- 给量化回测提供可控的撮合内核；
-- 研究对象池、固定容量索引、价格层和尾延迟；
-- 学习 Command、EngineEvent、Replay 和 Snapshot 的边界；
-- 作为量化开发实习项目继续拆解和扩展。
+口径：`benchmarks/perf.cpp` hot-path matrix，每进程 7 次重复取中位数，5 个全新独立进程，矩阵 checksum 5/5 一致。历史 `e4d59e2` 数据仅作为历史证据保留，环境不可复现且源码路径已演进，不做虚假精确百分比对比；详见 [BENCHMARK](docs/BENCHMARK.md)。
 
-它不是可以直接管理真实资金的交易所生产系统。当前没有真实交易所网络接口、账户资金与持仓系统、完整盘前风控、生产级 WAL、高可用复制或并行撮合分片。
+### 2.2 V2 系统链路（事件开启，F3 正式基线，保留复用）
 
-2026-11-21：M3主线明确为Nasdaq原始TotalView-ITCH 5.0，计划验证日为2020-01-30。
-新增BinaryFILE流式读取与核心消息的类型化解码，测试字节全部自行合成；尚未下载真实样本、实现原生行情簿重建或完成M3验收。
-这条接收端链路不把ITCH事件送入MatchingEngine，V1核心和M2模拟公开行情保持原样。设计、历史布局依据、授权门禁与下一批范围见[M3说明](docs/M3_NASDAQ_ITCH.md)。
+V2 基线来自 F3（源码内容对应 `b8cc638`，F4 仅消除 `PriceLadder` 构造重载歧义，未改变 V2 业务逻辑/热路径/测量设施；F4 已执行基准 smoke 通过）。5 独立进程、每场景 60,000 操作、单线程单写者；P50/P99 来自逐笔采样（Windows 时钟约 100 ns 粒度），P95 未由现有工具输出。完整表与队列/分配边界见 [BENCHMARK](docs/BENCHMARK.md)。
 
-## Version 1 与 Version 2
+| 典型场景 | 批量平均 ns/op | 吞吐 ops/s | 采样 P50 / P99 ns |
+|---|---:|---:|---:|
+| `core_pre_resolved_instrument` | 52.68 | 18.98 M | 100 / 200 |
+| `dispatcher` | 135.58 | 7.38 M | 100 / 300 |
+| `dispatcher_monitor` | 185.16 | 5.40 M | 200 / 300 |
+| `dispatcher_async_logger` | 559.97 | 1.79 M | 300 / 1,600 |
+| `full_v2` | 829.38 | 1.21 M | 600 / 1,900 |
+| `journal_public_feed_sync` | 646.76 | 1.55 M | 600 / 1,400 |
+| `full_v2_public_feed_sync` | 1,150.11 | 0.87 M | 900 / 2,600 |
+| `full_v2_public_feed_burst16` | 1,117.28 | 0.90 M | 9,200 / 68,400 |
 
-| 范围 | Version 1 | Version 2 |
-|---|---|---|
-| 核心职责 | `OrderBook`、Price Ladder、价格时间优先撮合、撤单 | 保留 V1 核心并提供系统外围能力 |
-| 品种 | 单个 `OrderBook` | `MarketManager` 管理 AAPL、TSLA、NVDA 等独立订单簿 |
-| 输入输出 | Command 与 EngineEvent | 带 timestamp/type/symbol/InstrumentId/payload 的统一 SystemEvent |
-| 恢复 | Command Replay、进程内 Snapshot | 二进制磁盘 Snapshot、多品种一致性 Snapshot、Journal 后缀 Replay 与结果校验 |
-| 可观测性 | 状态、invariant、微基准 | Audit、Async Logger、Monitor、数据质量事件 |
+公开行情链路为进程内合成模拟闭环（60,000 命令 / 67,500 消息 / 3,210,000 wire bytes）；Journal 计时仅到进程内整命令接受（非持久化 WAL/非 fsync）。独立分配探针（仅调用线程成功 C++ `new`，不计时、不含 worker/总堆）显示公开场景 run 阶段仍有大量分配（约每场景 27 万–44 万次调用），因此**不宣称全系统零分配**。
 
-V2 的完整架构、运行方式和模块说明见 [README_V2.md](README_V2.md)。根 README 是当前仓库的统一入口，V1 文档和历史性能结果保留用于说明演进过程，不代表尚未提供 V2。
+### 2.3 可靠性与测试成果
 
-## 最终版本解决了什么
+- **确定性**：整数价格、显式 `CommandSequence`/`EventIndex`/`PrioritySequence`，相同输入重建相同订单簿状态与事件流。
+- **差分验证**：F3 历史验收运行 100 种子 × 100,000 命令 = **10,000,000 条确定性命令** 通过（`seed_base=0xD1FF0000`，`enum_boundary_v2`，逐命令与 Reference Engine 对照）；F4 最终源码回归重新执行 100 种子 × 10,000 命令 = 1,000,000 条通过（不将 F3 结果冒充 F4 新运行）。
+- **Windows 最终矩阵（F4，MSVC）**：Debug gzip OFF/ON 各 **44/44**；Release gzip OFF/ON 各 **44/44**；ASan gzip OFF 全量 **44/44**；Release NRVO-off 全量 **44/44**；Benchmark smoke 退出 0；Allocation Instrumentation 2/2。
+- **Linux CI 实际覆盖（GitHub Actions，最终源码）**：Release gzip OFF/ON 全量、ASan + UBSan gzip OFF/ON 全量、TSan 异步组件专项子集（async logger / async journal / command journal / monitor）、Benchmark Smoke、Allocation Instrumentation 全部通过；手动 `differential-stress` 仅 `workflow_dispatch` 触发。ASan/UBSan/TSan 覆盖范围不同，TSan 子集不代表多线程撮合已实现或验证。
+- **异常安全与移动契约**：`OrderBook`/`PriceLadder`/`FixedOrderIndex`/`PriceLevelStore`/`ObjectPool` 两阶段移动、staging 失败不修改源对象、提交阶段 no-throw swap、移动后源对象合法 `FAILED`/单槽配置，所有故障注入点资源平衡。
 
-### 撮合与业务规则
+## 3. 系统架构图
 
-- 基础限价买单和卖单；
-- 价格优先、同价 FIFO；
-- 完全成交、部分成交和跨多个价格档成交；
-- 按订单 ID 撤单；
-- tick、lot、价格范围和最大单笔数量校验；
-- 重复订单 ID、非法字段、容量不足和不存在订单的明确拒绝结果。
-
-### 确定性架构
-
-- 输入命令与输出事件分离；
-- 统一入口 `ProcessResult process(const Command&)`；
-- `CommandSequence` 管理命令准入顺序；
-- `EventIndex` 标记同一命令产生的事件顺序；
-- `PrioritySequence` 独立保证同价 FIFO；
-- 核心撮合顺序不再依赖系统时间或成交数量。
-
-当前输入只有：
-
-- `NewOrderCommand`；
-- `CancelOrderCommand`。
-
-当前输出事件只有：
-
-- `TradeEvent`；
-- `OrderRestedEvent`；
-- `OrderCancelledEvent`；
-- `OrderRejectedEvent`。
-
-没有为了“看起来完整”增加 `OrderAcceptedEvent`。一笔新单如果全部主动成交，本身不需要额外的接受事件；如果产生剩余挂单，`OrderRestedEvent` 已经表达了实际状态变化。
-
-### Replay 与 Snapshot
-
-- Replay 输入是明确的 `std::vector<Command>`，不再从混合事件里猜输入命令；
-- 在全新引擎中重执行 Command，并逐字段比较全部 `EngineEvent`；
-- 比较全部价格档、每档 FIFO、原始/剩余数量、最优价、活跃订单数和最后命令序列；
-- Replay 接口内部同时检查原始引擎和重放引擎的 `check_invariants()`；
-- `state_hash()` 作为辅助校验，不是唯一正确性依据；
-- 支持轻量的进程内 Snapshot，可恢复订单池、索引、价格档、FIFO、BBO 和最后序列；
-- 单 OrderBook Snapshot 可写入版本化二进制文件，包含显式字段、snapshot sequence 和 checksum，并通过临时文件校验、文件刷新和原子替换保护上一份有效文件；当前实现不宣称严格断电一致性；
-- Snapshot 恢复前完整校验，失败返回明确原因且不暴露半恢复状态。
-
-V2 进一步使用“同代 Book 文件先落盘、manifest 最后原子提交”的方式保存多品种一致性切面，并可只回放 snapshot sequence 之后的 Journal。当前 Journal 仍是教学用途的 CSV 格式，尚不宣称生产级 WAL 或高可用崩溃恢复。
-
-### 数据结构与工程验证
-
-- 固定容量订单对象池；
-- 固定容量、开放寻址的订单 ID 索引；
-- 后移删除，避免长期撤单后墓碑堆积；
-- 共享价格层对象池；
-- 订单保存所属价格层指针，撤单可直接摘链；
-- `PriceLadder` 加速配置区间内的已知价格层访问；
-- `std::map` 仍作为完整有序价格目录和范围外回退；
-- 完整订单簿状态模型、状态哈希和内部不变量检查；
-- Release CTest、随机属性测试和 MSVC AddressSanitizer 验证。
-
-## 一条命令怎样流过引擎
-
-```text
-NewOrderCommand / CancelOrderCommand
-                 │
-                 ▼
-        CommandSequence 准入检查
-          │                  │
-      失败│                  │通过
-          ▼                  ▼
-ProcessStatus::       参数与业务规则检查
-SEQUENCE_REJECTED        │           │
-无事件、无状态变化      失败         通过
-                         ▼           ▼
-                  OrderRejected   撮合 / 撤单 / 挂单
-                  Event           │
-                                  ▼
-                  Trade / Rested / Cancelled Event
+```mermaid
+flowchart LR
+    CMD["Command<br/>NewOrder / Cancel"] --> RISK["可选 PreTradeRisk"]
+    RISK --> TE["TradingEngine<br/>事件批次/输出契约"]
+    TE --> MM["MarketManager<br/>多品种路由"]
+    MM --> OB["OrderBook per symbol<br/>PriceLadder + PriceLevelStore<br/>LimitLevelPool + FixedOrderIndex + ObjectPool"]
+    OB --> MATCH["价格时间优先撮合 / 撤单<br/>订单与成交事件"]
+    MATCH --> EVT["EngineEvent / SystemEvent"]
+    EVT --> ED["EventDispatcher"]
+    ED --> AUD["Audit"]
+    ED --> MON["Monitor"]
+    ED --> LOG["AsyncLogger"]
+    ED --> STR["Strategy（示例）"]
+    EVT --> CJ["CommandJournal<br/>整命令接受（非 durable）"]
+    CJ --> SINK["CommittedCommandSink"]
+    SINK --> PFP["PublicFeedPublisher / FeedEncoder"]
+    PFP --> Q["有界整批队列"]
+    Q --> GW["FeedGateway / FeedDecoder"]
+    GW --> ST["SequenceTracker"]
+    ST --> MDB["Independent MarketDataBook<br/>独立本地行情簿"]
+    CJ --> REP["Replay / Snapshot"]
+    ITCH["ITCH 离线合成解析 / 完整性检查 / Rebuild"] --> MDB
 ```
 
-准入拒绝和业务拒绝是两件不同的事：
+说明：撮合核心保持单写者、单调用线程；`AsyncLogger`/`AsyncJournal` 仅 I/O 异步；公开行情是选择启用的进程内模拟链路，不是网络协议或交易所接入；ITCH 为离线合成数据解析/重建，不送入撮合 `OrderBook`。更多细节见 [ARCHITECTURE](docs/ARCHITECTURE.md)。
 
-- sequence 为 0、重复或倒退属于输入准入失败，只返回 `SEQUENCE_REJECTED`，不产生事件、不推进最后序列；
-- 命令通过 sequence gate 后，即使因为重复订单 ID、非法价格或找不到撤单目标而业务拒绝，也会产生 `OrderRejectedEvent`，并推进最后序列；
-- 一个命令产生多个事件时，`EventIndex` 从 0 连续递增。
+## 4. 核心技术设计
 
-## 快速构建
+- **价格时间优先**：买价高优先、卖价低优先、同价按到达 FIFO；价格使用整数强类型避免浮点键误差；被动单价格成交。
+- **固定容量 `ObjectPool`**：预分配订单槽位，运行时 O(1) 分配/回收，槽位地址稳定；支持移动转移存活槽位与源对象销毁后目标继续存活。
+- **开放寻址订单索引 `FixedOrderIndex`**：基于幂次容量和探测的 ID→`Order*` 映射，支持 `prepare_insert`/`commit_insert` 两阶段、重复/满/删除与零容量 moved-from 安全路径。
+- **`LimitLevelPool`**：共享价格层对象池，支持借出/回收与外部空层归还校验；承载每档总数量和侵入式订单链表。
+- **`PriceLadder`**：配置区间内密集 `LimitLevel*` 索引，区间外由 `std::map` 价格层存储兜底；支持极值配置校验、单槽合法 moved-from 配置与两阶段移动。花括号初始化 `PriceLadder({min,max,tick})` 与显式 `PriceLadderConfig` 构造均为合法形式。
+- **侵入式 FIFO**：`Order` 内嵌前后指针，同价队列 O(1) 入队/摘除；`Order::parent_level` 直接定位所属价格层。
+- **确定性 Command / Event**：`NewOrderCommand`/`CancelOrderCommand` 输入，`TradeEvent`/`OrderRestedEvent`/`OrderCancelledEvent`/`OrderRejectedEvent` 输出；支持 GTC、IOC、Post Only 与明确拒因。
+- **事件输出契约**：`TradingEngine` 注入 Event Sink，单命令事件批次预留有界容量；sink 拒收保留后缀并阻断新命令，`retry_pending_events()` 只续送未接受事件不重新撮合；sink 抛异常进入 FAILED，禁止自动重试/快照。
+- **Snapshot / Replay**：单品种与多品种一致性快照（版本、checksum、临时文件与原子替换/占位）、Journal 后缀 Replay 与状态核对；CSV/整命令 Journal 不是生产级 WAL。
+- **多品种管理**：`MarketManager` 维护独立 `OrderBook`、品种配置、策略/风控事件路由；事件统一带序列、索引和品种标识。
+- **两阶段资源所有权转移**：`OrderBook` 移动前置检查、O(1) staging 分配、no-throw swap 提交，失败保持源对象不变，成功移动保留池地址/FIFO/索引/价格层/事件游标与不变量，移动后源对象为合法 `FAILED` 空簿。
+- **模拟公开行情与独立本地簿**：Journal 整命令接受后投影公开消息 → 编码 → 有界整批队列 → 解码 → `SequenceTracker` 检测 gap/重复/乱序 → 独立 `MarketDataBook`；缺口/业务应用失败置 STALE，支持内存检查点恢复；不污染撮合 `OrderBook`。
+- **ITCH 离线解析与重建**：BinaryFILE 流读取、22 类合成 typed 消息、元数据会话、可见簿重建、可选单遍 SHA-256/gzip 完整性校验与合成检查入口；未下载真实市场数据。
 
-### Windows + Visual Studio 2022
+## 5. 工程正确性与测试
 
-建议在 **Developer PowerShell for VS 2022** 中执行：
+- **Reference Differential Testing**：`matching_engine_differential_tests` 以确定性 seed 生成命令，逐命令比较 Reference Engine 的业务状态、事件、FIFO 顺序与不变量，每 25 步及最终比较完整盘口；CTest 默认 25×4,000，命令行支持 `--seeds`、`--commands`、`--seed-base` 重放最短失败前缀。
+- **故障注入与异常安全**：`allocation_failure_tests` 在未修改 STL 分配点注入 `bad_alloc`，验证强异常保证、staging 清理、资源平衡、moved-from 契约与 `--book-move-only` / `--price-ladder-validation-only` 专项；`order_pool_tests` 验证槽位生命周期、重复/外来归还拒绝与移动后簿操作；`native_allocation_tests` 验证外部簿/重建路径故障。
+- **资源生命周期与事件契约**：ObjectPool/LimitLevelPool/FixedOrderIndex/PriceLadder/OrderBook 移动与析构测试；事件批次预留、sink 拒收续送、异常 FAILED、Journal 整组接收、Snapshot/Replay 一致性测试。
+- **自动化验证**：CTest 44 项默认测试覆盖撮合、事件、Journal/Audit/Replay、异步日志、Monitor、行情数据、策略、风控、Feed/PublicFeed、ITCH、Snapshot、容量与 Demo 集成；`.github/workflows/ci.yml` 在 Linux runner 执行 Release OFF/ON、ASan+UBSan OFF/ON、TSan 异步子集、Benchmark Smoke、Allocation Instrumentation，并保留手动 1000 万差分压力入口。
+- **口径诚实**：故障注入测试中两个替换 `new/delete` 的独立程序对 ASan 分配族诊断覆盖有限，已在限制中说明；CI smoke 只证明可运行，不作为性能验收；合成行情不等于真实市场数据验收。
 
-```powershell
-cmake -S . -B build -G "Visual Studio 17 2022" -A x64
-cmake --build build --config Release --parallel
-ctest --test-dir build -C Release --output-on-failure
-```
+## 6. 构建与运行
 
-分别运行：
+以下命令均与仓库 CMake 目标/CI 配置一致。Windows 请从 Visual Studio x64 Native Tools（`vcvars64.bat`）环境运行，并确保已安装 CMake、Ninja（或使用 Visual Studio 生成器）；Linux/macOS 使用系统 C++17 编译器与 Ninja。
 
-```powershell
-.\build\Release\matching_engine_demo.exe
-.\build\Release\matching_engine_unit_tests.exe
-.\build\Release\matching_engine_property_tests.exe
-.\build\Release\matching_engine_snapshot_tests.exe
-.\build\Release\matching_engine_benchmarks.exe
-```
-
-### Linux / WSL + GCC 或 Clang
+### 6.1 构建与测试（默认 gzip OFF）
 
 ```bash
-cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
-cmake --build build --parallel
-ctest --test-dir build --output-on-failure
-./build/matching_engine_demo
+cmake -S . -B build/release -G Ninja -DCMAKE_BUILD_TYPE=Release
+cmake --build build/release
+ctest --test-dir build/release --output-on-failure
 ```
 
-### MSVC AddressSanitizer
+Windows PowerShell 等价示例（在 `vcvars64.bat` 环境）：
 
 ```powershell
-cmake -S . -B build-asan -G "Visual Studio 17 2022" -A x64 -DENABLE_ASAN=ON
-cmake --build build-asan --config RelWithDebInfo --parallel
-ctest --test-dir build-asan -C RelWithDebInfo --output-on-failure
+cmake -S . -B build/release -G Ninja -DCMAKE_BUILD_TYPE=Release
+cmake --build build/release
+ctest --test-dir build/release --output-on-failure
 ```
 
-如果系统找不到 `clang_rt.asan_dynamic-x86_64.dll`，请从 Developer PowerShell 启动，或把当前 Visual Studio MSVC 的 `Hostx64\x64` 运行库目录加入本次终端的 `PATH`。Sanitizer 构建用于查内存问题，不用于性能比较。
+如需使用 MSVC 地址 sanitizer 全量验证：
 
-## 当前测试状态
-
-当前 V2 代码已经通过：
-
-| 验证层 | 当前内容 |
-|---|---|
-| Unit Test 可执行文件 | 21 个固定测试函数，覆盖撮合、撤单、拒绝、事件顺序、Sequence、Replay、索引和池化 |
-| Property Test 可执行文件 | 5 组随机/属性测试 |
-| Differential Test 可执行文件 | 25个固定种子×4,000条命令，enum_boundary_v2含非法枚举；逐命令比较状态/事件/不变量，每25步及最终比较完整盘口 |
-| Snapshot Test 可执行文件 | 5 组恢复测试，包含继续执行、非法快照原子失败、磁盘往返、截断与 checksum 损坏检测 |
-| Market Snapshot Test 可执行文件 | 8组多品种恢复/故障测试，覆盖generation非复用、legacy碰撞、占位及提交前失败 |
-| Demo Integration | 构建订单簿、跨档成交、撤单和 Command Replay |
-| V1 + V2 Release CTest | 20/20 通过（2026-08-07 本机复验） |
-| MSVC Release CTest | 28/28 通过（2026-11-20，`b889136`后合成Benchmark增量工作区） |
-| MSVC ASan RelWithDebInfo CTest | 28/28 通过（2026-11-20，同一增量；分配故障程序的ASan覆盖限制见下文） |
-| Linux Release / ASan+UBSan | GitHub runner 均27/27通过（2026-11-20，`b889136`） |
-| Linux TSan | 异步组件子集4/4通过；不是完整撮合系统的多线程验收 |
-
-2026-11-19最新增量已接通Journal接受后公开投影→编码→有界整批队列→独立本地簿，并在原V2 Demo演示；新增提交/消费失效屏障，最终27项CTest及额外100万命令差分通过，见[M2闭环](docs/M2_PUBLIC_FEED.md)。这是进程内模拟、使用合成订单，不是交易所真实行情；不承诺自动重传、撮合回滚、断电持久化或全部V2.1完成。此前[M1第十批](docs/M1_BATCH_10.md)及性能/日志限制保留，历史证据见[VALIDATION](docs/VALIDATION.md)。
-
-`.github/workflows/ci.yml`的本次[真实runner结果](https://github.com/wangwangscodeheart/New-Version-Low-Latency-Matching-Engine-Engineering-/actions/runs/44668927537)已通过Linux Release、ASan+UBSan、TSan子集和benchmark smoke；手动差分压力任务未触发。共享CI基准仅检查运行，不作为正式性能证据。历史结果和覆盖限制见[VALIDATION](docs/VALIDATION.md)。
-
-## 性能结论：怎样理解“30 ns”
-
-性能优化阶段保留了原始数据，位于 `benchmarks/results/`。下表对应提交 `e4d59e2`，环境为 Intel Core i7-14650HX、MSVC 19.44、x64 Release、Windows Balanced 电源计划、线程未绑核、关闭事件记录。每个值是“5 个全新进程 × 每进程 7 次”的进程中位数再取中位数。
-
-| 关闭事件的批量微基准 | 优化前 | 优化后 | 结论 |
-|---|---:|---:|---|
-| 同价已有价格层挂单 | 44.559 ns/order | 26.663 ns/order | 进入 30 ns 内，但只代表最短挂单场景 |
-| 多个已有价格层挂单 | 43.876 ns/order | 27.104 ns/order | 进入 30 ns 内，仍是批量微基准 |
-| 新建价格层挂单 | 79.730 ns/order | 73.090 ns/order | `std::map` 节点仍是主要成本 |
-| 立即成交 | 43.838 ns/order | 24.988 ns/order | 进入 30 ns 内，不含外部链路 |
-| 一笔扫四档 | 200.090 ns/order | 186.440 ns/order | 多次成交和跨档访问成本明显更高 |
-
-这些数据说明：在特定预热、批量、关闭事件的窄场景里，项目已经能够靠近或低于 30 ns；但不能据此宣称“撮合引擎稳定 30 ns”，更不能说端到端交易链路是 30 ns。网络收包、协议解析、风控、事件发布、日志持久化、线程调度和真实订单分布都没有包含在表内。
-
-之后的架构 Sprint 增加了 Command/Event 分离、Sequence gate、完整 Replay 验证和 Snapshot。为了遵守“停止追纳秒、先把结构讲清楚”的目标，没有在最终提交 `9e43b8e` 上重新执行同口径性能矩阵。因此上表是可追溯的性能阶段结果，不冒充最终架构版本的新测数据。
-
-新公开行情链路尚无正式性能证据。`benchmarks/v2_perf.cpp`中的`full_v2`是历史场景名，不包含PublicFeedPublisher、编码后的整批队列、Decoder和独立本地簿消费。发布器的映射、deque及动态字节缓冲、消费者的解码暂存和本地簿容器仍可能分配；不能据此宣称整条链路零分配或仍达到旧纳秒成绩。分阶段测量要求见[BENCHMARK](docs/BENCHMARK.md)。
-
-现已另增三个合成工程场景：Journal+公开链路逐命令消费、含Monitor/Logger的逐命令消费、每16条命令批次消费；已有3进程原始输出、消费完成分位数及队列高水位，见[工程基线](docs/BENCHMARK.md)。它们不属于原`full_v2`，负载也不同；未完成分配统计、独立分层及受控/真实数据验收，不据此关闭M5。上表28项为本机增量结果，Linux 27项CI仍属于`b889136`，未冒充新工作区已在runner复验。
-
-## 当前明确没有实现
-
-已实现的是**进程内模拟行情发布**：撮合生成公开Add/Cancel/Trade，经编码、有界整批队列和解码更新独立本地簿。以下仍未实现：
-
-- Market、FOK、Replace 和自成交保护（IOC 与 Post Only 已实现）；
-- 账户资金、持仓、交易时段、手续费和完整风控；
-- 多线程撮合分片和 NUMA 部署；
-- 真实交易所协议接入、组播收发、网络重传和生产行情发布；
-- 带校验和、版本头、fsync 策略和 fail-stop 语义的生产级 WAL；
-- 生产级二进制 WAL、高可用复制与完整断电恢复；
-- 生产级故障注入、网络分区和进程崩溃测试；Reference Engine 与确定性 Differential Testing 已实现；
-- 完全无内部临时事件缓冲的撮合实现；V2批次在完整接受后清空，拒收则保留待发并阻断新命令；V1兼容诊断捕获严格限制在构造时预算内；
-- 完全消除 `std::map` 节点分配。
-
-CSV 的 `save_log/load_log` 只用于 `EngineEvent` 的可读诊断往返，不是 Replay 输入，也不是持久化恢复协议。
-
-V2 已实现可重放的 CSV Journal，但只保证正常关闭时排空与 flush；它不具备断电一致性、每批 fsync 或生产级 WAL 语义。V2 的合成行情也只用于确定性测试，不是真实交易所数据。
-
-多品种目前仍由同一调用线程路由，异步Journal/Logger不等于并行撮合。`PreTradeRisk`是可绕过的上游教学包装器，不属于交易所撮合核心，也没有完整账户核算；Monitor逐事件加mutex，只有平均/最大处理延迟，尚无运行时分位数直方图。缺口后的STALE/停止是安全边界，不代表已有自动快照补齐、重传或会话恢复。
-
-后续按**M3真实公开数据 → M4恢复重同步 → M5新链路性能 → M6风控与可观测性**推进；每阶段独立验收，不立即引入无锁队列或多线程分片。范围与门禁见[M2收口及后续顺序](docs/M2_PUBLIC_FEED.md)。
-
-## 主要目录
-
-```text
-src/
-  types.hpp                 强类型、方向和价格缩放
-  commands.hpp              NewOrderCommand / CancelOrderCommand
-  events.hpp                四种 EngineEvent 和拒绝原因
-  order.hpp                 订单、同价链表和订单对象池
-  book_state.hpp            可逐字段比较的完整订单簿状态
-  instrument_config.hpp     tick、lot、价格和数量规则
-  fixed_order_index.hpp     固定容量订单 ID 索引
-  limit_level_pool.hpp      共享价格层对象池
-  price_ladder.hpp          配置区间内的快速价格层表
-  price_level_store.hpp     完整有序价格目录
-  orderbook.hpp             统一入口、撮合、撤单和状态审计
-  replay.hpp                Command 重执行验证和 CSV 事件诊断
-  snapshot.hpp              轻量内存 Snapshot 数据模型
-  snapshot_recovery.hpp     Snapshot 校验与恢复
-  snapshot_file.hpp         版本化磁盘格式、checksum 与原子替换
-  market_snapshot.hpp       多品种代际快照与 manifest 提交
-  main.cpp                  可运行演示
-
-tests/
-  unit_tests.cpp            21 个固定测试函数
-  property_tests.cpp        5 组属性/随机测试
-  differential_tests.cpp   Reference Engine 差分测试
-  snapshot_tests.cpp        5 组 Snapshot 测试
-  market_snapshot_tests.cpp 多品种快照与增量 Journal 恢复
-
-benchmarks/
-  perf.cpp                  延迟、吞吐和压力基准
-  results/                  性能阶段的原始结果与验证元数据
+```bash
+cmake -S . -B build/asan -G Ninja -DCMAKE_BUILD_TYPE=Debug -DENABLE_ASAN=ON
+cmake --build build/asan
+ctest --test-dir build/asan --output-on-failure
 ```
 
-## 文档阅读顺序
+GCC/Clang 可追加 `-DENABLE_UBSAN=ON`，异步组件专项可配置 `-DENABLE_TSAN=ON`；MSVC 不支持 TSan。可选 gzip 输入默认关闭，开启时需要系统已安装 zlib（`find_package(ZLIB REQUIRED)`，可用 `-DZLIB_INCLUDE_DIR=... -DZLIB_LIBRARY=...` 指向本机 zlib）：
 
-1. [原项目框架与问题分析](docs/01-原项目框架与问题分析.md)：原项目做了什么，哪些思路值得保留，哪些宣传需要重新验证。
-2. [从原项目到当前版本的改造报告](docs/02-从原项目到当前版本的改造报告.md)：按阶段记录全部主要改动、效果和失败实验。
-3. [Benchmark 与性能证据](docs/BENCHMARK.md)：说明测量边界、Linux perf/VTune 采集方法和结果解释规范。
-3. [当前项目的后续改进路线](docs/03-当前项目的后续改进路线.md)：只列当前仍未完成的问题、选择理由和验收标准。
-4. [新项目完整介绍与使用说明](docs/04-新项目完整介绍与使用说明.md)：从金融概念、最终架构到代码调用、Replay 和 Snapshot 的完整说明。
+```bash
+cmake -S . -B build/release-zlib -G Ninja -DCMAKE_BUILD_TYPE=Release -DENABLE_ZLIB_INPUT=ON
+cmake --build build/release-zlib
+```
 
-当前 V2 专题文档：[ARCHITECTURE](docs/ARCHITECTURE.md)、[RECOVERY](docs/RECOVERY.md)、[TESTING](docs/TESTING.md)、[BENCHMARK](docs/BENCHMARK.md)、[CURRENT_LIMITATIONS](docs/CURRENT_LIMITATIONS.md)。编号文档是 V1 历史材料，不作为当前能力清单。
+### 6.2 运行 Demo、测试与 Benchmark
 
-## 许可证与致谢
+```bash
+./build/release/matching_engine_demo
+./build/release/matching_engine_v2_demo
+./build/release/matching_engine_benchmarks
+./build/release/matching_engine_v2_benchmarks
+```
 
-本项目沿用 MIT License。感谢原作者提供可以继续学习和验证的开源起点。
+Windows 下将路径改为 `.\build\release\matching_engine_demo.exe` 等。Benchmark smoke（CI 使用的小负载）：
 
-本仓库新增和重构的主要内容包括：Visual Studio/CMake 兼容、交易规则校验、固定订单索引、价格层池化、撤单直达、热路径实验、Command/Event 分离、确定性 Sequence、Command Replay 全量验证、轻量内存 Snapshot、内部不变量、测试体系和完整文档。
+```bash
+cmake -S . -B build/benchmark-smoke -G Ninja -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=OFF -DBENCHMARK_SMOKE=ON
+cmake --build build/benchmark-smoke --target matching_engine_v2_benchmarks
+./build/benchmark-smoke/matching_engine_v2_benchmarks
+```
+
+独立分配探针（非 sanitizer Release，不与延迟测量混合）：
+
+```bash
+cmake -S . -B build/alloc -G Ninja -DCMAKE_BUILD_TYPE=Release -DENABLE_ALLOCATION_PROBE=ON
+cmake --build build/alloc --target matching_engine_allocation_meter_tests matching_engine_public_feed_allocations
+ctest --test-dir build/alloc --output-on-failure -R "^matching_engine_(allocation_meter|public_feed_allocations)$"
+```
+
+确定性差分回归与压力：
+
+```bash
+./build/release/matching_engine_differential_tests
+./build/release/matching_engine_differential_tests --seeds 100 --commands 100000 --seed-base 0xD1FF0000
+```
+
+Linux 硬件性能采集可使用仓库脚本（需 `perf`/`lscpu`）：`bash scripts/run_perf_linux.sh`；Windows 多进程基准采集可使用 `scripts/run_benchmark_windows.ps1`。脚本会生成新的隔离结果目录，不覆盖历史证据。
+
+合成行情生成器示例：
+
+```bash
+./build/release/matching_engine_market_data_generator synthetic_market_data.csv 100 20260731
+```
+
+## 7. 当前限制
+
+- **不是生产交易所**：仅用于学习、研究、工程验证与面试展示，不管理真实资金，不提供交易所级合规/风控/清算能力。
+- **不支持真实交易所网络接入**：无真实交易所协议、UDP 组播、网络重传/外部快照服务或交易所行情接入。
+- **未完成真实 Nasdaq ITCH 市场数据验收**：ITCH 相关实现全部使用项目自造合成字节/消息，未下载或提交真实 Nasdaq 数据；合成解析/重建不等于真实交易日或完整业务验收。
+- **不支持生产级 WAL**：Journal 保存可重放命令/事件并提供整命令接受边界，但无 CRC、fsync/durable 水位、复制或断电恢复协议；Journal 接受不等于磁盘持久化。
+- **不支持完整断电一致性**：Snapshot/恢复覆盖逻辑文件、校验、临时文件与提交顺序，但未完成强杀/断电/文件系统损坏的完整一致性验收。
+- **不支持生产级高可用**：无主备复制、共识、跨设备原子替换、故障切换或自动 GC/运维控制面。
+- **当前为单写者撮合**：`OrderBook` / `TradingEngine` / `MarketManager` 在同一调用线程路由撮合；`AsyncLogger`/`AsyncJournal` 仅异步 I/O，不是并行撮合。
+- **不宣称全系统零分配**：订单与价格层对象池预分配，但 `std::map` 价格节点、事件/队列/编码器/解码器/监控/日志路径仍可能分配；独立探针仅统计调用线程成功 C++ `new`，不含 worker/CRT/总堆/峰值。
+- **不宣称任意 OOM 可恢复**：已对指定分配点与移动路径做故障注入和清理验证，但不等于全系统任意分配点 OOM 均可恢复；MSVC Debug `_ITERATOR_DEBUG_LEVEL=2` 下 STL 容器内部代理分配可能直接终止进程（已接受平台限制）。
+- **不提供生产级端到端延迟 SLA**：性能数字为指定机器/Release/固定口径的工程基线；Windows Balanced 未绑核存在明显波动；V2 采样时钟约 100 ns 粒度，P95 未输出；`TSan` 仅异步子集，MSVC 仅 ASan 且替换 `new/delete` 的故障程序覆盖有限。
+- **风控/监控为教学骨架**：`PreTradeRisk` 为可选上游包装器可被直接调用绕过；Monitor 每事件 mutex，仅保存运行统计，不是生产监控系统。
+
+## 8. 文档索引
+
+正式工程文档（当前版本）：
+
+- [ARCHITECTURE](docs/ARCHITECTURE.md)：系统架构、模块职责与数据流边界
+- [BENCHMARK](docs/BENCHMARK.md)：最终核心基准、V2 基线、测量口径与历史对比边界
+- [TESTING](docs/TESTING.md)：测试体系、F4 矩阵、故障注入与 CI 真实覆盖
+- [RECOVERY](docs/RECOVERY.md)：Journal / Snapshot / Replay 恢复模型与边界
+- [CURRENT_LIMITATIONS](docs/CURRENT_LIMITATIONS.md)：已接受限制与非目标
+- [DELIVERY_REPORT](docs/DELIVERY_REPORT.md)：最终交付范围、版本、封板结论与验收索引
+
+验收证据：
+
+- [F3 最终独立验收与性能基线](docs/validation/2026-12-16-f3/F3_REPORT.md) / [F3 机器可读摘要](docs/validation/2026-12-16-f3/F3_SUMMARY.json)
+- [F4 最终验收证据](docs/validation/2026-12-16-f4/evidence/) / [F4 最终验收摘要](docs/validation/2026-12-16-f4/FINAL_ACCEPTANCE_SUMMARY.json)
+- [历史报告与原始证据归档](docs/archive/README.md)（M1/M2/M3、Batch/S2/F1–F3 历史文档与旧 validation 证据，原始路径可通过 Git 历史追溯）
+- [历史与现行 Benchmark 原始数据](benchmarks/results/)（保留各版本真实记录）
+
+## 9. License 与致谢
+
+本项目沿用 [MIT License](LICENSE)（Copyright (c) 2025 Peiqi Li）。
+
+初始代码与设计起点来自开源项目 [voyager-jhk/DeterministicMatchingEngine](https://github.com/voyager-jhk/DeterministicMatchingEngine)。感谢原作者提供可继续学习、审计和工程化验证的开源基础。本仓库在保留原许可证与来源说明的前提下完成后续修复、测试、文档与工程收口。

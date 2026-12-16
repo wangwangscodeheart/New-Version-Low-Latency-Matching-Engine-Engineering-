@@ -1,18 +1,21 @@
 # Benchmark evidence is immutable byte-for-byte output. Never normalize EOLs.
 benchmarks/results/** -text -diff
-docs/validation/**/source_changes.patch -text -diff
-docs/validation/**/risk_changes.patch -text -diff
+
+# Archived historical validation evidence preserves original checkout bytes.
+docs/archive/validation/** -text
+
 # Captured CI/strict output retains original whitespace and checkout bytes.
 # These evidence files are inspected as raw logs, not reformatted as source.
+docs/validation/**/source_changes.patch -text -diff
+docs/validation/**/risk_changes.patch -text -diff
 docs/validation/**/previous-*.txt -text -diff
 docs/validation/**/ci-*.txt -text -diff
 docs/validation/**/strict-test-isolation.txt -text -diff
 
-# Preserve published M3/S2-A evidence bytes, including captured Windows EOLs.
-docs/validation/2026-12-08-m3-batch-b-s2a/** -text
+# Preserve published M3/S2-A and S2-C1/S2-B2 evidence bytes (archived paths).
+docs/archive/validation/2026-12-08-m3-batch-b-s2a/** -text
+docs/archive/validation/2026-12-16-s2c1-s2b2/** -text
 
-# Preserve S2-C1/S2-B2 validation evidence byte-for-byte.
-docs/validation/2026-12-16-s2c1-s2b2/** -text
-
-# Preserve F3 validation evidence byte-for-byte.
+# Preserve F3 and F4 final validation evidence byte-for-byte.
 docs/validation/2026-12-16-f3/** -text
+docs/validation/2026-12-16-f4/** -text

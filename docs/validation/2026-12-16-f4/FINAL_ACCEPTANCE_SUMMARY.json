@@ -1,0 +1,200 @@
+{
+  "schema_version": 1,
+  "project": "PROJECT 01 Low-Latency Matching Engine",
+  "round": "F4 Final Release & Repository Freeze",
+  "date": "2026-12-16",
+  "formal_version": "v2.0.0",
+  "repository": "git@github.com:wangwangscodeheart/New-Version-Low-Latency-Matching-Engine-Engineering-.git",
+  "branch": "main",
+  "base_f3_source_commit": "b8cc63804c71f04f86863eb6a9804e60c45093c5",
+  "base_f3_docs_commit": "f3757792ca8573445225b2c22c05c602acf9c9fe",
+  "final_source_commit": "c6bd742e004b8b871bd3c332039ee18acb05bb8c",
+  "final_source_commit_message": "fix: correct partial-fill benchmark state and PriceLadder brace construction",
+  "source_diff_files": [
+    "benchmarks/perf.cpp",
+    "src/price_ladder.hpp",
+    "src/orderbook.hpp",
+    "tests/unit_tests.cpp"
+  ],
+  "source_sha256": {
+    "benchmarks/perf.cpp": "a8f69a39010726bde7f0c3f3aa2e61d0424ab02f5ee4cfa6fa31834cf7e691a2",
+    "src/price_ladder.hpp": "f7a131111a7cc320f7ee60448412e663a486a1756b98f34cf228fe66e742cedc",
+    "src/orderbook.hpp": "3c00ce3de845601f4055e33dc11def108b9efc12f4f65ffb469def4eadd78410",
+    "tests/unit_tests.cpp": "ddf11fe9fb1def87c1be68085cbed884d319baf5e0e29ef9aa2ffa7a5b934249"
+  },
+  "src_tree_fingerprint": "209bf8cfed956ed237fa7a816a1c8108607e89e9c2a6c1e5c733956044df76c9",
+  "f4_fixes": {
+    "partial_fill_benchmark": {
+      "file": "benchmarks/perf.cpp",
+      "status": "fixed",
+      "formula": "ceil(N/2) = (N+1)/2; N=100000 -> 50000; static_asserts verify 100000, 3, 1",
+      "checks_outside_timing": true,
+      "workload_unchanged": true,
+      "timing_unchanged": true,
+      "statistics_unchanged": true,
+      "business_logic_unchanged": true,
+      "official_benchmark_exit_code_all_runs": 0
+    },
+    "price_ladder_brace_ambiguity": {
+      "files": ["src/price_ladder.hpp", "src/orderbook.hpp"],
+      "status": "fixed",
+      "implementation": "private tag constructor PriceLadder(EmptyForMove, const PriceLadderConfig&) with empty EmptyForMove tag; OrderBook move initializer updated",
+      "brace_initialization_restored": true,
+      "default_and_explicit_config_construction_preserved": true,
+      "strong_move_exception_guarantee_preserved": true,
+      "single_slot_moved_from_config_preserved": true,
+      "object_layout_unchanged": true,
+      "hot_path_unchanged": true,
+      "regression_test": "tests/unit_tests.cpp::test_price_ladder_brace_construction"
+    }
+  },
+  "f4_test_matrix": {
+    "windows_msvc": {
+      "compiler": "MSVC 19.44.35228.0 toolset 14.44.35207",
+      "cmake": "4.4.2",
+      "debug_gzip_off": {"tests": 44, "passed": 44, "failed": 0},
+      "debug_gzip_on": {"tests": 44, "passed": 44, "failed": 0},
+      "release_gzip_off": {"tests": 44, "passed": 44, "failed": 0},
+      "release_gzip_on": {"tests": 44, "passed": 44, "failed": 0},
+      "asan_gzip_off_full": {"tests": 44, "passed": 44, "failed": 0, "build_type": "RelWithDebInfo"},
+      "nrvo_off_release_full": {"tests": 44, "passed": 44, "failed": 0, "flags": "/EHsc /Zc:nrvo- /DWIN32 /D_WINDOWS /W3 /GR /EHsc /O2 /DNDEBUG /MD -std:c++17 /W4 /utf-8", "replay_staging_failpoints": 20, "normal_release_replay_staging_failpoints": 17, "extra_move_staging_allocations": 3},
+      "allocation_instrumentation": {"tests": 2, "passed": 2, "failed": 0},
+      "benchmark_smoke": {"exit_code": 0, "build": "Release BENCHMARK_SMOKE=ON, matching_engine_v2_benchmarks"}
+    },
+    "book_move_special": {
+      "release": {"book_move_ready": 3, "book_move_pending": 3, "book_move_failed": 3, "store_move_less": 1, "store_move_greater": 1, "replay_commands": 17, "resource_balance": "35/35"},
+      "debug": {"book_move_ready": 11, "book_move_pending": 11, "book_move_failed": 11, "store_move_less": 2, "store_move_greater": 2, "resource_balance": "116/116"}
+    },
+    "f4_differential_regression": {
+      "seeds": 100,
+      "commands_per_seed": 10000,
+      "total_commands": 1000000,
+      "seed_base_hex": "0xD1FF0000",
+      "seed_base_decimal": 3523149824,
+      "generator": "enum_boundary_v2",
+      "exit_code": 0,
+      "failures": 0
+    },
+    "f3_historical_differential_10m": {
+      "source_commit": "b8cc63804c71f04f86863eb6a9804e60c45093c5",
+      "seeds": 100,
+      "commands_per_seed": 100000,
+      "total_commands": 10000000,
+      "seed_base_hex": "0xD1FF0000",
+      "generator": "enum_boundary_v2",
+      "exit_code": 0,
+      "failures": 0,
+      "note": "historical F3 acceptance; not claimed as new F4 run"
+    }
+  },
+  "f4_official_core_benchmark": {
+    "binary_sha256": "31b9ac078f43937137a5051f2e0dbdfec0de567a835038e3a829aa77c4a94475",
+    "build": "clean Release gzip OFF, MSVC 19.44.35228.0, /O2 /DNDEBUG /MD, flags /DWIN32 /D_WINDOWS /W3 /GR /EHsc /O2 /DNDEBUG /MD -std:c++17 /W4 /utf-8",
+    "environment": {
+      "cpu": "Intel(R) Core(TM) i7-14650HX",
+      "physical_cores": 16,
+      "logical_threads": 24,
+      "memory_gb": 16,
+      "os": "Windows 11 10.0.26300",
+      "power_plan": "Balanced",
+      "cpu_affinity": "not set/frozen",
+      "background_load": "desktop apps present; unpinned"
+    },
+    "protocol": "events disabled; benchmark/perf.cpp full official suite; 5 independent processes x 7 repetitions; deterministic fixed workload, no RNG seed; all rounds preserved",
+    "process_exit_codes": [0, 0, 0, 0, 0],
+    "matrix_checksum_5_runs": "17196510808551846197",
+    "scenarios_median_ns_per_order": {
+      "same_price_existing_level": {"median": 47.768, "min": 42.926, "max": 52.885},
+      "multiple_existing_levels": {"median": 45.585, "min": 40.184, "max": 54.934},
+      "new_price_level": {"median": 86.470, "min": 84.980, "max": 90.050},
+      "immediate_match": {"median": 45.341, "min": 37.547, "max": 46.655},
+      "four_level_sweep": {"median": 182.960, "min": 168.950, "max": 195.670},
+      "partial_fill": {"median": 40.611, "min": 38.902, "max": 42.795},
+      "cancel_middle": {"median": 30.150, "min": 28.100, "max": 31.067},
+      "cancel_last_level": {"median": 56.530, "min": 55.500, "max": 56.800},
+      "duplicate_reject": {"median": 10.648, "min": 9.750, "max": 10.809},
+      "invalid_reject": {"median": 10.679, "min": 10.042, "max": 11.066},
+      "pool_exhausted": {"median": 14.482, "min": 14.032, "max": 14.807}
+    }
+  },
+  "v2_baseline_retained": {
+    "source_content_version": "b8cc63804c71f04f86863eb6a9804e60c45093c5",
+    "measured_in": "F3",
+    "embedded_pre_commit_git_commit": "c930e842da957deaa60c0eb400931019fdb38430",
+    "f4_v2_logic_hotpath_measurement_unchanged": true,
+    "f4_smoke_exit_code": 0,
+    "protocol": "events enabled; 5 independent processes; 60,000 operations/scenario; batch fixtures and separate sampled latency; P50/P99 from sampled latency with ~100ns clock quantization; P95 not reported",
+    "scenarios": {
+      "core_pre_resolved_instrument": {"batch_avg_ns": 52.68, "throughput_per_sec": 18981335, "sample_p50_ns": 100, "sample_p99_ns": 200},
+      "core_plus_routing": {"batch_avg_ns": 53.29, "throughput_per_sec": 18764660, "sample_p50_ns": 100, "sample_p99_ns": 200},
+      "dispatcher": {"batch_avg_ns": 135.58, "throughput_per_sec": 7375628, "sample_p50_ns": 100, "sample_p99_ns": 300},
+      "dispatcher_monitor": {"batch_avg_ns": 185.16, "throughput_per_sec": 5400832, "sample_p50_ns": 200, "sample_p99_ns": 300},
+      "dispatcher_async_logger": {"batch_avg_ns": 559.97, "throughput_per_sec": 1785799, "sample_p50_ns": 300, "sample_p99_ns": 1600},
+      "dispatcher_async_journal": {"batch_avg_ns": 386.49, "throughput_per_sec": 2587423, "sample_p50_ns": 300, "sample_p99_ns": 1100},
+      "full_v2": {"batch_avg_ns": 829.38, "throughput_per_sec": 1205718, "sample_p50_ns": 600, "sample_p99_ns": 1900},
+      "journal_public_feed_sync": {"batch_avg_ns": 646.76, "throughput_per_sec": 1546165, "sample_p50_ns": 600, "sample_p99_ns": 1400},
+      "full_v2_public_feed_sync": {"batch_avg_ns": 1150.11, "throughput_per_sec": 869486, "sample_p50_ns": 900, "sample_p99_ns": 2600},
+      "full_v2_public_feed_burst16": {"batch_avg_ns": 1117.28, "throughput_per_sec": 895035, "sample_p50_ns": 9200, "sample_p99_ns": 68400}
+    },
+    "public_feed_sync_peak": {"batches": 1, "messages": 2, "bytes": 112},
+    "public_feed_burst16_peak": {"batches": 14, "messages": 18, "bytes": 856},
+    "journal_boundary": "async_acceptance_not_durable",
+    "allocation_measurement_in_latency_run": "not_measured",
+    "allocation_probe_separate": {
+      "scope": "calling thread successful C++ new only; non-sanitizer Release ENABLE_ALLOCATION_PROBE=ON; 3 runs",
+      "journal_public_feed_sync_calls": [273742, 273488, 273365],
+      "full_v2_public_feed_sync_calls": [438301, 430644, 427522],
+      "full_v2_public_feed_burst16_calls": [433369, 436779, 429571]
+    }
+  },
+  "batch_b": {"status": "ACCEPTED_WITH_DOCUMENTED_PLATFORM_LIMITS", "f2_d1_d4": "ALL_CLOSED"},
+  "fixed_defects": [
+    {"id": "F4-A", "scope": "benchmarks/perf.cpp", "description": "partial_fill state assertion expected matching_operations instead of ceil(N/2); caused official benchmark exit 1; pre-existing since 3c30270c", "status": "fixed_and_official_benchmark_exit_0"},
+    {"id": "F4-B", "scope": "src/price_ladder.hpp/src/orderbook.hpp", "description": "PriceLadder({min,max,tick}) overload ambiguity with private EmptyForMove aggregate", "status": "fixed_with_two_arg_tag_constructor_and_unit_regression"},
+    {"id": "F2-D1-D4", "scope": "orderbook/pool/index/store/ladder/replay", "description": "two-phase move, ownership/pointers, moved-from contract, replay/NRVO-off; object layout unchanged", "status": "closed_in_F2_verified_in_F3"}
+  ],
+  "accepted_limits": [
+    "not a production exchange",
+    "no real exchange network integration",
+    "no real Nasdaq ITCH market-data acceptance (synthetic only)",
+    "no production WAL",
+    "no complete power-loss consistency",
+    "no production high availability",
+    "single-writer matching",
+    "no system-wide zero-allocation claim",
+    "no arbitrary OOM recovery claim; MSVC Debug IDL=2 STL proxy OOM may terminate",
+    "no production end-to-end latency SLA",
+    "V2 P95 not reported; sampled clock ~100ns quantization",
+    "allocation probe calling-thread successful C++ new only; not worker/CRT/total heap/peak",
+    "TSan covers async subset only; MSVC lacks UBSan/TSan; new/delete-replacement failure programs have limited ASan allocator-family diagnostics"
+  ],
+  "github_actions_source_ci": {
+    "run_id": 49797447441,
+    "run_url": "https://github.com/wangwangscodeheart/New-Version-Low-Latency-Matching-Engine-Engineering-/actions/runs/49797447441",
+    "head_sha": "c6bd742e004b8b871bd3c332039ee18acb05bb8c",
+    "status": "completed",
+    "conclusion": "success",
+    "jobs": {
+      "release_OFF": "success",
+      "release_ON": "success",
+      "address_undefined_sanitizers_OFF": "success",
+      "address_undefined_sanitizers_ON": "success",
+      "thread_sanitizer": "success",
+      "allocation_instrumentation": "success",
+      "benchmark_smoke": "success",
+      "differential_stress": "skipped (workflow_dispatch only)"
+    }
+  },
+  "evidence_paths": {
+    "f3_report": "docs/validation/2026-12-16-f3/F3_REPORT.md",
+    "f3_summary": "docs/validation/2026-12-16-f3/F3_SUMMARY.json",
+    "f4_evidence": "docs/validation/2026-12-16-f4/evidence/",
+    "f4_summary": "docs/validation/2026-12-16-f4/FINAL_ACCEPTANCE_SUMMARY.json",
+    "delivery_report": "docs/DELIVERY_REPORT.md",
+    "archive_index": "docs/archive/README.md",
+    "benchmark_results": "benchmarks/results/"
+  },
+  "formal_tag": "v2.0.0",
+  "final_verdict": "FINAL RELEASE — PASS",
+  "seal_status": "PROJECT 01 SEALED"
+}

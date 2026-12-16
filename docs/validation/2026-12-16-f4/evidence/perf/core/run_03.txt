@@ -1,0 +1,105 @@
+╔════════════════════════════════════════════════════════════╗
+║           PERFORMANCE BENCHMARK SUITE                      ║
+╚════════════════════════════════════════════════════════════╝
+
+========== PERFORMANCE BENCHMARKS ==========
+
+Benchmark 1: Throughput Test
+   Processed: 100000 orders
+   Time: 10184 μs
+   Throughput: 9819324 orders/sec
+   Avg latency: 0.10184 μs/order
+
+Benchmark 2: Latency Distribution
+   Workload: 1,000 asks at 100.0-199.9, then 10,000 buys at 105.0 (rest-heavy after sweep)
+   Samples: 10000
+   P50: 0 ns
+   P90: 100 ns
+   P99: 200 ns
+   P99.9: 2200 ns
+   Max: 7000 ns
+
+Benchmark 3: Core Path Latency (event recording disabled)
+   Same workload as full path, without event-log writes
+   P50: 0 ns
+   P99: 100 ns
+   P99.9: 300 ns
+
+Benchmark 4: Core Batch Average Latency
+   Orders per repetition: 100000
+   Repetitions: 7
+   Min: 46.633 ns/order
+   Median: 52.114 ns/order
+   Max: 55.632 ns/order
+
+Benchmark 5: Hot-Path Scenario Matrix (events disabled)
+   Timings exclude setup and invariant checks.
+   same_price_existing_level: min=40.856 ns, median=43.414 ns, max=49.017 ns/order
+RESULT_CSV,same_price_existing_level,100000,7,40.856,43.414,49.017
+   multiple_existing_levels: min=39.29 ns, median=45.585 ns, max=50.793 ns/order
+RESULT_CSV,multiple_existing_levels,100000,7,39.29,45.585,50.793
+   new_price_level: min=83.89 ns, median=87.14 ns, max=90.05 ns/order
+RESULT_CSV,new_price_level,10000,7,83.89,87.14,90.05
+   immediate_match: min=39.97 ns, median=42.633 ns, max=47.209 ns/order
+RESULT_CSV,immediate_match,100000,7,39.97,42.633,47.209
+   four_level_sweep: min=159.38 ns, median=195.67 ns, max=248.06 ns/order
+RESULT_CSV,four_level_sweep,10000,7,159.38,195.67,248.06
+   partial_fill: min=37.092 ns, median=42.795 ns, max=45.453 ns/order
+RESULT_CSV,partial_fill,100000,7,37.092,42.795,45.453
+   cancel_middle: min=24.7133 ns, median=30.8 ns, max=34.36 ns/order
+RESULT_CSV,cancel_middle,30000,7,24.7133,30.8,34.36
+   cancel_last_level: min=54.31 ns, median=56.53 ns, max=62.38 ns/order
+RESULT_CSV,cancel_last_level,10000,7,54.31,56.53,62.38
+   duplicate_reject: min=9.431 ns, median=9.75 ns, max=10.033 ns/order
+RESULT_CSV,duplicate_reject,100000,7,9.431,9.75,10.033
+   invalid_reject: min=10.216 ns, median=10.679 ns, max=11.581 ns/order
+RESULT_CSV,invalid_reject,100000,7,10.216,10.679,11.581
+   pool_exhausted: min=14.035 ns, median=14.482 ns, max=14.777 ns/order
+RESULT_CSV,pool_exhausted,100000,7,14.035,14.482,14.777
+MATRIX_CHECKSUM,17196510808551846197
+
+Benchmark 6: Memory Usage (Pre-allocated)
+   Pool Capacity: 100000
+   sizeof(Order): 72 bytes (alignment is compiler/platform dependent)
+   Fixed Index Slot: 16 bytes
+   Pool Memory: 6.86646 MB
+   Price-Level Pool Memory: 4.673 MB
+   Event Log Memory: 15.2588 MB
+   Total Pre-allocated: ~28.3241 MB
+   Note: Orders, price-level objects, and a 2x event-log baseline are pre-allocated; ordered price-index nodes may still allocate.
+
+Benchmark 7: Cancel Performance
+   Cancelled: 1000 orders
+   Time: 16 μs
+   Avg per cancel: 0.016 μs
+   Note: fixed-index lookup + intrusive O(1) unlink; level metadata cleanup may touch the price map.
+
+Benchmark 8: Price-Level Churn
+   Created/destroyed: 20000 price levels
+   Avg round-trip: 66.355 ns
+
+   Residual levels: bid=0, ask=0
+
+
+========== SCENARIO COMPARISON ==========
+
+Scenario 1: All orders match immediately
+   Time: 17 ms
+   Throughput: 5555555 orders/sec
+
+Scenario 2: All orders rest on book
+   Time: 6 ms
+   Throughput: 14285714 orders/sec
+
+Scenario 3: Mixed (50% match, 50% rest)
+   Time: 5 ms
+   Throughput: 16666666 orders/sec
+
+========== STRESS TEST ==========
+
+Running 1 million order test...
+   ✓ Processed 1,000,000 orders
+   Time: 0.16 seconds
+   Throughput: 6250000 orders/sec
+
+✅ All benchmarks completed successfully!
